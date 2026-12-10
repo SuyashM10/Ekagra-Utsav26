@@ -1,0 +1,15 @@
+# Netlify: a static site, no build step. Web root is the "public" folder.
+[build]
+  publish = "public"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Images keep their filenames. If you replace an image under the same name, visitors may see the old one for up to 7 days.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

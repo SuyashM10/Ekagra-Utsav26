@@ -1,0 +1,11 @@
+{
+  "name": "ekagra-utsav-26",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EKAGRA - UTSAV’26 cultural festival website (static site: HTML, CSS, vanilla JavaScript).",
+  "scripts": {
+    "start": "npx --yes serve public -l 3000",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": { "node": ">=18" }
+}

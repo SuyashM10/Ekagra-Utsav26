@@ -13,7 +13,7 @@ const bad = (m) => { console.error('✗ ' + m); errors++; };
 const warn = (m) => { console.warn('! ' + m); warns++; };
 const ok = (m) => console.log('✓ ' + m);
 
-const html = read('index.html'), css = read('css/style.css'), dataSrc = read('js/data.js'), appSrc = read('js/app.js');
+const html = read('index.html'), css = read('css/style.css'), dataSrc = read('js/data.js'), appSrc = read('js/app.js') + read('js/live.js');
 
 // 1. every local file referenced by HTML/CSS exists
 const refs = [...css.matchAll(/url\(\.\.\/([^)]+)\)/g)].map((m) => m[1])

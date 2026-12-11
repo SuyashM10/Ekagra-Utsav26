@@ -1,0 +1,62 @@
+// /api/admin - used only by the scoring site (/admin). Every request must carry the passcode
+// (Vercel environment variable ADMIN_PASSCODE) in the x-admin-key header.
+//   GET                                   -> { ev: {id: record}, cfg }   everything, including Enigma-hidden scores
+//   POST {action:"check"}                 -> { ok }                      passcode test
+//   POST {action:"saveEvent", id, rec, rev}  -> { ok, rec }   409 { conflict, rec } if someone saved this event since rev
+//   POST {action:"clearEvent", id, rev}   -> { ok }                      deletes the event's scores and details
+//   POST {action:"saveConfig", cfg, rev}  -> { ok, cfg }     409 { conflict, cfg }
+const crypto = require("node:crypto");
+const { EKS, K, redis, loadState, publish, readBody, send, parse } = require("./_lib/store.js");
+
+const same = (a, b) => {
+  const x = crypto.createHash("sha256").update(String(a)).digest(), y = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const ID = /^e[0-9a-z]{1,10}$/;
+
+module.exports = async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const pass = process.env.ADMIN_PASSCODE || "";
+  if (!pass) return send(res, 503, { error: "The scoring passcode is not set up yet. Add ADMIN_PASSCODE in Vercel → Settings → Environment Variables, then redeploy." });
+  if (!same(req.headers["x-admin-key"] || "", pass)) { await wait(800); return send(res, 401, { error: "Wrong passcode." }); }
+  try {
+    if (req.method === "GET") return send(res, 200, await loadState());
+    if (req.method !== "POST") return send(res, 405, { error: "Method not allowed." });
+    const b = await readBody(req);
+    const a = b && b.action;
+    if (a === "check") return send(res, 200, { ok: true });
+
+    if (a === "saveEvent" || a === "clearEvent") {
+      if (!ID.test(String(b.id))) return send(res, 400, { error: "Unknown event." });
+      const [raw] = await redis([["HGET", K.ev, b.id]]);
+      const cur = parse(raw, null), curRev = cur ? cur.rev || 0 : 0;
+      if (curRev !== (+b.rev || 0)) return send(res, 409, { conflict: true, rec: cur });
+      if (a === "clearEvent") {
+        await redis([["HDEL", K.ev, b.id]]);
+        await publish(await loadState());
+        return send(res, 200, { ok: true });
+      }
+      const rec = EKS.cleanEvent(b.rec);
+      rec.rev = curRev + 1; rec.at = Date.now();
+      await redis([["HSET", K.ev, b.id, JSON.stringify(rec)]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true, rec });
+    }
+
+    if (a === "saveConfig") {
+      const [raw] = await redis([["GET", K.cfg]]);
+      const cur = parse(raw, {}), curRev = cur.rev || 0;
+      if (curRev !== (+b.rev || 0)) return send(res, 409, { conflict: true, cfg: cur });
+      const cfg = EKS.cleanCfg(b.cfg);
+      cfg.rev = curRev + 1;
+      await redis([["SET", K.cfg, JSON.stringify(cfg)]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true, cfg });
+    }
+    return send(res, 400, { error: "Unknown action." });
+  } catch (e) {
+    if (e.code === "NOSTORE") return send(res, 503, { error: "Score storage is not connected yet. In Vercel, open the project → Storage, add an Upstash Redis database and connect it to this project, then redeploy." });
+    return send(res, 500, { error: "Server error: " + e.message });
+  }
+};

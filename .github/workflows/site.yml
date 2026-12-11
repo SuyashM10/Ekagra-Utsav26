@@ -1,6 +1,6 @@
-# Checks every pull request, and publishes the site to GitHub Pages
-# whenever main changes (that is, when a pull request is merged).
-name: Check and publish site
+# Runs the content check on every pull request and on main.
+# Publishing is done by Vercel, which deploys main whenever it changes.
+name: Check site
 
 on:
   pull_request:
@@ -20,28 +20,3 @@ jobs:
 
       - name: Validate data.js, images and links between files
         run: node scripts/check.mjs
-
-      - name: Package the public folder
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: public
-
-  deploy:
-    name: Publish to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: check
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v5

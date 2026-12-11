@@ -35,7 +35,7 @@ ekagra-utsav26/
 ├── package.json               ← "npm start" (local server), "npm run check" (validator)
 ├── netlify.toml               ← Netlify config (publish dir = public)
 ├── vercel.json                ← Vercel config (output dir = public)
-├── .github/workflows/site.yml ← checks every PR; publishes public/ to GitHub Pages on merge to main
+├── .github/workflows/site.yml ← runs the content check on every PR and on main (Vercel does the publishing)
 ├── .gitignore  .editorconfig
 ├── scripts/check.mjs          ← validates data + assets (run after every content edit)
 ├── reference/
@@ -96,22 +96,24 @@ npm run check                  # or: node scripts/check.mjs
 
 The site is static: **no build command**, **publish directory = `public`**.
 
-### Live site: GitHub Pages (automatic)
+### Live site: Vercel (automatic)
 
-The public site is served by **GitHub Pages** from this repository. The workflow in `.github/workflows/site.yml` does everything:
+The public site is **https://ekagra-utsav26.vercel.app**, served by **Vercel**, which is connected to this GitHub repository. `vercel.json` tells Vercel there is no build step and that the website is the `public` folder.
 
 | When | What happens |
 |---|---|
-| A pull request is opened or updated | `node scripts/check.mjs` runs. A red ✗ on the PR means the content has an error: fix it before merging. |
-| A pull request is merged into `main` (or anything is pushed to `main`) | The check runs again, then the `public` folder is published. The live site updates about a minute later. |
+| A pull request is opened or updated | GitHub runs `node scripts/check.mjs` (`.github/workflows/site.yml`). A red ✗ on the PR means the content has an error: fix it before merging. |
+| A pull request is merged into `main` | Vercel publishes `main`. The live site updates about a minute later. |
 
 **How a change ships:** branch → edit (usually `public/js/data.js`) → pull request → green check → merge → live. Nobody edits the live site directly, and `main` is always what is live.
 
-One-time setup (already done once the site is live): repository **Settings → Pages → Build and deployment → Source: GitHub Actions**. The repository must be public for Pages on a free GitHub account.
+One-time setup, in the Vercel dashboard: *Add New → Project* → import this repository → Project Name `ekagra-utsav26`, Framework Preset **Other**, Root Directory `./`, no build command → *Deploy*. The `vercel.app` address can be changed later under the project's *Settings → Domains*.
 
-Visitors' browsers may keep images for up to 10 minutes after a deploy (GitHub Pages' cache); a hard refresh shows the new version at once.
+On Vercel's free (Hobby) plan, only commits whose author is the owner of the Vercel account are deployed, so merge pull requests on GitHub from the owner's account, with a normal merge commit.
 
-The Netlify and Vercel configs below are kept in case you move hosts; they are not used by GitHub Pages.
+Files under `/assets` are cached by browsers for 7 days (`vercel.json`). To replace an image, give the new file a new name and update the reference, or some visitors will keep seeing the old one.
+
+`netlify.toml` is kept in case you move hosts; Vercel does not read it.
 
 ### Netlify
 * **Drag & drop:** open https://app.netlify.com/drop and drop the `public` folder.
@@ -152,7 +154,7 @@ Things that *were* tied to the Artifact platform, and their replacements:
 
 | Was provided by the Artifact platform | Now |
 |---|---|
-| Hosting at `claude.ai/artifact/…` and the share link | GitHub Pages, published automatically from `main` (section 5). A custom domain can be added under Settings → Pages. |
+| Hosting at `claude.ai/artifact/…` and the share link | Vercel, published automatically from `main` (section 5). A custom domain can be added under the Vercel project's Settings → Domains. |
 | Favicon (set at publish time) | `public/favicon.svg` (🔥 emoji — replace with a proper icon). |
 | Page `<meta>` description/theme colour | Added to `index.html` (the only additions to the original page; they do not affect the design). |
 | Editing via chat | Edit `data.js` directly (guide above). |

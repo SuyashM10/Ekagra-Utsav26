@@ -2,7 +2,9 @@
 
 Everything an organiser or developer normally changes is in **`public/js/data.js`**. After each edit run `npm run check` — it catches bad dates, wrong category numbers, unknown team names and missing images.
 
-Dates are always `"YYYY-MM-DD"`. Times are free text (shown exactly as typed). Names typed in ALL CAPS are automatically shown in tidy title case (`"MIC DROP"` → *Mic Drop*); acronyms listed in `KEEP` in `app.js` (PUBG, WWE, EA, FC, DJ, KBC, FIFA, M, W) stay capitalised. Hindi and Tamil text is untouched.
+Dates are always `"YYYY-MM-DD"`. Times are free text (shown exactly as typed). Names typed in ALL CAPS are automatically shown in tidy title case (`"MIC DROP"` → *Mic Drop*); acronyms listed in `KEEP` in `core.js` (PUBG, WWE, EA, FC, DJ, KBC, FIFA, M, W) stay capitalised. Hindi and Tamil text is untouched.
+
+> **Live scores depend on event names.** Each event’s scores are stored under its category, section and name (`EK.id` in `core.js`). Once an event has scores, **do not rename it or move it to another category**: the renamed event starts with no scores. Moving it to another date is safe. Venues, times shown on event cards, results and superpower holders are entered in the scoring site (`/admin`, see `SCORING-GUIDE.md`), not here.
 
 ## Category numbers (used everywhere)
 
@@ -116,7 +118,7 @@ const LOTS={
 
 1. `index.html`: add a button in `<nav id="nav">` (`<button data-v="scores">…</button>`) and a view `<div class="view" id="scores">…</div>` inside `<main>`.
 2. `app.js`: render into the view; the generic nav handler switches views by `data-v` = view id.
-3. `style.css`: the tab bar fits 4 tabs at 9.5 px labels; for 5+ tabs shorten labels or make the bar scroll.
+3. `style.css`: the tab bar now holds 6 tabs (labels 8.5 px on phones, 9.5 px from 480 px wide). A 7th tab needs shorter labels or icons only.
 
 ## Other quick edits
 

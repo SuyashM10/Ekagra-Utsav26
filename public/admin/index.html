@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070405">
+<title>EKAGRA — Scoring</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin/admin.css"></head><body>
+<header class="top"><b>EKAGRA</b><span>Scoring</span><a href="/" target="_blank" rel="noopener">View site ↗</a><button id="out" hidden>Log out</button></header>
+
+<section id="login" class="card login">
+ <h1>Scoring site</h1>
+ <p>For the organising team. Enter the passcode to update scores, venues and superpowers on the EKAGRA website.</p>
+ <form id="lf">
+  <input id="pw" type="password" autocomplete="current-password" placeholder="Passcode" required aria-label="Passcode">
+  <label class="chk"><input type="checkbox" id="rem" checked> Remember on this device</label>
+  <button class="btn pri">Open</button>
+  <p class="err" id="le" role="alert"></p>
+ </form>
+</section>
+
+<div id="app" hidden>
+ <nav class="tabs"><button data-tab="scores" class="on">Scores</button><button data-tab="powers">Superpowers</button><button data-tab="settings">Points rule</button></nav>
+ <section id="t-scores">
+  <div class="card pick">
+   <label for="evs">Event</label>
+   <select id="evs"></select>
+   <p class="legend"><span class="d live">●</span> live <span class="d done">✓</span> completed <span class="d">◦</span> details saved</p>
+  </div>
+  <div id="ed"></div>
+ </section>
+ <section id="t-powers" hidden></section>
+ <section id="t-settings" hidden></section>
+</div>
+
+<div id="bar" hidden><span id="bs"></span><button class="btn pri" id="save">Save</button></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<datalist id="notes"><option value="Jackpot"><option value="Jackpot (Double Dhamaka)"><option value="Jackpot transferred"><option value="Jackpot moved (Fortune’s Flip)"><option value="Penalty"></datalist>
+
+<script src="/js/data.js"></script>
+<script src="/js/core.js"></script>
+<script src="/js/scoring.js"></script>
+<script src="/admin/admin.js"></script></body></html>

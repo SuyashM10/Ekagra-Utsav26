@@ -1,7 +1,7 @@
 # EKAGRA — UTSAV’26 · Cultural Festival Website
 
 Mobile-first, dark-fantasy "game world" website for the EKAGRA — UTSAV’26 grand culturals.
-It is a **static site** (plain HTML + CSS + vanilla JavaScript). There is **no framework, no build step and no backend**, so it can be hosted for free on Netlify, Vercel, GitHub Pages or Cloudflare Pages.
+It is a **static site** (plain HTML + CSS + vanilla JavaScript, no framework, no build step) with one small backend for **live scores**: two Vercel functions in `api/` and a free Upstash Redis database. Organisers enter scores on the **scoring site** (`/admin`); the public site shows them within seconds. Live at **https://ekagra-utsav26.vercel.app**.
 
 This project was exported from a Claude Artifact. It is a faithful, lossless split of that single page into normal files. Nothing in it needs Claude to run (see [section 8](#8-claude-and-external-dependencies)).
 
@@ -12,9 +12,11 @@ This project was exported from a Claude Artifact. It is a faithful, lossless spl
 | Area | What users see / can do |
 |---|---|
 | **Home (intro)** | Full-screen artwork, “THE XAVIANS PRESENT”, THE GAME BEGINS, drifting ember particles, an **ENTER THE WORLD** button (the *only* way in) and an Instagram link. |
-| **SCHEDULE tab** | The spade emblem, then date chips for every festival day (10 Dec 2026 – 7 Jan 2027, 21 dates). Tapping a date lists that day’s events with category badge and timing. Opens on today’s date (or the next festival day). |
+| **SCHEDULE tab** | The spade emblem, then date chips for every festival day (10 Dec 2026 – 7 Jan 2027, 21 dates). Tapping a date lists that day’s events with category badge and timing. Opens on today’s date (or the next festival day). **Tapping an event opens its card:** date, time, venue, status and scores so far; live events carry a LIVE badge. |
+| **LIVE tab** | Events marked live: the live rounds (two teams → *A vs B* scoreboard), the event total, then the overall standings and the latest results. Red dot on the tab while anything is live. Refreshes every 10 s. |
+| **STANDINGS tab** | **Teams:** the eight teams ranked by tournament points; tap a team to expand its points in every completed event (placing, marks, bonus lines). **Events:** every scored event with rounds, totals, placings, points and winner. Enigma-hidden teams show as *Hidden*. |
 | **EVENTS tab** | Six cards: Simhastra, Kalakrithi, Akshara, Alankara, Alterverse, Imperium Royale. Each opens a panel with **LIST OF EVENTS** and **RULEBOOK** (opens the category’s Canva rulebook); **Imperium Royale** offers only **RULEBOOK**. Akshara (the Literature category) first asks for a section (Carré Noir / साहित्य / வாகை சூடவா), each with its own list and rulebook. Alterverse lists show a *Submission date* column. |
-| **SUPERPOWERS tab** | Six power cards (Yin Yang, Fortune’s Flip, Chaos Decree, Enigma, Double Dhamaka, Plot Twist). Tapping one shows the power, the team it is allotted to, its rules and an example. |
+| **POWERS tab** (heading: SUPERPOWERS) | Six power cards (Yin Yang, Fortune’s Flip, Chaos Decree, Enigma, Double Dhamaka, Plot Twist). Tapping one shows the power, the team it is allotted to (set in the scoring site, else `team` in `data.js`), its rules and an example. |
 | **LOTS tab** | The eight teams as equal-sized medallions (seniority order). Tapping a team opens a sheet with one dropdown title per group (Kalakrithi, Alankara, Alterverse, Simhastra). Tapping a title highlights it and opens that group’s lots (one open at a time); tapping it again closes it. Each group has its own accent colour (`GC` in `app.js`). |
 | **Long-press zoom** | Holding any card on Events or Superpowers for ~0.5 s pops it to the centre of the screen. Tap anywhere to close. |
 | **Instagram** | Icon in the header on every screen, a “Follow @ekagra.26” card at the bottom of the Events tab, and a link on the intro screen. |
@@ -24,6 +26,7 @@ This project was exported from a Claude Artifact. It is a faithful, lossless spl
 * HTML5, CSS3 (custom properties, grid/flex, `aspect-ratio`, `clip-path`, `min()`), vanilla ES2018+ JavaScript (classic scripts, no modules).
 * Google Fonts (external): Cinzel, Cormorant Garamond, Josefin Sans, Marcellus, Noto Serif Devanagari, Noto Serif Tamil.
 * No npm dependencies. `package.json` only provides convenience scripts.
+* Live scores: Vercel Functions (`api/*.js`, Node 18+, CommonJS) and Upstash Redis over its REST API (`fetch`, no client library).
 * Works in current evergreen browsers (Chrome, Edge, Safari, Firefox, Android/iOS).
 
 ## 3. Project structure
@@ -32,19 +35,30 @@ This project was exported from a Claude Artifact. It is a faithful, lossless spl
 ekagra-utsav26/
 ├── README.md                  ← this file
 ├── docs/CONTENT-GUIDE.md      ← how to add/edit events, schedule, teams, powers, lots, categories
-├── package.json               ← "npm start" (local server), "npm run check" (validator)
+├── docs/SCORING-GUIDE.md      ← for organisers: using the scoring site (/admin)
+├── package.json               ← npm start / run dev (site + scoring with fake database) / run check / test
 ├── netlify.toml               ← Netlify config (publish dir = public)
 ├── vercel.json                ← Vercel config (output dir = public)
 ├── .github/workflows/site.yml ← runs the content check on every PR and on main (Vercel does the publishing)
 ├── .gitignore  .editorconfig
+├── api/                       ← live scores backend (Vercel Functions)
+│   ├── public.js              ← GET /api/public: public scores (Enigma numbers removed), CDN-cached ~8 s
+│   ├── admin.js               ← /api/admin: scoring site reads/saves (needs ADMIN_PASSCODE)
+│   └── _lib/store.js          ← Upstash Redis REST calls, keys per environment
 ├── scripts/check.mjs          ← validates data + assets (run after every content edit)
+├── scripts/test.mjs           ← tests for scoring rules and the API (fake database)
+├── scripts/dev-server.mjs     ← local server: site + /admin + API with an in-memory database
 ├── reference/
 │   └── ekagra-original-single-file.html   ← the exact Artifact export, kept for comparison
 └── public/                    ← THE WEBSITE (deploy this folder)
-    ├── index.html             ← page skeleton: intro, 4 tabs, sheet + zoom containers
+    ├── index.html             ← page skeleton: intro, 6 tabs, sheet + zoom containers
     ├── css/style.css          ← all styles
     ├── js/data.js             ← ALL CONTENT (events, schedule, teams, powers, lots, rulebook links)
+    ├── js/core.js             ← event index (stable ids), name tidying, shared helpers
     ├── js/app.js              ← rendering + interaction logic (reads data.js)
+    ├── js/live.js             ← LIVE + STANDINGS tabs, event cards, live power holders (reads /api/public)
+    ├── js/scoring.js          ← scoring rules, shared by the scoring site and the API
+    ├── admin/                 ← the scoring site: index.html, admin.css, admin.js
     ├── favicon.svg  robots.txt
     └── assets/img/
         ├── home/home-splash.webp               (intro artwork)
@@ -53,19 +67,25 @@ ekagra-utsav26/
         └── teams/     (8)  team logos, pre-cropped to circles
 ```
 
-**Load order matters:** `index.html` loads `js/data.js` first, then `js/app.js`. They are classic scripts that share top-level `const`s.
+**Load order matters:** `index.html` loads `js/data.js`, `js/core.js`, `js/app.js`, `js/live.js` in that order. They are classic scripts that share top-level `const`s. The scoring site loads `data.js`, `core.js`, `scoring.js`, `admin/admin.js`.
 
 ### How the code is organised
 
 `public/js/data.js` – content only: `CATS`, `TEAMS`, `SP` (superpowers), `LOTS`, `ORDER`, and the schedule sources `S0`, `L`, `AV`.
 
 `public/js/app.js` – in order:
-1. **Row model** – `S0`, `L`, `AV` are merged into one list `R` of rows `{n, c, s, g, d, t}` (name, category, section, group, date, time). `S` = rows grouped by date. `G(i, j)` builds the grouped list for a card/section. `nice()` tidies ALL-CAPS names.
+1. **Row model** – `S0`, `L`, `AV` are merged into one list `R` of rows `{id, n, c, s, g, d, t}` (event id, name, category, section, group, date, time). `S` = rows grouped by date. `G(i, j)` builds the grouped list for a card/section. `nice()` (from `core.js`) tidies ALL-CAPS names.
 2. **Schedule rendering** – `days()`, `day()`, `rows()`.
 3. **Cards** – grids for Events (`#grid`), Superpowers (`#pgrid`), Lots (`#tgrid`).
 4. **Sheet system** – a small view stack (`st`, `paint()`, `V.menu / sec / list`, `SPV`, `TV`) renders the bottom sheet.
 5. **Long-press zoom** – pointer events, 450 ms, cancelled if the finger moves >10 px.
 6. **Navigation** – bottom tab bar; `enter()` for the intro; ember particle canvas (`#fx`).
+
+`public/js/core.js` – `EK`: one entry per event with a stable id (`EK.id(category, section, name)`), chronological order, category labels, `nice()`, HTML escaping.
+
+`public/js/live.js` – `LV`: fetches `/api/public` every 10 s while visible, renders `#lv` (LIVE) and `#sgv` (STANDINGS), opens the event card from a schedule row, and gives `app.js` the LIVE badge, time override and power holders. Without the API the rest of the site is unchanged.
+
+`public/js/scoring.js` – `EKS`: cleaning of saved data, event totals/placings/points, tournament totals, and the public view with Enigma applied. Used in the browser (scoring site) and by the API.
 
 `public/css/style.css` – tokens in `:root`, then intro → header/nav → schedule → cards → sheets → later override blocks (typography, tabs, medallions, zoom). A few rules (`.sr`, `.rg`, `.rl`, `.rb`, `.ev`) are left over from the removed Rulebook tab; they are unused but kept so the file stays identical to the approved design.
 
@@ -84,7 +104,14 @@ npm start                      # serves ./public at http://localhost:3000
 python3 -m http.server 3000 -d public
 ```
 
-Opening `public/index.html` directly (double-click) also works; all paths are relative. Fonts need an internet connection.
+Opening `public/index.html` directly (double-click) also works; all paths are relative. Fonts need an internet connection. Without the API, LIVE and STANDINGS just say that scores will appear later.
+
+To work on live scores locally, with an in-memory database (gone when it stops):
+
+```bash
+npm run dev                    # http://localhost:3000, scoring site at /admin, passcode "dev"
+npm test                       # scoring rules + API tests
+```
 
 Validate content and assets after every edit:
 
@@ -113,7 +140,16 @@ On Vercel's free (Hobby) plan, only commits whose author is the owner of the Ver
 
 Files under `/assets` are cached by browsers for 7 days (`vercel.json`). To replace an image, give the new file a new name and update the reference, or some visitors will keep seeing the old one.
 
-`netlify.toml` is kept in case you move hosts; Vercel does not read it.
+`netlify.toml` is kept in case you move hosts; Vercel does not read it (and Netlify would not run the `api/` functions).
+
+### Live scores: one-time setup in Vercel
+
+1. Project **ekagra-utsav26** → **Storage** → create an **Upstash for Redis** database (Marketplace, free plan, region close to India such as Mumbai) and **connect it to this project** for all environments. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` (other prefixes also work).
+2. **Settings → Environment Variables** → add `ADMIN_PASSCODE` (a long passphrase, shared only with the scoring team) for all environments.
+3. **Redeploy** (Deployments → ⋯ → Redeploy), or merge any pull request. Environment variables only reach new deployments.
+
+Check: `https://ekagra-utsav26.vercel.app/api/public` returns JSON, and `/admin` accepts the passcode.
+Production, Preview and local runs use separate database keys (`ek:`, `ek-preview:`), so testing on a preview never changes the live scores. How to use the scoring site: [`docs/SCORING-GUIDE.md`](docs/SCORING-GUIDE.md).
 
 ### Netlify
 * **Drag & drop:** open https://app.netlify.com/drop and drop the `public` folder.
@@ -144,11 +180,11 @@ All content lives in **`public/js/data.js`**. Full recipes with examples are in 
 
 ## 7. Feature inventory (what must keep working)
 
-Intro with ENTER-only entry · embers · tab bar (Schedule/Events/Superpowers/Lots) · 21 date chips with default-to-today · schedule rows with timing and category badge · six event cards in order Simhastra, Kalakrithi, Akshara, Alankara, Alterverse, Imperium Royale · per-card List of Events + Rulebook (Imperium Royale: Rulebook only) · Akshara three-section flow · Alterverse “Submission date” header · six superpower cards with rules/example/allotted team · eight team medallions with lots sheet (event, theme, note per lot) · long-press zoom on cards · Instagram links (3 places) · reduced-motion support · responsive from small phones to desktop (single centred column on wide screens).
+Intro with ENTER-only entry · embers · tab bar (Schedule/Live/Standings/Events/Powers/Lots) · tappable schedule rows → event card · LIVE tab with live rounds and overall standings · STANDINGS by team (expandable) and by event · Enigma hiding · 21 date chips with default-to-today · schedule rows with timing and category badge · six event cards in order Simhastra, Kalakrithi, Akshara, Alankara, Alterverse, Imperium Royale · per-card List of Events + Rulebook (Imperium Royale: Rulebook only) · Akshara three-section flow · Alterverse “Submission date” header · six superpower cards with rules/example/allotted team · eight team medallions with lots sheet (event, theme, note per lot) · long-press zoom on cards · Instagram links (3 places) · reduced-motion support · responsive from small phones to desktop (single centred column on wide screens).
 
 ## 8. Claude and external dependencies
 
-**Nothing in the code depends on Claude or the Artifact environment.** The project was scanned for Claude/Anthropic references, `window.storage`, `window.fs`, `fetch`, `XMLHttpRequest`, `localStorage`/`sessionStorage`/`IndexedDB` and WebSockets: **none are used.** There is no API key, no database and no server call.
+**Nothing in the code depends on Claude or the Artifact environment.** The only server calls are the site's own: `live.js` reads `/api/public`, and the scoring site uses `/api/admin` (and keeps the passcode in `localStorage` when *Remember on this device* is ticked). The database credentials and the passcode are Vercel environment variables, never in the repository.
 
 Things that *were* tied to the Artifact platform, and their replacements:
 
@@ -179,7 +215,7 @@ External services the site links to or loads:
 
 ## 10. Suggested next features
 
-* **Scorecards / leaderboard.** Needs a data source that organisers can update (Google Sheets + Apps Script, Supabase or Firebase). **Important:** the *Enigma* power (“hide your scorecard”) cannot be enforced in front-end code — hidden scores would still be visible in the network response. Serve scores from a backend that omits concealed teams.
+* ~~Scorecards / leaderboard~~: done (LIVE, STANDINGS, scoring site). Enigma is enforced on the server: `/api/public` never contains the hidden team’s numbers.
 * Registration buttons per event (Google Form links), schedule filter by category, countdown to the first event, “My events” saved list, share buttons.
 * Self-hosted fonts, preload of the splash image, AVIF/WebP `srcset` for smaller downloads (images total ≈ 2 MB).
 * Accessibility pass: focus trapping inside the bottom sheet, `aria-live` on tab changes.

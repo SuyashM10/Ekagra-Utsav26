@@ -1,0 +1,26 @@
+/* EKAGRA UTSAV’26 - shared event index, used by the website (app.js, live.js) and the scoring site (/admin). Load after data.js.
+   Every event gets a stable id made from its category, section and name exactly as written in data.js.
+   Renaming an event (or moving it to another category) gives it a new id, so scores saved under the old name stop showing:
+   rename only before its scores are entered, or enter them again afterwards. Moving an event to another DATE is safe. */
+const EK=(()=>{
+ const h=s=>{let x=0x811c9dc5;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,0x01000193)>>>0}return x.toString(36)};
+ const id=(c,s,n)=>"e"+h(c+"|"+s+"|"+n);
+ const ev=[];   // one entry per event: {id, n (name as in data.js), c (category), s (Akshara section), g (group), d (date), t (time)}
+ S0.forEach(([d,l])=>l.forEach(([n,c,g,tm])=>ev.push({id:id(c,"",n),n,c,s:"",g:g||"",d,t:tm||""})));
+ L.forEach(([c,s,g,d,l])=>l.forEach(([n,t])=>ev.push({id:id(c,s,n),n,c,s,g,d,t:t||""})));
+ AV.forEach(([n,d])=>ev.push({id:id(5,"",n),n,c:5,s:"",g:"",d,t:""}));
+ ev.forEach((e,i)=>e.i=i);
+ const order=ev.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.i-b.i);   // chronological: date, then order in data.js
+ order.forEach((e,i)=>e.o=i);
+ const byId={};ev.forEach(e=>byId[e.id]=e);
+ const cat=e=>e.c===2?CATS[2].n+" · "+CATS[2].sec[e.s].n:e.c===3?CATS[3].n+(e.g?" · "+e.g:""):CATS[e.c].n;
+ const t12=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||"");if(!m)return v||"";let hh=+m[1];const ap=hh<12?"AM":"PM";hh=hh%12||12;return hh+":"+m[2]+" "+ap};
+ /* nice(): names typed in ALL CAPS are shown in title case; acronyms in KEEP stay capitalised */
+ const KEEP=["PUBG","WWE","EA","FC","DJ","KBC","FIFA","M","W"],SM=["of","the","in","a","an","and","on","to","for"];
+ const nice=s=>s.split(" ").map((w,i)=>{if(/^[IVX]+$/.test(w)||!/^[A-Z][A-Z’,:!?.\-]*$/.test(w))return w;
+  return w.split("-").map(p=>{const c=p.replace(/[^A-Z]/g,"");if(KEEP.includes(c))return p;const l=p.toLowerCase();return(i&&SM.includes(l))?l:l.replace(/[a-z]/,x=>x.toUpperCase())}).join("-")}).join(" ");
+ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
+ const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice};
+})();

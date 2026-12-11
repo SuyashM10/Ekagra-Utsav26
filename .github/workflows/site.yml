@@ -20,3 +20,6 @@ jobs:
 
       - name: Validate data.js, images and links between files
         run: node scripts/check.mjs
+
+      - name: Test scoring rules and the scores API
+        run: node --test scripts/test.mjs

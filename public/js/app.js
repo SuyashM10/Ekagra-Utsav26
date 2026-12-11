@@ -3,12 +3,10 @@
 const $=s=>document.querySelector(s),slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const dt=s=>new Date(s+"T00:00:00"),f=(x,o)=>x.toLocaleDateString("en-IN",o);
 const th=c=>`<div class="th ${CATS[c].c}"></div>`;
-const KEEP=["PUBG","WWE","EA","FC","DJ","KBC","FIFA","M","W"],SM=["of","the","in","a","an","and","on","to","for"];
-const nice=s=>s.split(" ").map((w,i)=>{if(/^[IVX]+$/.test(w)||!/^[A-Z][A-Z’,:!?.\-]*$/.test(w))return w;
- return w.split("-").map(p=>{const c=p.replace(/[^A-Z]/g,"");if(KEEP.includes(c))return p;const l=p.toLowerCase();return(i&&SM.includes(l))?l:l.replace(/[a-z]/,x=>x.toUpperCase())}).join("-")}).join(" ");
-const R=[];S0.forEach(([d,l])=>l.forEach(([n,c,g,tm])=>R.push({n:nice(n),c,s:"",g:g||"",d,t:tm||""})));
-L.forEach(([c,s,g,d,l])=>l.forEach(([n,t])=>R.push({n:nice(n),c,s,g,d,t:t||""})));
-AV.forEach(([n,d])=>R.push({n:nice(n),c:5,s:"",g:"",d,t:""}));
+const nice=EK.nice;   // tidies ALL-CAPS names (defined in core.js)
+const R=[];S0.forEach(([d,l])=>l.forEach(([n,c,g,tm])=>R.push({id:EK.id(c,"",n),n:nice(n),c,s:"",g:g||"",d,t:tm||""})));
+L.forEach(([c,s,g,d,l])=>l.forEach(([n,t])=>R.push({id:EK.id(c,s,n),n:nice(n),c,s,g,d,t:t||""})));
+AV.forEach(([n,d])=>R.push({id:EK.id(5,"",n),n:nice(n),c:5,s:"",g:"",d,t:""}));
 const S=[...new Set(R.map(r=>r.d))].sort().map(d=>[d,R.filter(r=>r.d===d)]);
 const GO=["Outdoor","Indoor","Esports","Dance"],ds=a=>a.map(x=>f(dt(x),{weekday:"short",day:"numeric",month:"short"})).join(" · ");
 const G=(i,j)=>{const m={};R.filter(r=>r.c===i&&(i!==2||String(r.s)===String(j))).forEach(r=>(m[r.g]=m[r.g]||{g:r.g,r:[]}).r.push(r));
@@ -18,7 +16,9 @@ $("#range").textContent=S.length+" festival days · "+f(dt(S[0][0]),{day:"numeri
 const today=new Date().toLocaleDateString("en-CA");let sel=S.findIndex(x=>x[0]>=today);if(sel<0)sel=S.length-1;
 function days(){$("#days").innerHTML=S.map(([d],i)=>{const x=dt(d);return `<button class="dy ${i===sel?"a":""}" data-d="${i}"><span>${f(x,{weekday:"short"}).toUpperCase()}</span><b>${f(x,{day:"numeric"})}</b><span>${f(x,{month:"short"}).toUpperCase()}</span></button>`}).join("")}
 const sub=r=>r.c===2?CATS[2].sec[r.s].n:r.c===3?r.g:r.c===5?"Alterverse · Submission date":r.c===4?"":CATS[r.c].n;
-const rows=l=>l.map(r=>`<div class="it">${th(r.c)}<div><h3>${r.n}</h3>${sub(r)?`<p>${sub(r)}</p>`:""}</div>${r.t?`<div class="tm">${r.t}</div>`:""}</div>`).join("");
+/* schedule rows open the event card (live.js); LV adds the LIVE badge and any time set in the scoring site */
+const lv=()=>typeof LV!=="undefined"?LV:null;   // checked at call time: live.js loads after this file
+const rows=l=>l.map(r=>{const t=(lv()&&lv().time(r.id))||r.t;return `<div class="it" data-id="${r.id}" role="button" tabindex="0">${th(r.c)}<div><h3>${r.n}</h3>${sub(r)||(lv()&&lv().isLive(r.id))?`<p>${sub(r)}${lv()?lv().badge(r.id):""}</p>`:""}</div>${t?`<div class="tm">${EK.esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
 function day(){const [d,l]=S[sel];$("#day").innerHTML=`<div class="dh">${f(dt(d),{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase()}</div>`+rows(l)}
 $("#days").onclick=e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset.d;days();day()}};
 $("#grid").innerHTML=ORDER.map(i=>`<button class="cd ${CATS[i].c}" data-c="${i}"><i><h3>${CATS[i].n.toUpperCase()}</h3></i></button>`).join("");
@@ -38,7 +38,7 @@ const V={
   return head(i,j!==""?c.sec[j].n:c.n.toUpperCase(),1)+`<div class="sub">LIST OF EVENTS</div>`+(i===5?`<div class="ch"><span>EVENT</span><span>SUBMISSION DATE</span></div>`:"")+(g.length?g.map(x=>(x.g?`<div class="sub">${x.g.toUpperCase()}${x.d?" · "+x.d:""}</div>`:"")+x.e.map(e=>`<div class="ln"><span>${e.n}</span>${e.d||e.t?`<small>${[e.d,e.t].filter(Boolean).join(" · ")}</small>`:""}</div>`+subl(i,e.n)).join("")).join(""):none("Events will be announced here soon."))}
 };
 $("#grid").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const i=+b.dataset.c;st=[()=>V.menu(i)];paint()};
-const SPV=i=>{const p=SP[i],ti=TEAMS.findIndex(m=>m.n===p.team);
+const SPV=i=>{const p=SP[i],pt=lv()&&lv().power(p.n)!==undefined?lv().power(p.n):p.team,ti=TEAMS.findIndex(m=>m.n===pt);   // holder set in the scoring site wins over data.js
  return `<div class="sh-h"><div class="th ${p.c}"></div><h2>${p.n}</h2><button class="x" data-a="cl" aria-label="Close">×</button></div><div class="sub">POWER</div><div class="ln"><span>${p.e}</span></div><div class="sub">ALLOTTED TO</div>`+(ti>=0?`<div class="ta"><div class="tl ${TEAMS[ti].c}"></div><span>${TEAMS[ti].n}</span></div>`:none("Not allotted yet."))+`<div class="sub">RULES</div>`+(p.rules&&p.rules.length?`<ul class="rul">${p.rules.map(x=>`<li>${x}</li>`).join("")}</ul>`:none("Rules will be announced soon."))+(p.ex?`<div class="sub">EXAMPLE</div><p class="rt">${p.ex}</p>`:"")};
 const GC={"Kalakrithi":"#e8604f","Alankara":"#e0b872","Alterverse":"#e29a52","Simhastra":"#d3b25f"};
 const TV=i=>{const m=TEAMS[i],d=LOTS[m.n]||{},ks=Object.keys(d).filter(k=>d[k].length);

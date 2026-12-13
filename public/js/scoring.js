@@ -23,7 +23,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=2;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=3;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -69,6 +69,11 @@ function cleanEvent(x){
   if(card.mode==="marathon"){const m=obj(x.mx),att={};Object.keys(obj(m.att)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(m.att[k]);if(n&&v!==null)att[n]=Math.max(0,Math.min(100,v))});out.mx={b30:str(m.b30,60),att}}
  }
  return out;
+}
+/* a notice for the main site's notice board: plain text (line breaks kept), up to 280 characters; imp = highlighted */
+function cleanNote(n){
+ const t=String(n&&n.text||"").replace(/\r\n?/g,"\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g," ").replace(/[ ]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim().slice(0,280).trim();
+ return t?{text:t,imp:!!(n&&n.imp)}:null;
 }
 function cleanAdj(a){
  a=obj(a);const n=str(a.n,60),pts=cleanNum(a.pts),ev=str(a.ev,40);
@@ -168,7 +173,8 @@ function publicView(state,now){
  });
  const all=overall(state),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);
  if(H)teams.push({n:H,h:1});
- return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams};
+ const notes=(Array.isArray(state.notes)?state.notes:[]).filter(n=>n&&n.text).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,5).map(n=>({at:n.at||0,text:n.text,imp:!!n.imp}));   // the 5 newest
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes};
 }
-return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
+return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanNote,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

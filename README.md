@@ -95,7 +95,7 @@ ekagra-utsav26/
 
 ## 4. Run locally
 
-Requires Node 18+ (only for the convenience server) — or any static server.
+Requires Node 18+ locally (only for the convenience scripts) — or any static server. Vercel builds and runs the API on Node 24 (`engines` in `package.json`).
 
 ```bash
 cd ekagra-utsav26

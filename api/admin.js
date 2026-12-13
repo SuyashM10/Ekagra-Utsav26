@@ -13,7 +13,7 @@ const same = (a, b) => {
   return crypto.timingSafeEqual(x, y);
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const ID = /^e[0-9a-z]{1,10}$/;
+const ID = /^[ex][0-9a-z]{1,12}$/;   // e… = event from data.js, x… = points entry created in the scoring site
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");

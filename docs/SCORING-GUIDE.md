@@ -36,6 +36,17 @@ If two people edit the same event, the second **Save** is refused with a message
 
 **Clear this event** (bottom of the page, tap twice) deletes everything saved for that event.
 
+## Points that are not a scheduled event (money collection, cheering…)
+
+1. In the **Event** list, choose **+ New points entry** (top group, *Other points*) and type a name, e.g. `Cheering (12 Dec)`.
+2. Set the **Date**. Status starts as *Completed* and **The marks entered are the points** is already ticked.
+3. Type each team’s points in the *Points* round (minus sign for deductions). Leave a box empty for a team that gets nothing.
+4. **Save.** The entry appears in STANDINGS (team breakdown and *Events*) like an event, but not on the schedule.
+
+Pick it again from the *Other points* group to correct it; **Delete this points entry** (tap twice) removes it.
+
+The same tick box, **The marks entered are the points**, works for any scheduled event whose result is already in points (e.g. Banner Reveal): the numbers typed are added to the standings as they are, with no placing points.
+
 ## Superpowers
 
 **Superpowers** tab: choose the team that holds each power and tap **Save superpowers**.

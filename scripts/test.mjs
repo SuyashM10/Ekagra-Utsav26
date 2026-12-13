@@ -49,8 +49,7 @@ test("manual placings, marks mode and bonus lines", () => {
 
 test("only completed events count towards the tournament", () => {
   const all = EKS.overall({ ev: { e1: ev({ st: "live", rounds: [round({ A: 5 })] }), e2: ev({ rounds: [round({ B: 5 })] }) } });
-  assert.equal(all.A.total, 0);                          // A took part in e2 without scoring
-  assert.ok(!all.A.ev.some((x) => x.id === "e1"));       // and the live event e1 gives nothing yet
+  assert.equal(all.A, undefined);                        // no marks in the completed event, and the live one gives nothing yet
   assert.equal(all.B.total, 50);
 });
 
@@ -164,4 +163,28 @@ test("API: the not-connected message says what is wrong", async () => {
   assert.deepEqual(store.creds(), { url: "https://x.upstash.io", tok: "t" });
   for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
   Object.assign(process.env, saved);
+});
+
+test("points entries: marks are the points, negatives allowed, name and date kept", () => {
+  const rec = EKS.cleanEvent({ custom: true, name: "Batch Money Collection", date: "2026-12-10", pm: "marks", st: "done",
+    teams: [{ n: "Gregorians" }, { n: "Kyros" }, { n: "Valerians" }], rounds: [{ name: "Points", sc: { Gregorians: -30, Kyros: 100 } }] });
+  assert.equal(rec.name, "Batch Money Collection");
+  assert.equal(rec.date, "2026-12-10");
+  const all = EKS.overall({ ev: { xabc: rec }, cfg: { pts: [50, 30, 20] } });
+  assert.equal(all.Kyros.total, 100);
+  assert.equal(all.Gregorians.total, -30);
+  assert.equal(all.Valerians, undefined);
+  const v = EKS.publicView({ ev: { xabc: rec } }, 1);
+  assert.equal(v.ev.xabc.name, "Batch Money Collection");
+  assert.equal(v.ev.xabc.custom, true);
+  assert.equal(EKS.cleanEvent({ name: "not custom" }).name, undefined);
+});
+
+test("API: points entries can be saved under x… ids", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js"));
+  const r = await call(admin, { method: "POST", key: "pw", body: { action: "saveEvent", id: "xmk1abc", rev: 0, rec: { custom: true, name: "Cheering (10 Dec)", pm: "marks", st: "done", teams: [{ n: "Zephyrians" }], rounds: [{ sc: { Zephyrians: 25 } }] } } });
+  assert.equal(r.code, 200);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "saveEvent", id: "zzz", rev: 0, rec: {} } })).code, 400);
 });

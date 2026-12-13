@@ -10,7 +10,9 @@ const LV=(()=>{
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
-  return x&&x.custom?{name:x.name||"Points",cat:"Other points",c:4,d:x.date||"",o:-1}:null};
+  if(!(x&&x.custom)&&!/^x(bmc|cheer)/.test(id))return null;
+  const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"?id.slice(6).replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
+  return{name:x&&x.name||(g==="bmc"?"Batch Money Collection":g==="cheer"?"Cheering":"Points"),cat:g==="bmc"?"Batch Money Collection":g==="cheer"?"Cheering":"Other points",c:4,d,o:-1}};
  const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
  const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.d||"").localeCompare(B.d||"")||A.o-B.o};
  const dshort=d=>d?f(dt(d),{day:"numeric",month:"short"}):"";

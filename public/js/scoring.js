@@ -8,6 +8,8 @@
                  sc: {"Kyros": 12, ...}}],        marks per team in that round
        manual: false, place: {"Kyros": 1},     placings entered by hand instead of ranking by total marks
        bonus:  [{n: "Kyros", pts: 100, note: "Jackpot (Double Dhamaka)"}],
+       pm: "marks" | "",                     "marks": the marks entered ARE the tournament points for this event (no placing points)
+       custom, name, date,                    points entry that is not on the schedule (money collection, cheering…): id starts with "x"
        rev, at }                              revision counter and save time (set by the API)
 
    Settings: { mode: "placing" | "marks", pts: [50, 30, 20, ...], powers: {"POWER NAME": "Team"}, enigma: true | false, rev }
@@ -35,7 +37,8 @@ function cleanEvent(x){
  const place={};if(x.place&&typeof x.place==="object")Object.keys(x.place).slice(0,16).forEach(k=>{const v=Math.floor(+x.place[k]);if(seen.has(k)&&v>=1&&v<=99)place[k]=v});
  const bonus=(Array.isArray(x.bonus)?x.bonus:[]).slice(0,30).map(b=>({n:str(b&&b.n,60),pts:cleanNum(b&&b.pts),note:str(b&&b.note,120)})).filter(b=>b.n&&b.pts!==null);
  const st=["up","live","done"].includes(x.st)?x.st:"up";
- return{st,venue:str(x.venue,120),time:str(x.time,60),teams,rounds:st==="done"?rounds.map(r=>Object.assign(r,{live:false})):rounds,manual:!!x.manual,place,bonus};
+ const extra=x.custom?{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""}:{};
+ return{...extra,pm:x.pm==="marks"?"marks":"",st,venue:str(x.venue,120),time:str(x.time,60),teams,rounds:st==="done"?rounds.map(r=>Object.assign(r,{live:false})):rounds,manual:!!x.manual,place,bonus};
 }
 function cleanCfg(x){
  x=x&&typeof x==="object"?x:{};
@@ -57,7 +60,8 @@ function computeEvent(rec,cfg){
  if(rec.manual){rows.forEach(r=>{const p=rec.place&&+rec.place[r.n];r.rank=p>=1?Math.floor(p):null})}
  else{const s=rows.filter(r=>r.has).sort((a,b)=>b.total-a.total);s.forEach((r,i)=>{r.rank=i&&s[i-1].total===r.total?s[i-1].rank:i+1})}   // ties share a placing (1, 1, 3)
  const bonusBy={};(Array.isArray(rec.bonus)?rec.bonus:[]).forEach(b=>{if(b&&b.n&&num(b.pts))bonusBy[b.n]=r2((bonusBy[b.n]||0)+b.pts)});
- rows.forEach(r=>{r.base=cfg.mode==="marks"?r.total:(r.rank?(cfg.pts[r.rank-1]||0):0);r.bonus=bonusBy[r.n]||0;r.pts=r2(r.base+r.bonus)});
+ const mode=rec.pm==="marks"?"marks":cfg.mode;
+ rows.forEach(r=>{r.base=mode==="marks"?r.total:(r.rank?(cfg.pts[r.rank-1]||0):0);r.bonus=bonusBy[r.n]||0;r.pts=r2(r.base+r.bonus)});
  rows.sort((a,b)=>(a.rank||999)-(b.rank||999)||b.total-a.total);
  return{rows,winner:rows.filter(r=>r.rank===1).map(r=>r.n),bonusBy,done:rec.st==="done"};
 }
@@ -69,7 +73,7 @@ function overall(state){
  Object.keys(state&&state.ev||{}).forEach(id=>{
   const rec=state.ev[id];if(!rec||rec.st!=="done")return;
   const r=computeEvent(rec,cfg),seen=new Set(),notes=n=>(rec.bonus||[]).filter(b=>b.n===n).map(b=>({pts:b.pts,note:b.note||""}));
-  r.rows.forEach(x=>{seen.add(x.n);const t=add(x.n);t.total+=x.pts;t.ev.push({id,rank:x.rank,marks:x.has?x.total:null,base:x.base,bonus:x.bonus,pts:x.pts,notes:notes(x.n)})});
+  r.rows.forEach(x=>{seen.add(x.n);if(!x.has&&!x.bonus)return;const t=add(x.n);t.total+=x.pts;t.ev.push({id,rank:x.rank,marks:x.has?x.total:null,base:x.base,bonus:x.bonus,pts:x.pts,notes:notes(x.n)})});   // no marks and no bonus: no line for that team
   Object.keys(r.bonusBy).forEach(n=>{if(seen.has(n))return;const t=add(n),b=r.bonusBy[n];t.total+=b;t.ev.push({id,rank:null,marks:null,base:0,bonus:b,pts:b,notes:notes(n)})});
  });
  Object.values(T).forEach(t=>t.total=r2(t.total));
@@ -83,7 +87,8 @@ function publicView(state,now){
  Object.keys(state.ev||{}).forEach(id=>{
   const rec=state.ev[id];if(!rec)return;
   const r=computeEvent(rec,cfg),shown=r.rows.filter(x=>x.n!==H),hid=r.rows.filter(x=>x.n===H);
-  ev[id]={st:rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
+  ev[id]={st:rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,pm:rec.pm||"",
+   ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
    rounds:(rec.rounds||[]).map(x=>({name:x.name||"",time:x.time||"",live:!!x.live})),
    rows:shown.map(x=>({n:x.n,time:x.time,sc:x.sc,total:x.total,has:x.has,rank:x.rank,base:x.base,bonus:x.bonus,pts:x.pts}))
     .concat(hid.map(x=>({n:x.n,h:1,time:x.time,sc:x.sc.map(v=>v==="x"?"x":null)}))),     // keeps which rounds it plays in, never its marks

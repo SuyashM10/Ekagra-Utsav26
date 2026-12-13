@@ -6,7 +6,12 @@ const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
  let D=null,status="loading",mode="teams",evcFn=null;const openT=new Set(),openE=new Set();
  const X=id=>D&&D.ev&&D.ev[id]||null;
- const nmOf=id=>{const e=EK.byId[id];return e?EK.nice(e.n):"Event"};
+ /* an event from data.js, or a points entry made in the scoring site (money collection, cheering…: not on the schedule) */
+ const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,o:e.o};
+  const x=X(id);return x&&x.custom?{name:x.name||"Points",cat:"Other points",c:4,d:x.date||"",o:-1}:null};
+ const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
+ const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.d||"").localeCompare(B.d||"")||A.o-B.o};
+ const dshort=d=>d?f(dt(d),{day:"numeric",month:"short"}):"";
  const logo=(n,c)=>`<div class="tl ${TI[n]!==undefined?TEAMS[TI[n]].c:"kx"} ${c||""}"></div>`;
  const lockI=`<svg class="klk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
  const sgn=v=>(v>0?"+":"")+fmt(v);
@@ -43,8 +48,8 @@ const LV=(()=>{
    list.map(e=>{const x=X(e.id),t=(x&&x.time)||e.t;return `<div class="it" data-id="${e.id}" role="button" tabindex="0">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(EK.cat(e))}${x&&x.venue?" · "+esc(x.venue):""}</p></div>${t?`<div class="tm">${esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
  }
  function latest(){
-  const ids=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&EK.byId[id]).sort((a,b)=>D.ev[b].at-D.ev[a].at).slice(0,3);if(!ids.length)return"";
-  return `<div class="sub ksub">LATEST RESULTS</div>`+ids.map(id=>{const e=EK.byId[id],w=D.ev[id].winner;
+  const ids=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).sort((a,b)=>D.ev[b].at-D.ev[a].at).slice(0,3);if(!ids.length)return"";
+  return `<div class="sub ksub">LATEST RESULTS</div>`+ids.map(id=>{const e=meta(id),w=D.ev[id].winner;
    return `<button class="it kbt" data-ev="${id}">${th(e.c)}<div><h3>${esc(nmOf(id))}</h3><p>${w.length?"Winner · "+w.map(n=>n?esc(n):"hidden").join(", "):"Completed"}</p></div><i class="ka" aria-hidden="true">›</i></button>`}).join("");
  }
  function renderLive(){
@@ -59,8 +64,8 @@ const LV=(()=>{
  /* ---------- STANDINGS tab ---------- */
  function teamEvents(x){
   if(!x.ev.length)return none("No points yet.");
-  return x.ev.filter(v=>EK.byId[v.id]).sort((a,b)=>EK.byId[a.id].o-EK.byId[b.id].o).map(v=>{const e=EK.byId[v.id];
-   const bits=[v.rank?EK.ord(v.rank):"",v.marks!=null?fmt(v.marks)+" marks":""].filter(Boolean).join(" · ")||EK.cat(e);
+  return x.ev.filter(v=>meta(v.id)).sort((a,b)=>chrono(a.id,b.id)).map(v=>{const e=meta(v.id),pm=D.ev[v.id]&&D.ev[v.id].pm==="marks";
+   const bits=(pm?[e.cat,dshort(e.d)]:[v.rank?EK.ord(v.rank):"",v.marks!=null?fmt(v.marks)+" marks":""]).filter(Boolean).join(" · ")||e.cat;
    return `<div class="ke"><div class="th ${CATS[e.c].c}"></div><div class="ken"><span>${esc(nmOf(v.id))}</span><small>${esc(bits)}</small>${(v.notes||[]).map(b=>`<em>${sgn(b.pts)} · ${esc(b.note||"Bonus")}</em>`).join("")}</div><strong>${sgn(v.pts)}</strong></div>`}).join("");
  }
  function teamsView(){
@@ -73,20 +78,21 @@ const LV=(()=>{
  function scoreTable(x){
   if(!x.rows.length)return none("Teams will be announced.");
   const done=x.st==="done",R=x.rounds;
-  const head=`<tr><th>#</th><th>TEAM</th>${R.map((r,i)=>`<th>${esc(r.name||"R"+(i+1)).toUpperCase()}</th>`).join("")}<th>TOTAL</th>${done?"<th>PTS</th>":""}</tr>`;
-  const body=x.rows.map(r=>r.h?`<tr class="kh"><td></td><td>${esc(r.n)}</td><td colspan="${R.length+(done?2:1)}">${lockI} Hidden</td></tr>`:
-   `<tr${r.rank===1?' class="k1"':""}><td>${r.rank||"–"}</td><td>${esc(r.n)}</td>${r.sc.map(v=>`<td>${v==="x"?'<span class="kmu">—</span>':typeof v==="number"?fmt(v):""}</td>`).join("")}<td><b>${r.has?fmt(r.total):"–"}</b></td>${done?`<td>${fmt(r.pts)}</td>`:""}</tr>`).join("");
+  const one=R.length===1;   // one round: its marks are the total, so no separate TOTAL column
+  const head=`<tr><th>#</th><th>TEAM</th>${R.map((r,i)=>`<th>${esc(r.name||"R"+(i+1)).toUpperCase()}</th>`).join("")}${one?"":"<th>TOTAL</th>"}${done?`<th>${x.pm==="marks"?"POINTS":"PTS"}</th>`:""}</tr>`;
+  const body=x.rows.map(r=>r.h?`<tr class="kh"><td></td><td>${esc(r.n)}</td><td colspan="${R.length+(one?0:1)+(done?1:0)}">${lockI} Hidden</td></tr>`:
+   `<tr${r.rank===1?' class="k1"':""}><td>${r.rank||"–"}</td><td>${esc(r.n)}</td>${r.sc.map(v=>`<td>${v==="x"?'<span class="kmu">—</span>':typeof v==="number"?fmt(v):""}</td>`).join("")}${one?"":`<td><b>${r.has?fmt(r.total):"–"}</b></td>`}${done?`<td>${fmt(r.pts)}</td>`:""}</tr>`).join("");
   return `<div class="ktw"><table class="ktab"><thead>${head}</thead><tbody>${body}</tbody></table></div>`+
    (x.bonus.length?`<div class="kbo">${x.bonus.map(b=>`<em>${sgn(b.pts)} · ${esc(b.n)} · ${esc(b.note||"Bonus")}</em>`).join("")}</div>`:"");
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
  const winLine=x=>x.winner.length&&x.rows.some(r=>r.has)?`<div class="kw"><span>${x.st==="done"?"WINNER":"LEADING"}</span>${x.winner.map(n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`).join("")}</div>`:"";
  function eventsView(){
-  const ids=Object.keys(D.ev||{}).filter(id=>EK.byId[id]&&(D.ev[id].st!=="up"||D.ev[id].rows.some(r=>r.has)));
+  const ids=Object.keys(D.ev||{}).filter(id=>meta(id)&&(D.ev[id].st!=="up"||D.ev[id].rows.some(r=>r.has)));
   if(!ids.length)return none("Event results will appear here as events are scored.");
-  const w={live:0,done:1,up:2};ids.sort((a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||EK.byId[b].o-EK.byId[a].o);
-  return ids.map(id=>{const e=EK.byId[id],x=D.ev[id],o=openE.has(id);
-   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(id))}</h3><p>${esc(EK.cat(e))} · ${f(dt(e.d),{day:"numeric",month:"short"})}</p></div>${chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x)}${o?scoreTable(x):""}</div>`}).join("");
+  const w={live:0,done:1,up:2};ids.sort((a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
+  return ids.map(id=>{const e=meta(id),x=D.ev[id],o=openE.has(id);
+   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(e.name)}</h3><p>${esc(e.cat)}${e.d?" · "+dshort(e.d):""}</p></div>${chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${x.pm==="marks"?"":winLine(x)}${o?scoreTable(x):""}</div>`}).join("");
  }
  function renderStandings(){
   const el=$("#sgv");if(!el)return;

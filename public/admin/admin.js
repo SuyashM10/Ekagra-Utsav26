@@ -8,6 +8,9 @@ const nm=e=>EK.nice(e.n);
 const dlabel=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 const dlong=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const isX=id=>/^x/.test(id);
+const meta=(id,rec)=>{const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};rec=rec||S.ev[id]||{};return{name:rec.name||"New points entry",cat:"Other points (not on the schedule)",d:rec.date||"",t:"",c:4}};
+const newId=()=>"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const blank=()=>({st:"up",venue:"",time:"",teams:TN.map(n=>({n,time:""})),rounds:[{name:"Round 1",time:"",live:false,who:null,sc:{}}],manual:false,place:{},bonus:[]});
 
 let KEY="",S={ev:{},cfg:{}},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores";
@@ -45,16 +48,25 @@ function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b
 /* ---------- event picker ---------- */
 const mark=id=>{const r=S.ev[id];return!r?"":r.st==="live"?"● ":r.st==="done"?"✓ ":"◦ "};
 function renderPicker(){
- const v=$("#evs").value,g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
- $("#evs").innerHTML=Object.keys(g).map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>`<option value="${e.id}">${mark(e.id)}${esc(nm(e))} — ${esc(EK.cat(e))}</option>`).join("")}</optgroup>`).join("");
+ const v=$("#evs").value||(cur&&cur.id),g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
+ const xs=Object.keys(S.ev).filter(isX);if(cur&&isX(cur.id)&&!xs.includes(cur.id))xs.push(cur.id);
+ const xrec=id=>S.ev[id]||(cur&&cur.id===id?cur.rec:{});
+ xs.sort((a,b)=>(xrec(a).date||"").localeCompare(xrec(b).date||"")||(xrec(a).name||"").localeCompare(xrec(b).name||""));
+ $("#evs").innerHTML=`<optgroup label="Other points (not on the schedule)">${xs.map(id=>`<option value="${id}">${mark(id)}${esc(xrec(id).name||"New points entry")}${xrec(id).date?" — "+dlabel(xrec(id).date):""}</option>`).join("")}<option value="__new">+ New points entry (money collection, cheering…)</option></optgroup>`+Object.keys(g).map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>`<option value="${e.id}">${mark(e.id)}${esc(nm(e))} — ${esc(EK.cat(e))}</option>`).join("")}</optgroup>`).join("");
  if(v)$("#evs").value=v;
 }
 function defaultEvent(){const live=EK.order.find(e=>S.ev[e.id]&&S.ev[e.id].st==="live");if(live)return live.id;
  const today=new Date().toLocaleDateString("en-CA");return(EK.order.find(e=>e.d>=today)||EK.order[0]).id}
-$("#evs").onchange=()=>openEvent($("#evs").value);
+$("#evs").onchange=()=>{const v=$("#evs").value;if(v!=="__new")return openEvent(v);
+ if(dirty&&cur&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?")){$("#evs").value=cur.id;return}
+ const name=(prompt("Name of the points entry, e.g. Cheering (10 Dec) or Batch Money Collection for EKAGRA’26")||"").trim();
+ if(!name){$("#evs").value=cur?cur.id:"";return}
+ const r=blank();Object.assign(r,{custom:true,name:name.slice(0,80),date:new Date().toLocaleDateString("en-CA"),pm:"marks",st:"done",rounds:[{name:"Points",time:"",live:false,who:null,sc:{}}]});
+ dirty=false;cur={id:newId(),rev:0,rec:r};conflictRec=undefined;clearArm=0;renderPicker();$("#evs").value=cur.id;setDirty(true);renderEvent();scrollTo({top:0})};
 
 function openEvent(id){
- if(dirty&&cur&&cur.id!==id&&!confirm("You have unsaved changes for "+nm(EK.byId[cur.id])+". Discard them?")){$("#evs").value=cur.id;return}
+ if(dirty&&cur&&cur.id!==id&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?")){$("#evs").value=cur.id;return}
+ if(!EK.byId[id]&&!S.ev[id])return;
  const saved=S.ev[id];
  cur={id,rev:saved?saved.rev||0:0,rec:saved?clone(saved):blank()};delete cur.rec.rev;delete cur.rec.at;
  conflictRec=undefined;clearArm=0;setDirty(false);renderEvent();scrollTo({top:0});
@@ -68,29 +80,31 @@ const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
 const HINT={up:"Not started. Teams, venue and time can be set now.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played.",done:"Final. Its points now count in the tournament standings."};
 function renderEvent(){
- const e=EK.byId[cur.id],r=cur.rec;
+ const r=cur.rec,e=meta(cur.id,r),X=isX(cur.id);
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:"";
  $("#ed").innerHTML=banner+`
- <div class="card"><div class="eh"><h2>${esc(nm(e))}</h2><p>${esc(EK.cat(e))} · ${dlong(e.d)}${e.t?" · "+esc(e.t):""}</p></div>
+ <div class="card"><div class="eh"><h2>${esc(e.name)}</h2><p>${esc(e.cat)}${!X&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
+  ${X?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label><p class="hint">Shown in STANDINGS like an event, but not on the schedule.</p>`:""}
   <div class="seg" role="group" aria-label="Event status">${[["up","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div>
   <p class="hint">${HINT[r.st]}</p></div>
- <div class="card"><h3>On the schedule card</h3>
+ ${X?"":`<div class="card"><h3>On the schedule card</h3>
   <label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${e.c===5?"Online":"e.g. Main Auditorium"}" maxlength="120"></label>
   <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
-  <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>
+  <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>`}
  <div class="card"><h3>Teams taking part</h3>
   <div class="chips">${TN.map(n=>`<button data-act="team" data-n="${esc(n)}" class="chip ${hasTeam(n)?"on":""}" aria-pressed="${hasTeam(n)}">${esc(n)}</button>`).join("")}</div>
-  ${r.teams.length?r.teams.map(t=>`<label class="row"><span>${esc(t.n)}</span><input type="time" data-f="ttime" data-n="${esc(t.n)}" value="${esc(t.time)}" aria-label="${esc(t.n)} time"></label>`).join("")+`<p class="hint">Times are optional, e.g. each team’s slot.</p>`:`<p class="hint">Tap the teams that take part.</p>`}</div>
+  ${X?"":r.teams.length?r.teams.map(t=>`<label class="row"><span>${esc(t.n)}</span><input type="time" data-f="ttime" data-n="${esc(t.n)}" value="${esc(t.time)}" aria-label="${esc(t.n)} time"></label>`).join("")+`<p class="hint">Times are optional, e.g. each team’s slot.</p>`:`<p class="hint">Tap the teams that take part.</p>`}</div>
  <div class="card"><h3>Rounds and marks</h3>
   ${r.rounds.map(roundHTML).join("")||`<p class="hint">No rounds yet.</p>`}
   <button class="btn" data-act="addr">+ Add round</button>
   <p class="hint">For a match, add a round per match and pick the two teams under ‘Who plays’.</p></div>
  <div class="card"><h3>Result</h3><div id="res" class="reswrap"></div>
+  <label class="chk"><input type="checkbox" data-act="pm" ${r.pm==="marks"?"checked":""}> The marks entered are the points (no placing points)</label>
   <label class="chk"><input type="checkbox" data-act="manual" ${r.manual?"checked":""}> Set placings by hand (knockouts, or to break a tie)</label></div>
  <div class="card"><h3>Bonus points</h3><p class="hint">Jackpots, Double Dhamaka, transfers, penalties. Use a minus sign to take points away.</p>
   ${r.bonus.map(bonusHTML).join("")}
   <button class="btn" data-act="addb">+ Add bonus line</button></div>
- <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this event":"Clear this event"}</button></div>`;
+ <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+(X?"entry":"event"):X?"Delete this points entry":"Clear this event"}</button></div>`;
  renderResult();
 }
 function roundHTML(x,i){
@@ -105,9 +119,10 @@ const bonusHTML=(b,i)=>`<div class="bn"><select data-f="bn" data-b="${i}" aria-l
 function renderResult(){
  const box=$("#res");if(!box)return;const r=cur.rec,cfg=EKS.cfgOf(S.cfg),H=EKS.hiddenTeam(cfg),c=EKS.computeEvent(r,cfg);
  if(!r.teams.length){box.innerHTML=`<p class="hint">Choose the teams taking part.</p>`;return}
+ const one=r.rounds.length===1;   // one round: its marks are the total, so no separate Total column
  const sel=x=>`<select data-f="place" data-n="${esc(x.n)}" aria-label="${esc(x.n)} placing"><option value="">–</option>${r.teams.map((_,i)=>`<option value="${i+1}" ${+r.place[x.n]===i+1?"selected":""}>${i+1}</option>`).join("")}</select>`;
- box.innerHTML=`<table class="res"><thead><tr><th>#</th><th>Team</th>${r.rounds.map((x,i)=>`<th>${esc(x.name||"R"+(i+1))}</th>`).join("")}<th>Total</th><th>Points</th></tr></thead><tbody>${c.rows.map(x=>`<tr><td>${r.manual?sel(x):x.rank?EK.ord(x.rank):"–"}</td><td>${esc(x.n)}${x.n===H?'<span class="tag">hidden on site</span>':""}</td>${x.sc.map(v=>`<td>${v==="x"?'<span class="mut">—</span>':v==null?"":EK.fmt(v)}</td>`).join("")}<td><b>${x.has?EK.fmt(x.total):""}</b></td><td>${EK.fmt(x.pts)}${x.bonus?`<small> (${x.bonus>0?"+":""}${EK.fmt(x.bonus)})</small>`:""}</td></tr>`).join("")}</tbody></table>
- <p class="hint">${cfg.mode==="marks"?"Points = total marks":"Points by placing: "+cfg.pts.slice(0,4).map((p,i)=>EK.ord(i+1)+" "+p).join(", ")} (+ bonus lines).${c.done?"":" They count in the standings once the event is marked Completed."}</p>`;
+ box.innerHTML=`<table class="res"><thead><tr><th>#</th><th>Team</th>${r.rounds.map((x,i)=>`<th>${esc(x.name||"R"+(i+1))}</th>`).join("")}${one?"":"<th>Total</th>"}<th>Points</th></tr></thead><tbody>${c.rows.map(x=>`<tr><td>${r.manual?sel(x):x.rank?EK.ord(x.rank):"–"}</td><td>${esc(x.n)}${x.n===H?'<span class="tag">hidden on site</span>':""}</td>${x.sc.map(v=>`<td>${v==="x"?'<span class="mut">—</span>':v==null?"":EK.fmt(v)}</td>`).join("")}${one?"":`<td><b>${x.has?EK.fmt(x.total):""}</b></td>`}<td>${EK.fmt(x.pts)}${x.bonus?`<small> (${x.bonus>0?"+":""}${EK.fmt(x.bonus)})</small>`:""}</td></tr>`).join("")}</tbody></table>
+ <p class="hint">${r.pm==="marks"||cfg.mode==="marks"?"Points = the marks entered":"Points by placing: "+cfg.pts.slice(0,4).map((p,i)=>EK.ord(i+1)+" "+p).join(", ")} (+ bonus lines).${c.done?"":" They count in the standings once the event is marked Completed."}</p>`;
 }
 
 /* ---------- editing ---------- */
@@ -129,6 +144,7 @@ function act(a,el){
  else if(a==="who"){const x=r.rounds[i],all=r.teams.map(t=>t.n);let w=Array.isArray(x.who)?x.who.slice():all.slice();
   if(w.includes(n)){w=w.filter(v=>v!==n);if(x.sc)delete x.sc[n]}else w.push(n);
   w=all.filter(v=>w.includes(v));x.who=w.length===all.length?null:w}
+ else if(a==="pm"){r.pm=el.checked?"marks":"";setDirty(true);return renderResult()}
  else if(a==="manual"){r.manual=el.checked;if(r.manual&&!Object.keys(r.place).length)EKS.computeEvent(r,S.cfg).rows.forEach(x=>{if(x.rank)r.place[x.n]=x.rank});setDirty(true);return renderResult()}
  else if(a==="addb")r.bonus.push({n:"",pts:null,note:""});
  else if(a==="bdel")r.bonus.splice(+el.dataset.b,1);
@@ -138,6 +154,7 @@ function act(a,el){
 function field(t){
  const r=cur.rec,f=t.dataset.f,v=t.value,i=+t.dataset.r,n=t.dataset.n,b=r.bonus[+t.dataset.b];
  if(f==="venue"||f==="time")r[f]=v;
+ else if(f==="cname"){r.name=v;renderPicker()}else if(f==="cdate"){r.date=v;renderPicker()}
  else if(f==="ttime"){const x=r.teams.find(x=>x.n===n);if(x)x.time=v}
  else if(f==="rname")r.rounds[i].name=v;
  else if(f==="rtime")r.rounds[i].time=v;
@@ -151,6 +168,7 @@ function field(t){
 $("#save").onclick=()=>save();
 async function save(){
  if(!cur||saving)return;
+ if(isX(cur.id)&&!(cur.rec.name||"").trim())return toast("Give this points entry a name.",1);
  const bad=cur.rec.bonus.find(b=>!b.n||b.pts==null);if(bad)return toast("Each bonus line needs a team and points (or remove it).",1);
  saving=true;$("#save").disabled=true;$("#bs").textContent="Saving…";
  try{const j=await api("POST",{action:"saveEvent",id:cur.id,rec:cur.rec,rev:cur.rev});
@@ -163,7 +181,9 @@ async function save(){
 async function clearEvent(){
  try{const j=await api("POST",{action:"clearEvent",id:cur.id,rev:cur.rev});
   if(j.status===409){conflictRec=j.rec||null;renderEvent();return toast("Not cleared: someone else changed this event just now.",1)}
-  delete S.ev[cur.id];dirty=false;renderPicker();openEvent(cur.id);toast("Cleared. Nothing is saved for this event now.");
+  delete S.ev[cur.id];dirty=false;
+  if(isX(cur.id)){cur=null;renderPicker();$("#evs").value=defaultEvent();openEvent($("#evs").value);return toast("Points entry deleted.")}
+  renderPicker();openEvent(cur.id);toast("Cleared. Nothing is saved for this event now.");
  }catch(e){if(!e.silent)toast(e.message,1)}
 }
 // pick up other organisers' saves while nothing is being edited here

@@ -49,9 +49,11 @@ Helpers: `O(name)` Outdoor, `I(name)` Indoor, `Q(name)` Esports. Group order on 
 ### `SUB` – sub-events under an event (Swimming, Athletics)
 ```js
 const SUB={ "Swimming":[["",["25-metre stroke event (Men only)", …]]],
-            "Athletics":[["Track events",["1500m – Men", …]],["Field events",["Long Jump", …]]] };
+            "Athletics":[["Track events",["1500m – Men", …]],["Field events",["Long Jump – Men & Women", …]]] };
 ```
-The key must match the event name exactly. The list appears under that event in the Simhastra *List of Events* (only category 3). Use `""` for no sub-heading.
+The key must match the event name exactly. The list appears under that event in the schedule, on its event card and in the Simhastra *List of Events* (only category 3). Use `""` for no sub-heading.
+
+Each item also gets its own 1st–3rd in the scoring site (*Individual events*), one per division: `– Men & Women` or `(Men’s & Women’s)` makes two (Men, Women), `– Men` / `(Men only)` one, no division one (e.g. a mixed relay). Results are saved under the item's wording, so **change an item's wording only before its results are entered**.
 
 ### `AV` – Alterverse (online events)
 ```js

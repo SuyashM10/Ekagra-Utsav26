@@ -18,7 +18,9 @@ function days(){$("#days").innerHTML=S.map(([d],i)=>{const x=dt(d);return `<butt
 const sub=r=>r.c===2?CATS[2].sec[r.s].n:r.c===3?r.g:r.c===5?"Alterverse · Submission date":r.c===4?"":CATS[r.c].n;
 /* schedule rows open the event card (live.js); LV adds the LIVE badge and any time set in the scoring site */
 const lv=()=>typeof LV!=="undefined"?LV:null;   // checked at call time: live.js loads after this file
-const rows=l=>l.map(r=>{const t=(lv()&&lv().time(r.id))||r.t;return `<div class="it" data-id="${r.id}" role="button" tabindex="0">${th(r.c)}<div><h3>${r.n}</h3>${sub(r)||(lv()&&lv().isLive(r.id))?`<p>${sub(r)}${lv()?lv().badge(r.id):""}</p>`:""}</div>${t?`<div class="tm">${EK.esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
+/* the events inside an event (Athletics, Swimming: SUB in data.js), listed under its schedule row */
+const subsRow=r=>{const g=r.c===3&&SUB[r.n];return g?`<div class="ssb">${g.map(([h,l])=>`<p>${h?`<b>${h.toUpperCase()}</b>`:""}${l.map(x=>`<span>${x}</span>`).join(" · ")}</p>`).join("")}</div>`:""};
+const rows=l=>l.map(r=>{const t=(lv()&&lv().time(r.id))||r.t;return `<div class="it" data-id="${r.id}" role="button" tabindex="0">${th(r.c)}<div><h3>${r.n}</h3>${sub(r)||(lv()&&lv().isLive(r.id))?`<p>${sub(r)}${lv()?lv().badge(r.id):""}</p>`:""}${subsRow(r)}</div>${t?`<div class="tm">${EK.esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
 function day(){const [d,l]=S[sel];$("#day").innerHTML=`<div class="dh">${f(dt(d),{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase()}</div>`+rows(l)}
 $("#days").onclick=e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset.d;days();day()}};
 $("#grid").innerHTML=ORDER.map(i=>`<button class="cd ${CATS[i].c}" data-c="${i}"><i><h3>${CATS[i].n.toUpperCase()}</h3></i></button>`).join("");

@@ -23,8 +23,14 @@ const EK=(()=>{
  /* points entries typed in the scoring site (id "x…"): "bmc" = Batch Money Collection (no date), "cheer" = cheering for one day
     (id xcheerYYYYMMDD), "" = any other entry. Entries saved before these had fixed ids are recognised by name. */
  const xgrp=(id,x)=>{const n=x&&x.name||"";return/^xbmc/.test(id)||/batch\s*money/i.test(n)?"bmc":/^xcheer/.test(id)||/^cheer/i.test(n)?"cheer":""};
+ /* events inside an event (SUB in data.js), one per division: [{g:heading, l:[{k:"100m · Men", n:"100m", d:"Men"}]}] */
+ const subs=n=>{const s=typeof SUB!=="undefined"&&SUB[n];if(!s)return null;
+  const one=x=>{const t=x.replace(/\s+/g," ").trim(),both=/men(’s|'s)?\s*&\s*women/i.test(t),men=!both&&/\bmen\b/i.test(t.replace(/women/ig,"")),women=!both&&/women/i.test(t);
+   const n=t.replace(/\s*[–-]\s*(men|women)(\s*&\s*women)?\s*$/i,"").replace(/\s*\((men|women)[^)]*\)\s*$/i,"").trim();
+   return(both?["Men","Women"]:men?["Men"]:women?["Women"]:[""]).map(d=>({k:d?n+" · "+d:n,n,d}))};
+  return s.map(([g,l])=>({g,l:l.flatMap(one)}))};
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
  const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
- return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp};
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs};
 })();

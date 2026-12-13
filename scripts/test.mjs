@@ -399,3 +399,18 @@ test("API: matches save on their own, with conflicts, and Enigma hides a team's 
   assert.equal((await call(pub)).json.mt.length, 0);
   assert.equal((await post({ action: "saveMatch", m: Object.assign({}, m, { id }), rev: 2 })).code, 409);   // deleted meanwhile
 });
+
+test("individual events (Athletics, Swimming): one per division, results kept and hidden by Enigma", () => {
+  const read = (p) => fs.readFileSync(path.join(root, "public", p), "utf8");
+  const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
+  const keys = (n) => plain(EK.subs(n).flatMap((g) => g.l.map((x) => x.k)));
+  assert.deepEqual(keys("Athletics").slice(0, 4), ["1500m · Men", "800m · Women", "400m · Men", "400m · Women"]);
+  assert.ok(keys("Athletics").includes("4 × 100m Mixed Relay") && keys("Athletics").includes("Javelin Throw · Women"));
+  assert.equal(keys("Athletics").length, 19);
+  assert.deepEqual(keys("Swimming"), ["25-metre stroke event · Men", "25-metre freestyle · Women", "50-metre freestyle · Men", "2 × 50-metre relay · Men", "2 × 50-metre relay · Women", "4 × 25-metre mixed relay"]);
+  assert.equal(EK.subs("Cricket (M/W)"), null);
+  const rec = EKS.cleanEvent({ st: "done", sub: { "100m · Men": ["Kyros", "Valerians", "", "extra"], "200m · Men": ["", "", ""], bad: "x" } });
+  assert.deepEqual(plain(rec.sub), { "100m · Men": ["Kyros", "Valerians", ""] });
+  const v = EKS.publicView({ ev: { e1: rec }, cfg: { powers: { ENIGMA: "Kyros" }, enigma: true }, adj: [] }, 1);
+  assert.deepEqual(plain(v.ev.e1.sub["100m · Men"]), [{ n: "", h: 1 }, { n: "Valerians" }, { n: "" }]);
+});

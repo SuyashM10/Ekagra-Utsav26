@@ -183,6 +183,7 @@ function renderEvent(){
   ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["up","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div><p class="hint">${HINT[r.st]}</p>`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
+ ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
  <div class="card"><h3>Points from this ${W}</h3><div id="res" class="reswrap"></div></div>
  ${E?`<div class="card"><h3>On the schedule card</h3>
   <label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${e.c===5?"Online":"e.g. Main Auditorium"}" maxlength="120"></label>
@@ -200,6 +201,15 @@ function renderEvent(){
  ${r.bonus.length?`<div class="card"><h3>Older bonus lines</h3><p class="hint">Saved before Adjust scores existed. They still count with this event; new ones go in Adjust scores.</p>${r.bonus.map(bonusHTML).join("")}</div>`:""}
  <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+W:X&&!SL?"Delete this points entry":"Clear this "+W}</button></div>`;
  renderResult();
+}
+/* events inside an event (Athletics, Swimming: SUB in data.js): 1st, 2nd, 3rd of each; results only, no points */
+const subSum=a=>a&&a.some(Boolean)?a.map((n,i)=>n?EK.ord(i+1)+" "+n:"").filter(Boolean).join(" · "):"Not entered yet";
+function subsHTML(r,G){
+ const S_=r.sub||{},done=G.reduce((k,g)=>k+g.l.filter(x=>(S_[x.k]||[]).some(Boolean)).length,0),all=G.reduce((k,g)=>k+g.l.length,0);
+ return `<div class="card sbe"><h3>Individual events <small>${done} of ${all} entered · results only</small></h3>
+  <p class="hint">The 1st, 2nd and 3rd of each event show on the event’s card in the schedule. They give no points: the placings above do.</p>`+
+  G.map(g=>(g.g?`<h4>${esc(g.g)}</h4>`:"")+g.l.map(x=>{const a=S_[x.k]||[];return `<details class="sbx" data-sk="${esc(x.k)}"><summary><span class="pn"><b>${esc(x.k)}</b><small>${esc(subSum(a))}</small></span></summary>
+   ${[0,1,2].map(i=>`<label class="row"><span>${EK.ord(i+1)}</span><select data-f="sub" data-k="${esc(x.k)}" data-i="${i}" aria-label="${esc(x.k)} ${EK.ord(i+1)}">${teamOpts(a[i]||"")}</select></label>`).join("")}</details>`}).join("")).join("")+`</div>`;
 }
 function cardHTML(r){
  const c=r.card,D=EKS.divsOf(c),multi=c.div.length>0,mar=c.mode==="marathon";
@@ -284,6 +294,8 @@ function field(t){
  else if(f==="aw"){if(v)r.aw[t.dataset.k]=v;else delete r.aw[t.dataset.k]}
  else if(f==="dp"){if(numv===null)delete r.dp[n];else r.dp[n]=numv}
  else if(f==="b30")r.mx.b30=v;
+ else if(f==="sub"){const k=t.dataset.k;r.sub=r.sub||{};const a=(r.sub[k]||["","",""]).slice();a[+t.dataset.i]=v;r.sub[k]=a;
+  const d=t.closest("details");if(d)d.querySelector("summary small").textContent=subSum(a)}
  else if(f==="att"){if(numv===null)delete r.mx.att[n];else r.mx.att[n]=numv}
  else if(f==="jdd")r.jp[d].dd=v;else if(f==="jff")r.jp[d].ff=v;
  else if(f==="bn")b.n=v;else if(f==="bp")b.pts=numv;else if(f==="bnote")b.note=v;

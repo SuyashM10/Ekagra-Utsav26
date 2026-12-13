@@ -471,10 +471,12 @@ const S0=[
 ["2027-01-01",[O("Athletics"),O("Dodgeball")]],
 ["2027-01-03",[["DJ Night",4]]],
 ["2027-01-05",[["Buffer",4]]]];
-// Sub-event lists shown under an event in its category list: SUB["Event name"]=[["Heading or empty",["item",...]],...]
+// Sub-event lists shown under an event (schedule, Events tab, event card): SUB["Event name"]=[["Heading or empty",["item",...]],...]
+// Each item gets its own 1st–3rd in the scoring site, one per division: "– Men & Women" or "(Men’s & Women’s)" = two, "– Men" / "(Men only)" = men, no division = one.
+// Results are saved under the item's text: change an item's wording only before its results are entered.
 const SUB={
 "Swimming":[["",["25-metre stroke event (Men only)","25-metre freestyle (Women’s only)","50-metre freestyle (Men only)","2 × 50-metre relay (Men’s & Women’s)","4 × 25-metre mixed relay"]]],
-"Athletics":[["Track events",["1500m – Men","800m – Women","400m – Men & Women","200m – Men & Women","100m – Men & Women","4 × 100m Relay – Men & Women","4 × 100m Mixed Relay"]],["Field events",["Long Jump","Shot Put","Discus Throw","Javelin Throw"]]]};
+"Athletics":[["Track events",["1500m – Men","800m – Women","400m – Men & Women","200m – Men & Women","100m – Men & Women","4 × 100m Relay – Men & Women","4 × 100m Mixed Relay"]],["Field events",["Long Jump – Men & Women","Shot Put – Men & Women","Discus Throw – Men & Women","Javelin Throw – Men & Women"]]]};
 // Timed lists: [category 0 Kalakrithi / 1 Alankara / 2 Akshara, section (Akshara: 0 Carré Noir, 1 साहित्य, 2 வாகை சூடவா), group, date, [[name, time], ...]]
 const L=[
 [0,"","Day 1","2027-01-02",[["Palette of Flavours","8:30 AM – 12:30 PM"],["Shutter Symphony","10:30 AM – 3:30 PM"],["Monochrome Muse","12:30 – 1:30 PM"],["The Living Canvas","1:00 – 2:00 PM"],["Inkfluence","2:10 – 2:40 PM"],["Coutre Cuticles","2:20 – 2:50 PM"],["Hennaissance","3:00 – 4:00 PM"],["Bling & Beyond","3:10 – 4:10 PM"],["Suits & Strokes","4:20 – 5:05 PM"],["Twist it up","4:30 – 5:00 PM"],["Regal Creations","5:15 – 6:00 PM"],["Surprise Event 1","5:40 – 6:10 PM"]]],

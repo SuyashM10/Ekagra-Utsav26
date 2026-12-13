@@ -6,7 +6,7 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 
 | Main site | What it shows |
 |---|---|
-| **LIVE** tab | Every event marked *Live now*: the rounds ticked *Live now* (a two-team round is shown as *Team A vs Team B*), the overall standings and the latest results. A red dot on the tab means something is live. |
+| **LIVE** tab | One section per live event (an event marked *Live now*, or with a match marked *Live now*), earliest start first, with a LIVE tag. Tapping it shows its matches, newest on top, each as *Team A · score · VS · score · Team B* (or the live rounds for events scored with marks). Then the overall standings and the latest results. A red dot on the tab means something is live. |
 | **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see its events: name, date and placing, plus any special mention, jackpot or adjustment. **Events:** one section per category, opened by a tap: Cheering (team, points and date), Imperium Royale (Batch Money Collection ~ Elysium’26, ~ Ekagra’26, Supergame, Marathon, then Banner Reveal), Simhastra, Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara. Each event shows its winner and the points per team, with each team’s placing, special mentions, jackpot and adjustments noted under its name. |
 | **Schedule** | The **Notice board** at the top shows the 5 newest notices. Tapping an event opens its card: date, time, venue, status and the placings so far. Live events get a LIVE badge. |
 | **Powers** tab | “Allotted to” shows the team chosen in the scoring site. |
@@ -63,7 +63,14 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
 4. **Match details**: change the name, division, teams or format (set points, best of, games to win), add a note, or delete the match.
 5. A match's result does not change the standings: enter the event's placings on its scoring card as usual.
 
-On the main site, matches marked *Live now* show on the **LIVE** tab (cricket as *1ST INNINGS 156/4 · Centaurians · 8 Overs … CENTAURIANS WON BY 14 RUNS*), finished ones in **Latest results**, and every match on the event's card in the schedule. With Enigma on, the holder's matches show no score.
+On the main site, an event with a match marked *Live now* shows as a section on the **LIVE** tab; tapping it shows its matches (live and final), the newest on top, with the scores side by side (cricket: *100/2 · 6 ov  VS  61/5 · 3.4 ov · batting*, then *SUPER GIANTS OF SAVEETHA NEED 40 RUNS FROM 14 BALLS*). Finished matches also show in **Latest results**, and every match on the event's card in the schedule. With Enigma on, the holder's matches show no score.
+
+## Individual events (Athletics, Swimming)
+
+Athletics and Swimming have an **Individual events** card under the scoring card: one line per event and division (100m · Men, 100m · Women, Long Jump · Women, 4 × 100m Mixed Relay, 25-metre freestyle · Women…). Tap one, choose the 1st, 2nd and 3rd teams, and **Save** (bottom bar).
+
+* These are **results only**: they show on the event's card in the schedule, but give no points. Athletics and Swimming points still come from the placings (Men, Women) on the scoring card above.
+* The list comes from `SUB` in `public/js/data.js` (the same list shown under the event in the schedule and on the Events tab). Field events are held for men and women separately.
 
 ## Overall awards, Batch Money Collection and Cheering
 

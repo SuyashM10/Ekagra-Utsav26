@@ -39,6 +39,7 @@ D.SP.forEach((p) => (!p.rules || Array.isArray(p.rules)) || bad('Superpower "' +
 D.SP.forEach((p) => (!p.team || D.TEAMS.some((t) => t.n === p.team)) || bad('Superpower "' + p.n + '" refers to unknown team "' + p.team + '"'));
 Object.values(D.LOTS).forEach((g) => Object.entries(g).forEach(([k, l]) => l.forEach((e) => (Array.isArray(e) && e.length >= 2 && e.length <= 3 && e.every((x) => typeof x === 'string' && x)) || bad('LOTS entry in "' + k + '" must be [event, theme, optional note]: ' + JSON.stringify(e)))));
 Object.keys(D.LOTS).forEach((k) => D.TEAMS.some((t) => t.n === k) || bad('LOTS has unknown team "' + k + '"'));
+D.TEAMS.forEach((t) => !t.with || D.TEAMS.some((u) => u.n === t.with && !u.with) || bad('Team "' + t.n + '" is counted under unknown team "' + t.with + '"'));
 ok('data shape: ' + nCat + ' categories, ' + D.L.reduce((s, x) => s + x[4].length, 0) + ' timed events, ' + D.AV.length + ' Alterverse events, ' + D.TEAMS.length + ' teams, ' + D.SP.length + ' superpowers');
 
 // 3. every card needing a rulebook link has one

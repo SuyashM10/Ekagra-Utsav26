@@ -80,6 +80,8 @@ To also offer a download, add an `rbPdf` field and a second button in `V.menu` /
 
 ```js
 const TEAMS=[{n:"Gregorians", c:"t0", a:"rgba(80,200,60,.28)"}, …];   // order = seniority order shown
+// with:"Team" counts a team’s marks under another team, e.g. {n:"Invincibles", …, with:"Super Giants of Saveetha"}:
+// it keeps its own Lots but gets no separate line in STANDINGS, LIVE or the scoring site. Remove with to score it separately.
 const LOTS={
  "Kyros":{
   "Kalakrithi":[

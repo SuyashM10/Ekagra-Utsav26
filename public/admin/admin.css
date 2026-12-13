@@ -135,3 +135,8 @@ h4 small{text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif;c
 .mh .back{padding-bottom:6px}.mhd h2{font-size:20px}.mhd p{margin-top:2px;color:var(--tx)}.mhd p i{color:var(--mut);font-style:normal;margin:0 4px}
 .mtx{text-align:center;color:var(--mut);font-size:13.5px;margin:2px 0 8px}.mtx.res{color:var(--gold2);font-weight:600;font-size:15px;margin-top:14px;min-height:1.2em}
 input.bad{border-color:#ff8a80}
+/* individual events (Athletics, Swimming) */
+.sbe h3 small{text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif;color:var(--mut);font-weight:400;margin-left:6px}
+.sbx{border-top:1px solid var(--line)}.sbx>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 2px}
+.sbx>summary::-webkit-details-marker{display:none}.sbx>summary:after{content:"▾";color:var(--gold);margin-left:auto}.sbx[open]>summary:after{content:"▴"}
+.sbx .pn b{font-size:15px}.sbx[open]{padding-bottom:10px}.sbe h4+.sbx{border-top:0}

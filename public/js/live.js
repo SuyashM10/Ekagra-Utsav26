@@ -4,7 +4,7 @@
    site works as before. Loads after app.js and uses its helpers: $, th, head, none, paint, st, day, f, dt. */
 const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
- let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set();   // openK = the open category in STANDINGS · Events
+ let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
  const X=id=>D&&D.ev&&D.ev[id]||null;
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,o:e.o};
@@ -49,12 +49,12 @@ const LV=(()=>{
   if(p.length===2){const[a,b]=p;return `<div class="kvs"><div>${logo(a.n,"sm")}<b>${esc(a.n)}</b><strong>${val(a)}</strong></div><i>VS</i><div>${logo(b.n,"sm")}<b>${esc(b.n)}</b><strong>${val(b)}</strong></div></div>`}
   return p.slice().sort((a,b)=>key(b)-key(a)).map(r=>`<div class="kr">${logo(r.n,"sm")}<b>${esc(r.n)}</b><strong>${val(r)}</strong></div>`).join("");
  }
- function liveCard(e){
-  const x=X(e.id),lr=x.rounds.map((r,i)=>[r,i]).filter(([r])=>r.live),where=[x.venue,x.time||e.t].filter(Boolean).map(esc).join(" · ");
-  let h=`<div class="kc"><button class="kch" data-ev="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(EK.cat(e))}${where?" · "+where:""}</p></div><i class="kl">LIVE</i></button>`;
-  h+=lr.map(([r,i])=>`<div class="sub">${esc(r.name||"Round "+(i+1)).toUpperCase()}${r.time?" · "+esc(EK.t12(r.time)):""}</div>`+board(x,i)).join("");
+ function liveBody(e){   // an event live with marks (rounds), not matches
+  const x=X(e.id);if(!x)return none("Scores will appear here.");
+  const lr=x.rounds.map((r,i)=>[r,i]).filter(([r])=>r.live);
+  let h=lr.map(([r,i])=>`<div class="sub">${esc(r.name||"Round "+(i+1)).toUpperCase()}${r.time?" · "+esc(EK.t12(r.time)):""}</div>`+board(x,i)).join("");
   if(!lr.length||x.rounds.length>1)h+=`<div class="sub">${lr.length?"EVENT TOTAL":"SCORES"}</div>`+totals(x);
-  return h+`</div>`;
+  return h;
  }
  function upNext(){
   const today=new Date().toLocaleDateString("en-CA"),next=EK.order.find(e=>e.d>=today);if(!next)return"";
@@ -67,21 +67,31 @@ const LV=(()=>{
  const liveM=id=>MT().some(m=>m.ev===id&&m.st==="live");
  const mtTitle=m=>[m.div,m.name].filter(Boolean).join(" · ");
  const mChip=m=>m.st==="live"?`<i class="kl">LIVE</i>`:m.st==="done"?`<i class="kd">FINAL</i>`:"";
+ /* one row for every sport: team A · score A · VS · score B · team B (cricket: each side's innings, runs/wickets and overs) */
  function mBoard(m){
-  const i=EKM.info(m),K=(EKM.SPORTS[m.sp]||{}).k;
+  const i=EKM.info(m),S_=EKM.SPORTS[m.sp]||{},K=S_.k;
   if(i.hidden)return `<p class="kmr kmx">${lockI} Score hidden (Enigma)</p>`;
-  if(K==="cricket")   // as on a scorecard: 1ST INNINGS / 156/4 / Centaurians · 20 Overs … CENTAURIANS WON BY 14 RUNS
-   return i.inn.map((x,k)=>{const yet=k===1&&!x.on&&!x.done&&!x.r&&!x.w;
-    return `<div class="kin${x.on&&m.st==="live"||(!k&&m.sc.i===0&&m.st==="live")?" on":""}"><span class="sub">${k?"2ND":"1ST"} INNINGS</span>${yet?`<p class="kiy">${esc(x.n)} · yet to bat</p>`:
-     `<div class="kis">${logo(x.n,"sm")}<div><b>${x.r}/${x.w}</b><span>${esc(x.n)} · ${x.ov} ${x.ov==="1"?"Over":"Overs"}</span></div></div>`}</div>`}).join("")+
-    (i.text?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:"");
-  if(!i.sides)return"";
-  const side=(s,t)=>`<div class="${i.win&&i.win!==t?"kls":""}">${logo(s.n,"sm")}<b>${esc(s.n)}</b><strong>${esc(s.main)}</strong></div>`;
-  const extra=[i.pens?"PENALTIES "+i.pens:"",K==="sets"&&m.sc.bo>1&&m.st!=="done"?i.sets.slice(0,-1).map((x,j)=>"SET "+(j+1)+" "+x[0]+"–"+x[1]).join(" · "):""].filter(Boolean).join(" · ");
-  return `<div class="kvs">${side(i.sides[0],"a")}<i>${esc(i.mid||"VS")}</i>${side(i.sides[1],"b")}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(i.text&&(m.st==="done"||K!=="pts")?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
+  let A,B;   // [score, small line, batting]
+  if(K==="cricket"){const f=t=>{const k=i.inn.findIndex(x=>x.t===t),x=i.inn[k],bat=m.st==="live"&&k===m.sc.i&&!(k===0&&x.done);
+    return x.done||x.on||x.r||x.w||x.ov!=="0"?[x.r+"/"+x.w,x.ov+" ov"+(bat?" · batting":""),bat]:["–",k?"yet to bat":"to bat",false]};A=f("a");B=f("b")}
+  else if(i.sides){const u=K==="sets"?(m.sc.bo>1?"sets":"points"):K==="tennis"?"games":(S_.unit||"").toLowerCase();A=[i.sides[0].main,u];B=[i.sides[1].main,u]}
+  else return"";
+  const team=t=>`<div class="k2t${i.win&&i.win!==t?" lo":""}">${logo(m[t]||"","sm")}<b>${esc(m[t]||"")}</b></div>`;
+  const score=(x,t)=>`<div class="k2s${x[2]?" bat":""}${i.win&&i.win!==t?" lo":""}"><strong>${esc(x[0])}</strong><small>${esc(x[1])}</small></div>`;
+  const extra=[i.pens?"PENALTIES "+i.pens:"",K==="sets"&&m.sc.bo>1&&m.st!=="done"&&i.sets.length>1?i.sets.slice(0,-1).map((x,j)=>"SET "+(j+1)+" "+x[0]+"–"+x[1]).join(" · "):""].filter(Boolean).join(" · ");
+  const res=i.text&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";
+  return `<div class="k2">${team("a")}${score(A,"a")}<i>VS</i>${score(B,"b")}${team("b")}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
  }
- function mCard(m){const e=EK.byId[m.ev];if(!e)return"";
-  return `<div class="kc kmt"><button class="kch" data-ev="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(mtTitle(m))}</p></div>${mChip(m)}</button>${mBoard(m)}</div>`}
+ const mItem=m=>`<div class="kmi"><div class="kmh"><b>${esc(mtTitle(m))}</b>${mChip(m)}</div>${mBoard(m)}</div>`;
+ /* LIVE: one section per live event, earliest start first; tapping it shows its matches, the newest on top (a final above its semi-finals) */
+ const start=(e,x)=>{const t=(x&&x.time)||e.t||"",m=/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(t);if(!m)return 1e4;
+  let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
+ function liveSec(e){
+  const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
+  const sub=[EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");
+  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
+   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):liveBody(e)}<button class="kmo" data-ev="${e.id}">EVENT DETAILS<span>›</span></button></div>`:"")+`</div>`;
+ }
  function latest(){
   const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).map(id=>({id,at:D.ev[id].at}))
    .concat(MT().filter(m=>m.st==="done"&&EK.byId[m.ev]).map(m=>({m,id:m.ev,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,4);
@@ -94,9 +104,9 @@ const LV=(()=>{
  function renderLive(){
   const el=$("#lv");if(!el)return;
   if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading live scores…":"Live scores will appear here once the events begin."));
-  const lm=MT().filter(m=>m.st==="live"&&EK.byId[m.ev]).sort((a,b)=>EK.byId[a.ev].o-EK.byId[b.ev].o||(a.at-b.at)),withM=new Set(lm.map(m=>m.ev));
-  const live=EK.order.filter(e=>X(e.id)&&X(e.id).st==="live"&&!withM.has(e.id));
-  el.innerHTML=(lm.length||live.length?lm.map(mCard).join("")+live.map(liveCard).join(""):none("Nothing is live right now.")+upNext())+
+  const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live").map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
+  const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
+  el.innerHTML=(live.length?`<div class="klist">${live.map(liveSec).join("")}</div>`:none("Nothing is live right now.")+upNext())+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
  }
@@ -203,6 +213,9 @@ const LV=(()=>{
   if(x&&x.st!=="up")h+=`<div class="lt"><b>Status</b><span>${x.st==="live"?'Live now <i class="kl">LIVE</i>':"Completed"}</span></div>`;
   if(x&&x.res.length)h+=[...new Set(x.res.map(r=>r.d))].map(d=>`<div class="sub">${x.st==="done"?"RESULT":"PLACINGS SO FAR"}${d?" · "+esc(d).toUpperCase():""}</div>`+x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p).map(r=>`<div class="kr"><span class="kn">${EK.ord(r.p)}</span>${who(r.n)}<strong>${r.pts==null?"":sgn(r.pts)}</strong></div>`).join("")).join("");
   else if(x&&x.rows.some(r=>r.has))h+=`<div class="sub">SCORES SO FAR</div>`+totals(x);
+  const sb=EK.subs(e.n);
+  if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&x.sub[s.k],t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
+   return `<div class="ksr"><b>${esc(s.k)}</b>${t?`<small>${esc(t)}</small>`:""}</div>`}).join("")).join("");
   const ms=MT().filter(m=>m.ev===id);
   if(ms.length)h+=`<div class="sub">MATCHES</div>`+ms.map(m=>{const i=EKM.info(m);
    return `<div class="kmi"><div class="kmh"><b>${esc(mtTitle(m))}</b>${mChip(m)}</div>${m.st==="live"?mBoard(m):m.st==="up"?`<p class="kml">${esc(m.a&&m.b?m.a+" vs "+m.b:"Yet to start")}</p>`:
@@ -224,6 +237,7 @@ const LV=(()=>{
   const ev=e.target.closest("#lv [data-ev]");if(ev){const id=ev.dataset.ev;if(EK.byId[id])return openEv(id);mode="events";openE.add(id);openK=secOf(id);goTab("standings");renderStandings();return void setTimeout(()=>{const k=document.getElementById("k-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const t=e.target.closest("#sgv [data-t]");if(t){openT.has(t.dataset.t)?openT.delete(t.dataset.t):openT.add(t.dataset.t);return renderStandings()}
   const k=e.target.closest("#sgv [data-k]");if(k){openK=openK===k.dataset.k?"":k.dataset.k;renderStandings();const g=openK&&document.getElementById("kg-"+openK);if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
+  const lv=e.target.closest("#lv [data-lv]");if(lv){const id=lv.dataset.lv;openL.has(id)?openL.delete(id):openL.add(id);return renderLive()}
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
   const m=e.target.closest("#sgt [data-m]");if(m){mode=m.dataset.m;renderStandings()}
  });

@@ -23,7 +23,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=4;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=5;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -56,6 +56,8 @@ function cleanEvent(x){
  const out={pm:x.pm==="marks"?"marks":"",st,venue:str(x.venue,120),time:str(x.time,60),teams,
   rounds:st==="done"?rounds.map(r=>Object.assign(r,{live:false})):rounds,manual:!!x.manual,place,bonus};
  if(x.custom)Object.assign(out,{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""});
+ {const s={};Object.keys(obj(x.sub)).slice(0,60).forEach(k=>{const a=x.sub[k];if(!Array.isArray(a))return;const v=a.slice(0,3).map(n=>str(n,60));if(v.some(Boolean))s[str(k,80)]=v});
+  if(Object.keys(s).length)out.sub=s}   // results of the events inside this event (e.g. 100m · Men): 1st, 2nd, 3rd; no points
  if(x.award)Object.assign(out,{award:true,name:str(x.name,100)||"Awards",cat:Number.isInteger(x.cat)&&x.cat>=0&&x.cat<10?x.cat:4});
  const card=cleanCard(x.card);
  if(card){
@@ -161,6 +163,7 @@ function publicView(state,now){
   ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
    ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),
+   ...(rec.sub?{sub:Object.fromEntries(Object.keys(rec.sub).map(k=>[k,rec.sub[k].map(n=>n&&n===H?{n:"",h:1}:{n:n||""})]))}:{}),
    mode:rec.card?rec.card.mode:"old",div:rec.card?rec.card.div:[],
    rounds:(rec.rounds||[]).map(x=>({name:x.name||"",time:x.time||"",live:!!x.live})),
    rows:shown.map(x=>({n:x.n,time:x.time,sc:x.sc,total:x.total,has:x.has,rank:x.rank,pts:x.pts}))
@@ -176,7 +179,7 @@ function publicView(state,now){
  const notes=(Array.isArray(state.notes)?state.notes:[]).filter(n=>n&&n.text).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,5).map(n=>({at:n.at||0,text:n.text,imp:!!n.imp}));   // the 5 newest
  /* match scoreboards (sports.js): with Enigma on, a match of the hidden team carries no score at all (the other side's score would give it away) */
  const mt=(Array.isArray(state.mt)?state.mt:[]).filter(m=>m&&m.id&&m.ev).map(m=>{
-  const o={id:m.id,ev:m.ev,sp:m.sp,name:m.name||"",div:m.div||"",fin:!!m.fin,st:m.st||"up",a:m.a||"",b:m.b||"",note:m.note||"",sc:m.sc||{},at:m.at||0};
+  const o={id:m.id,ev:m.ev,sp:m.sp,name:m.name||"",div:m.div||"",fin:!!m.fin,st:m.st||"up",a:m.a||"",b:m.b||"",note:m.note||"",sc:m.sc||{},at:m.at||0,c:m.c||0};
   if(H&&(o.a===H||o.b===H))return Object.assign(o,{sc:null,note:"",h:1});
   if(H&&Array.isArray(o.sc.r))o.sc=Object.assign({},o.sc,{r:o.sc.r.map(x=>x&&x.n===H?{n:H,p:"",v:"",h:1}:x)});
   return o});

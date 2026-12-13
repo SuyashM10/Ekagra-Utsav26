@@ -63,8 +63,11 @@ $("#sheet").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const 
 $("#sh").onclick=e=>{if(e.target.id==="sh")close()};addEventListener("keydown",e=>{if(e.key==="Escape"){close();$("#zm").classList.remove("on")}});
 $("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("nav button,.view").forEach(x=>x.classList.remove("a"));b.classList.add("a");$("#"+b.dataset.v).classList.add("a");scrollTo({top:0})};
 days();day();
-let entered=0;const enter=()=>{if(entered)return;entered=1;$("#intro").classList.add("go");$("#app").classList.add("on");setTimeout(()=>$("#intro").style.display="none",1500);boost=1};
+let entered=0,entT=0;const enter=()=>{if(entered)return;entered=1;clearTimeout(entT);$("#intro").style.display="";$("#intro").classList.add("go");$("#app").classList.add("on");entT=setTimeout(()=>$("#intro").style.display="none",1500);boost=1};
 $("#enter").onclick=enter;
+/* the gate button (top left) goes back to the home page: the splash zooms back in */
+const home=()=>{if(!entered)return;entered=0;clearTimeout(entT);close();const i=$("#intro");i.style.display="";void i.offsetWidth;i.classList.remove("go");$("#app").classList.remove("on");boost=0;setTimeout(()=>$("#enter").focus({preventScroll:true}),600)};
+$("#home").onclick=home;
 /* embers */
 const cv=$("#fx"),cx=cv.getContext("2d");let boost=0,run=true;
 const N=matchMedia("(prefers-reduced-motion:reduce)").matches?12:55;

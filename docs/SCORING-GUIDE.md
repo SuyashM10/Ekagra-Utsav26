@@ -7,7 +7,7 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 | Main site | What it shows |
 |---|---|
 | **LIVE** tab | Every event marked *Live now*: the rounds ticked *Live now* (a two-team round is shown as *Team A vs Team B*), the overall standings and the latest results. A red dot on the tab means something is live. |
-| **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see every line its points came from. **Events:** one section per category, opened by a tap: Imperium Royale (Batch Money Collection ~ Elysium’26, ~ Ekagra’26, Supergame, Marathon, then Banner Reveal), Cheering (team, points and date), Simhastra, Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara. Each event shows its winner, placings, special mentions, jackpot, adjustments, points per team and marks. |
+| **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see its events: name, date and placing, plus any special mention, jackpot or adjustment. **Events:** one section per category, opened by a tap: Cheering (team, points and date), Imperium Royale (Batch Money Collection ~ Elysium’26, ~ Ekagra’26, Supergame, Marathon, then Banner Reveal), Simhastra, Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara. Each event shows its winner and the points per team, with each team’s placing, special mentions, jackpot and adjustments noted under its name. |
 | **Schedule** | The **Notice board** at the top shows the 5 newest notices. Tapping an event opens its card: date, time, venue, status and the placings so far. Live events get a LIVE badge. |
 | **Powers** tab | “Allotted to” shows the team chosen in the scoring site. |
 

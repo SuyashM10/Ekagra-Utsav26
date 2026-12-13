@@ -11,10 +11,10 @@ This project was exported from a Claude Artifact. It is a faithful, lossless spl
 
 | Area | What users see / can do |
 |---|---|
-| **Home (intro)** | Full-screen artwork, “THE XAVIANS PRESENT”, THE GAME BEGINS, drifting ember particles, an **ENTER THE WORLD** button (the *only* way in) and an Instagram link. |
+| **Home (intro)** | Full-screen artwork, “THE XAVIANS PRESENT”, THE GAME BEGINS, drifting ember particles, an **ENTER THE WORLD** button (the *only* way in) and an Instagram link. The gate button at the top left of every screen comes back here. |
 | **SCHEDULE tab** | The notice board, then date chips for every festival day (10 Dec 2026 – 7 Jan 2027, 21 dates). Tapping a date lists that day’s events with category badge and timing. Opens on today’s date (or the next festival day). **Tapping an event opens its card:** date, time, venue, status and scores so far; live events carry a LIVE badge. |
 | **LIVE tab** | Events marked live: the live rounds (two teams → *A vs B* scoreboard), the event total, then the overall standings and the latest results. Red dot on the tab while anything is live. Refreshes every 10 s. |
-| **STANDINGS tab** | **Teams:** teams ranked by tournament points; tap a team to see every line its points came from (placings, special mentions, jackpots, adjustments). **Events:** one section per category (Imperium Royale, Cheering, Simhastra, Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara), each listing its scored events with winner, placings, mentions, jackpot, adjustments, points per team and marks; Cheering is a table of team, points and date. Enigma-hidden teams show as *Hidden*. |
+| **STANDINGS tab** | **Teams:** teams ranked by tournament points; tap a team to see every line its points came from (placings, special mentions, jackpots, adjustments). **Events:** one section per category (Cheering, Imperium Royale, Simhastra, Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara), each listing its scored events with the winner and the points per team (placing, mentions, jackpot and adjustments noted under each team); Cheering is a table of team, points and date. Enigma-hidden teams show as *Hidden*. |
 | **Notice board** | Top of the schedule page: the 5 newest notices posted in the scoring site’s *Notices* tab. |
 | **EVENTS tab** | Six cards: Simhastra, Kalakrithi, Akshara, Alankara, Alterverse, Imperium Royale. Each opens a panel with **LIST OF EVENTS** and **RULEBOOK** (opens the category’s Canva rulebook); **Imperium Royale** offers only **RULEBOOK**. Akshara (the Literature category) first asks for a section (Carré Noir / साहित्य / வாகை சூடவா), each with its own list and rulebook. Alterverse lists show a *Submission date* column. |
 | **POWERS tab** (heading: SUPERPOWERS) | Six power cards (Yin Yang, Fortune’s Flip, Chaos Decree, Enigma, Double Dhamaka, Plot Twist). Tapping one shows the power, the team it is allotted to (set in the scoring site, else `team` in `data.js`), its rules and an example. |
@@ -64,7 +64,7 @@ ekagra-utsav26/
     ├── favicon.svg  robots.txt
     └── assets/img/
         ├── home/home-splash.webp               (intro artwork)
-        ├── symbols/   (7)  category + spade card art
+        ├── symbols/   (8)  category + spade card art, cheering emblem
         ├── powers/    (6)  superpower card art
         └── teams/     (8)  team logos, pre-cropped to circles
 ```

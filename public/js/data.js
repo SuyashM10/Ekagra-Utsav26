@@ -12,8 +12,8 @@ const CATS=[                          // rb = Canva rulebook link for that categ
  {n:"UTSAV’26",c:"a4"},
  {n:"Alterverse",c:"a5",rb:"https://canva.link/wt07qs843cs0jd0"},
  {n:"Imperium Royale",c:"a4",only:1,rb:"https://canva.link/olemo52vfhxebuu"}];
-// Teams in seniority order (logo classes t0-t7). with:"Team" = this team’s marks are counted under that team: it has its own Lots, but no separate line in scores
-const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)"},{n:"Centaurians",c:"t1",a:"rgba(201,138,61,.28)"},{n:"Zephyrians",c:"t2",a:"rgba(214,63,181,.28)"},{n:"Kyros",c:"t3",a:"rgba(61,125,214,.3)"},{n:"Valerians",c:"t4",a:"rgba(194,58,30,.3)"},{n:"Azcardians",c:"t5",a:"rgba(200,30,30,.26)"},{n:"Super Giants of Saveetha",c:"t6",a:"rgba(224,184,74,.25)"},{n:"Invincibles",c:"t7",a:"rgba(230,230,230,.2)",with:"Super Giants of Saveetha"}];
+// Teams in seniority order (logo classes t0-t7). sh:"…" = short name for tight spaces (LIVE scoreboards); with:"Team" = this team’s marks are counted under that team: it has its own Lots, but no separate line in scores
+const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)"},{n:"Centaurians",c:"t1",a:"rgba(201,138,61,.28)"},{n:"Zephyrians",c:"t2",a:"rgba(214,63,181,.28)"},{n:"Kyros",c:"t3",a:"rgba(61,125,214,.3)"},{n:"Valerians",c:"t4",a:"rgba(194,58,30,.3)"},{n:"Azcardians",c:"t5",a:"rgba(200,30,30,.26)"},{n:"Super Giants of Saveetha",c:"t6",a:"rgba(224,184,74,.25)",sh:"SOS"},{n:"Invincibles",c:"t7",a:"rgba(230,230,230,.2)",with:"Super Giants of Saveetha"}];
 // Superpowers. team = name of the team that holds it (exactly as in TEAMS), rules = description text. Fill these in later.
 const SP=[
  {n:"YIN YANG",e:"Change the Fixture",c:"s0",team:"",rules:[

@@ -67,22 +67,24 @@ const LV=(()=>{
  const liveM=id=>MT().some(m=>m.ev===id&&m.st==="live");
  const mtTitle=m=>[m.div,m.name].filter(Boolean).join(" · ");
  const mChip=m=>m.st==="live"?`<i class="kl">LIVE</i>`:m.st==="done"?`<i class="kd">FINAL</i>`:"";
- /* one row for every sport: team A · score A · VS · score B · team B (cricket: each side's innings, runs/wickets and overs) */
+ /* one row for every sport: team A · score A · VS · score B · team B (cricket: runs/wickets and overs). Short team names (sh in data.js) */
+ const SH={};TEAMS.forEach(t=>{if(t.sh)SH[t.n]=t.sh});const shn=n=>SH[n]||n;
  function mBoard(m){
-  const i=EKM.info(m),S_=EKM.SPORTS[m.sp]||{},K=S_.k;
+  const S_=EKM.SPORTS[m.sp]||{},K=S_.k,ms=Object.assign({},m,{a:shn(m.a),b:shn(m.b)}),i=EKM.info(ms);
   if(i.hidden)return `<p class="kmr kmx">${lockI} Score hidden (Enigma)</p>`;
-  let A,B;   // [score, small line, batting]
-  if(K==="cricket"){const f=t=>{const k=i.inn.findIndex(x=>x.t===t),x=i.inn[k],bat=m.st==="live"&&k===m.sc.i&&!(k===0&&x.done);
-    return x.done||x.on||x.r||x.w||x.ov!=="0"?[x.r+"/"+x.w,x.ov+" ov"+(bat?" · batting":""),bat]:["–",k?"yet to bat":"to bat",false]};A=f("a");B=f("b")}
-  else if(i.sides){const u=K==="sets"?(m.sc.bo>1?"sets":"points"):K==="tennis"?"games":(S_.unit||"").toLowerCase();A=[i.sides[0].main,u];B=[i.sides[1].main,u]}
+  let A,B;   // [score, small line]
+  if(K==="cricket"){const f=t=>{const k=i.inn.findIndex(x=>x.t===t),x=i.inn[k];return x.done||x.on||x.r||x.w||x.ov!=="0"?[x.r+"/"+x.w,x.ov+" ov"]:["–",k?"yet to bat":""]};A=f("a");B=f("b")}
+  else if(i.sides){const u=K==="sets"&&m.sc.bo>1?"sets":"";A=[i.sides[0].main,u];B=[i.sides[1].main,u]}
   else return"";
-  const team=t=>`<div class="k2t${i.win&&i.win!==t?" lo":""}">${logo(m[t]||"","sm")}<b>${esc(m[t]||"")}</b></div>`;
-  const score=(x,t)=>`<div class="k2s${x[2]?" bat":""}${i.win&&i.win!==t?" lo":""}"><strong>${esc(x[0])}</strong><small>${esc(x[1])}</small></div>`;
+  const team=t=>`<div class="k2t">${logo(m[t]||"","sm")}<b>${esc(ms[t]||"")}</b></div>`;
+  const score=x=>`<div class="k2s"><strong>${esc(x[0])}</strong>${x[1]?`<small>${esc(x[1])}</small>`:""}</div>`;
   const extra=[i.pens?"PENALTIES "+i.pens:"",K==="sets"&&m.sc.bo>1&&m.st!=="done"&&i.sets.length>1?i.sets.slice(0,-1).map((x,j)=>"SET "+(j+1)+" "+x[0]+"–"+x[1]).join(" · "):""].filter(Boolean).join(" · ");
-  const res=i.text&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";
-  return `<div class="k2">${team("a")}${score(A,"a")}<i>VS</i>${score(B,"b")}${team("b")}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
+  const res=i.text&&!(K==="cricket"&&/ batting · /.test(i.text))&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";   // overs already show beside the score
+  return `<div class="k2">${team("a")}${score(A)}<i>VS</i>${score(B)}${team("b")}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
  }
- const mItem=m=>`<div class="kmi"><div class="kmh"><b>${esc(mtTitle(m))}</b>${mChip(m)}</div>${mBoard(m)}</div>`;
+ /* a match in a LIVE section: no LIVE tag (the section has it); men's matches tinted blue, women's pink */
+ const gcl=m=>{const d=m.div||"";return/women|girl|iron-woman/i.test(d)?" gw":/\bmen\b|boys|iron-man/i.test(d)?" gm":""};
+ const mItem=m=>`<div class="kmi${gcl(m)}"><div class="kmh"><b>${esc(mtTitle(m))}</b>${m.st==="done"?'<i class="kd">FINAL</i>':""}</div>${mBoard(m)}</div>`;
  /* LIVE: one section per live event, earliest start first; tapping it shows its matches, the newest on top (a final above its semi-finals) */
  const start=(e,x)=>{const t=(x&&x.time)||e.t||"",m=/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(t);if(!m)return 1e4;
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
@@ -90,7 +92,7 @@ const LV=(()=>{
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
   const sub=[EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");
   return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
-   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):liveBody(e)}<button class="kmo" data-ev="${e.id}">EVENT DETAILS<span>›</span></button></div>`:"")+`</div>`;
+   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
  function latest(){
   const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).map(id=>({id,at:D.ev[id].at}))
@@ -204,8 +206,12 @@ const LV=(()=>{
  }
 
  /* ---------- event card (from a schedule row) ---------- */
- function evc(id){
+ function evc(id,brief){
   const e=EK.byId[id],x=X(id);if(!e)return head(4,"Event");
+  if(brief)return head(e.c,esc(nmOf(id)))+`<div class="kbr"><p class="kcat">${esc(EK.cat(e))}</p>`+
+   `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long"})}</span></div>`+
+   `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
+   `<div class="lt"><b>Venue</b><span>${esc((x&&x.venue)||(e.c===5?"Online":"To be announced"))}</span></div></div>`;
   let h=head(e.c,esc(nmOf(id)))+`<p class="kcat">${esc(EK.cat(e))}</p>`+
    `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`+
    `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
@@ -223,7 +229,7 @@ const LV=(()=>{
   if(x&&(x.res.length||x.lines.length||x.adj.length||x.rows.some(r=>r.has)))h+=`<button class="op" data-go="${id}">FULL SCORES<span>›</span></button>`;
   return h;
  }
- const openEv=id=>{evcFn=()=>evc(id);st=[evcFn];paint()};
+ const openEv=(id,brief)=>{evcFn=()=>evc(id,brief);st=[evcFn];paint()};
  function goTab(v){const b=document.querySelector(`nav button[data-v="${v}"]`);if(b)b.click()}
 
  /* ---------- clicks ---------- */
@@ -237,6 +243,7 @@ const LV=(()=>{
   const ev=e.target.closest("#lv [data-ev]");if(ev){const id=ev.dataset.ev;if(EK.byId[id])return openEv(id);mode="events";openE.add(id);openK=secOf(id);goTab("standings");renderStandings();return void setTimeout(()=>{const k=document.getElementById("k-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const t=e.target.closest("#sgv [data-t]");if(t){openT.has(t.dataset.t)?openT.delete(t.dataset.t):openT.add(t.dataset.t);return renderStandings()}
   const k=e.target.closest("#sgv [data-k]");if(k){openK=openK===k.dataset.k?"":k.dataset.k;renderStandings();const g=openK&&document.getElementById("kg-"+openK);if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
+  const evd=e.target.closest("#lv [data-evd]");if(evd)return openEv(evd.dataset.evd,1);
   const lv=e.target.closest("#lv [data-lv]");if(lv){const id=lv.dataset.lv;openL.has(id)?openL.delete(id):openL.add(id);return renderLive()}
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
   const m=e.target.closest("#sgt [data-m]");if(m){mode=m.dataset.m;renderStandings()}

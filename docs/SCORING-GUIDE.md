@@ -18,7 +18,16 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 
 ## Scoring an event: the scoring card
 
-Pick the event in the **Event** list (grouped by day; ● live, ✓ completed, ◦ something saved). Its **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
+Tap **Change** under *Event*. The list opens with these sections; tap one to open it (one at a time):
+
+| Section | What it holds |
+|---|---|
+| **Batch Money Collection** | *Batch Money Collection ~ Elysium’26* and *~ Ekagra’26*: no date or time, points typed by hand. |
+| **Overall awards** | One line per category with an overall award (Carré Noir, வாகை சூடவா, Alankara, Simhastra). |
+| **Cheering** | One line per festival day: type that day’s cheering points by hand. |
+| **The days** (date in a box, today in red) | Tap a day to see its events, then tap the event. |
+
+● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
 
 1. **Status:** *Upcoming* → *Live now* → *Completed*. **An event’s points count in the standings only once it is Completed.**
 2. **Placings:** choose the team for 1st, 2nd, 3rd… The points next to each place come from the rulebook (e.g. 50/30/20, Rangotsav 100/75/50, sports 50/40/30, साहित्य 30/20/10). Men’s and women’s sports have separate blocks. If you entered marks under *Live scores*, **Fill placings from marks** does it for you.
@@ -40,17 +49,18 @@ If two people edit the same event, the second **Save** is refused with a message
 If a card shows *“The scoring card for this event has been updated”*, the rules changed since it was saved: check it and **Save**.
 **Clear this event** (bottom, tap twice) deletes everything saved for that event.
 
-## Overall awards and points entries
+## Overall awards, Batch Money Collection and Cheering
 
-* **Overall awards** (top of the Event list): awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.
-* **+ New points entry** (*Other points* group): for points that are not a scheduled event (batch money collection…). Give it a name and date, type each team’s points, **Save**. It shows in STANDINGS like an event, not on the schedule.
+* **Overall awards:** awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.
+* **Batch Money Collection** and **Cheering:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
+* The entries made earlier with *+ New points entry* (Batch Money Collection for Elysium’26 / EKAGRA’26, Cheering 10 Dec) were moved into these sections with their points. Open each once and tap **Save** to give it its new name. Any other entry made that way shows under **Other points**. For one-off points, use **Adjust scores**.
 
 ## Adjust scores
 
 Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the team, the points (minus to take away) and a reason, then **Add adjustment**.
 
 * Adjustments **count at once**, whatever the event’s status, and show with the event on the main site.
-* Use them for anything the cards don’t cover: penalties (walkovers, misconduct, participants short: −3 each in Imperium Royale, −2 each in Battle Dance), daily cheering (up to 10 a day), corrections.
+* Use them for anything the cards don’t cover: penalties (walkovers, misconduct, participants short: −3 each in Imperium Royale, −2 each in Battle Dance), corrections, one-off points.
 * The list below the form shows every adjustment and the net per team. **×** then **✓?** deletes one.
 
 ## Superpowers

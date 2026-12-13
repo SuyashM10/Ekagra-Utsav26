@@ -293,3 +293,17 @@ test("API: adjustments can be added and removed", async () => {
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addAdj", adj: { n: "Kyros", pts: 0 } } })).code, 400);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "saveEvent", id: "acarrenoir", rev: 0, rec: { award: true } } })).code, 200);
 });
+
+test("fixed points entries: Batch Money Collection and Cheering are recognised (also when saved earlier)", async () => {
+  const read = (p) => fs.readFileSync(path.join(root, "public", p), "utf8");
+  const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
+  assert.equal(EK.xgrp("xbmcelysium", null), "bmc");
+  assert.equal(EK.xgrp("xcheer20261225", null), "cheer");
+  assert.equal(EK.xgrp("xk3j9a", { name: "Batch Money Collection for EKAGRA’26" }), "bmc");
+  assert.equal(EK.xgrp("xk3j9b", { name: "Cheering (10 Dec)" }), "cheer");
+  assert.equal(EK.xgrp("xk3j9c", { name: "Quiz bonus" }), "");
+  // the fixed ids fit the API's id rule, and a Batch Money Collection entry may have no date
+  const clean = EKS.cleanEvent({ custom: true, name: "Batch Money Collection ~ Elysium’26", date: "", st: "done", card: { mode: "direct" }, dp: { Kyros: 100 } });
+  assert.equal(clean.date, "");
+  for (const id of ["xbmcelysium", "xbmcekagra", "xcheer20270107"]) assert.match(id, /^x[0-9a-z]{1,16}$/);
+});

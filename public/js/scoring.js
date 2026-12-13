@@ -23,7 +23,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=3;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=4;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -174,7 +174,13 @@ function publicView(state,now){
  const all=overall(state),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);
  if(H)teams.push({n:H,h:1});
  const notes=(Array.isArray(state.notes)?state.notes:[]).filter(n=>n&&n.text).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,5).map(n=>({at:n.at||0,text:n.text,imp:!!n.imp}));   // the 5 newest
- return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes};
+ /* match scoreboards (sports.js): with Enigma on, a match of the hidden team carries no score at all (the other side's score would give it away) */
+ const mt=(Array.isArray(state.mt)?state.mt:[]).filter(m=>m&&m.id&&m.ev).map(m=>{
+  const o={id:m.id,ev:m.ev,sp:m.sp,name:m.name||"",div:m.div||"",fin:!!m.fin,st:m.st||"up",a:m.a||"",b:m.b||"",note:m.note||"",sc:m.sc||{},at:m.at||0};
+  if(H&&(o.a===H||o.b===H))return Object.assign(o,{sc:null,note:"",h:1});
+  if(H&&Array.isArray(o.sc.r))o.sc=Object.assign({},o.sc,{r:o.sc.r.map(x=>x&&x.n===H?{n:H,p:"",v:"",h:1}:x)});
+  return o});
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt};
 }
 return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanNote,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

@@ -121,3 +121,34 @@ textarea:focus{border-color:var(--gold2)}.nbc{text-align:right;margin-top:4px}
 .nbi small{display:block;font-size:12.5px;color:var(--mut)}.nbi small .on{color:var(--ok);font-weight:400}.nbi small .im{color:#ff9a8f;font-weight:600}
 .nbi p{color:var(--tx);margin-top:3px;white-space:pre-line;overflow-wrap:anywhere}.nbi.imp{box-shadow:inset 2px 0 0 var(--red);padding-left:10px}
 .nbon{color:var(--ok)}
+/* match scoreboards: list in the event, and the scorer */
+.mts h3 small{text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif;color:var(--mut);font-weight:400;margin-left:6px}
+.mtr{display:flex;align-items:center;gap:10px;width:100%;padding:10px 4px;text-align:left;border-top:1px solid var(--line)}.mtr:first-of-type{border-top:0}
+.mtr .pn b{font-size:15.5px}.mtr .ka{color:var(--gold);font-size:20px}
+.mst{flex:none;font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.12em;padding:3px 7px;border-radius:4px;border:1px solid #3a2a2e;color:var(--mut)}
+.mst.live{background:var(--red);border-color:var(--red);color:#fff}.mst.done{border-color:var(--gold);color:var(--gold2)}
+.addm{margin-top:10px}.addm>summary{display:inline-block;list-style:none;cursor:pointer;min-height:44px;padding:10px 16px;border:1px solid var(--gold);border-radius:8px;color:var(--gold2)}
+.addm>summary::-webkit-details-marker{display:none}.addm[open]>summary{margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two label{margin-top:10px}
+.mh .back{padding-bottom:6px}.mhd h2{font-size:20px}.mhd p{margin-top:2px;color:var(--tx)}.mhd p i{color:var(--mut);font-style:normal;margin:0 4px}
+.mtsave{font-size:13px;margin-top:8px;color:var(--ok)}.mtsave.pending,.mtsave.saving{color:#ffcc80}.mtsave.error{color:#ff8a80}
+.board{padding:14px 12px}
+.mtx{text-align:center;color:var(--mut);font-size:13.5px;margin:2px 0 8px}.mtx.res{color:var(--gold2);font-weight:600;font-size:15px;margin-top:12px}
+.inn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.inn button{padding:8px;border:1px solid #3a2a2e;border-radius:8px;text-align:center}.inn button.on{border-color:var(--gold2);background:rgba(140,16,32,.35)}
+.inn small{display:block;font-size:10.5px;letter-spacing:.14em;color:var(--gold)}.inn b{display:block;font-size:22px;color:var(--tx)}.inn span{display:block;font-size:12px;color:var(--mut)}
+.mbig{text-align:center;margin:6px 0 12px}.mbig b{display:block;font-size:44px;line-height:1.05;color:var(--gold2);font-variant-numeric:tabular-nums}.mbig span{font-size:13.5px;color:var(--mut)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mb{min-height:58px;border:1px solid #4a363b;border-radius:10px;background:#160c0f;color:var(--tx);font-size:20px;font-weight:600;touch-action:manipulation}
+.mb:active{transform:scale(.96);background:#2a1418}.mb.ex{font-size:14px;color:#ffe0a3}.mb.wk{background:#3a0f16;border-color:var(--red);color:#fff;font-size:16px}
+.mb.up{background:#3a0f16;border-color:var(--gold);color:#fff}.mb.dn{font-size:15px;color:var(--mut);min-height:46px}.mb.one{font-size:24px}
+.btn.wide{width:100%}
+.fix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.fix label{margin-top:0;font-size:12.5px}.fix input{min-height:42px}
+.tcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tcol{border:1px solid #3a2a2e;border-radius:10px;padding:10px 8px;text-align:center}.tn{display:block;font-size:15px;color:var(--tx);min-height:2.4em;line-height:1.2}
+.ts{font-size:46px;font-weight:700;line-height:1.1;color:var(--gold2);font-variant-numeric:tabular-nums;margin:4px 0}.tw{display:block;color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:6px}
+.pers{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.undo{text-align:center;margin-top:4px}.undo .btn{min-width:140px}
+.rrow{display:grid;grid-template-columns:1.2fr 1fr .8fr 46px;gap:6px;margin-top:8px}.rrow select,.rrow input{min-height:44px;padding:8px}
+@media(max-width:380px){.rrow{grid-template-columns:1fr 1fr 46px}.rrow input[data-mf=rp]{grid-column:1/3;grid-row:2}}

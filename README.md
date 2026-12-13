@@ -60,6 +60,7 @@ ekagra-utsav26/
     ├── js/live.js             ← LIVE + STANDINGS tabs, event cards, live power holders (reads /api/public)
     ├── js/scoring.js          ← points engine (cards, jackpots, adjustments, Enigma), shared by the scoring site and the API
     ├── js/rules.js            ← scoring cards: each event’s points from the category rulebooks (scoring site)
+    ├── js/sports.js           ← match scoreboards for the Simhastra sports (scoring site, LIVE tab, event cards, API)
     ├── admin/                 ← the scoring site: index.html, admin.css, admin.js
     ├── favicon.svg  robots.txt
     └── assets/img/

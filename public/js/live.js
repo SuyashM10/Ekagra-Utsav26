@@ -62,16 +62,45 @@ const LV=(()=>{
   return `<div class="sub ksub">${next.d===today?"LATER TODAY":"UP NEXT · "+f(dt(next.d),{weekday:"short",day:"numeric",month:"short"}).toUpperCase()}</div>`+
    list.map(e=>{const x=X(e.id),t=(x&&x.time)||e.t;return `<div class="it" data-id="${e.id}" role="button" tabindex="0">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(EK.cat(e))}${x&&x.venue?" · "+esc(x.venue):""}</p></div>${t?`<div class="tm">${esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
  }
+ /* ---------- match scoreboards (sports.js), kept live in the scoring site ---------- */
+ const MT=()=>D&&Array.isArray(D.mt)?D.mt:[];
+ const liveM=id=>MT().some(m=>m.ev===id&&m.st==="live");
+ const mtTitle=m=>[m.div,m.name].filter(Boolean).join(" · ");
+ const mChip=m=>m.st==="live"?`<i class="kl">LIVE</i>`:m.st==="done"?`<i class="kd">FINAL</i>`:"";
+ function mBoard(m){
+  const i=EKM.info(m),K=(EKM.SPORTS[m.sp]||{}).k;
+  if(i.hidden)return `<p class="kmr kmx">${lockI} Score hidden (Enigma)</p>`;
+  if(K==="cricket")   // as on a scorecard: 1ST INNINGS / 156/4 / Centaurians · 20 Overs … CENTAURIANS WON BY 14 RUNS
+   return i.inn.map((x,k)=>{const yet=k===1&&!x.on&&!x.done&&!x.r&&!x.w;
+    return `<div class="kin${x.on&&m.st==="live"||(!k&&m.sc.i===0&&m.st==="live")?" on":""}"><span class="sub">${k?"2ND":"1ST"} INNINGS</span>${yet?`<p class="kiy">${esc(x.n)} · yet to bat</p>`:
+     `<div class="kis">${logo(x.n,"sm")}<div><b>${x.r}/${x.w}</b><span>${esc(x.n)} · ${x.ov} ${x.ov==="1"?"Over":"Overs"}</span></div></div>`}</div>`}).join("")+
+    (i.text?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:"");
+  if(K==="race"){
+   if(!i.rows.length)return none("Results will appear here.");
+   return `<div class="km">${i.rows.map(x=>`<div class="kr"><span class="kn">${x.rank||"–"}</span>${logo(x.n,"sm")}<b>${esc(x.n)}${x.p?`<small class="kpp">${esc(x.p)}</small>`:""}</b><strong>${x.h?lockI:esc(x.v||"")}${!x.h&&x.val!=null&&i.unit==="m"?"<small>M</small>":""}</strong></div>`).join("")}</div>`+(i.text?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:"");
+  }
+  if(!i.sides)return"";
+  const side=(s,t)=>`<div class="${i.win&&i.win!==t?"kls":""}">${logo(s.n,"sm")}<b>${esc(s.n)}</b><strong>${esc(s.main)}</strong>${K==="tennis"&&m.st!=="done"?`<small class="ksb">POINTS ${esc(s.sub)}</small>`:""}</div>`;
+  const extra=[K==="pts"&&m.st!=="done"&&m.sc.per?m.sc.per.toUpperCase():"",i.pens?"PENALTIES "+i.pens:"",K==="sets"&&m.sc.bo>1&&m.st!=="done"?i.sets.slice(0,-1).map((x,j)=>"SET "+(j+1)+" "+x[0]+"–"+x[1]).join(" · "):""].filter(Boolean).join(" · ");
+  return `<div class="kvs">${side(i.sides[0],"a")}<i>${esc(K==="pts"?"VS":i.mid||"VS")}</i>${side(i.sides[1],"b")}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(i.text&&(m.st==="done"||K!=="pts")?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
+ }
+ function mCard(m){const e=EK.byId[m.ev];if(!e)return"";
+  return `<div class="kc kmt"><button class="kch" data-ev="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(mtTitle(m))}</p></div>${mChip(m)}</button>${mBoard(m)}</div>`}
  function latest(){
-  const ids=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).sort((a,b)=>D.ev[b].at-D.ev[a].at).slice(0,3);if(!ids.length)return"";
-  return `<div class="sub ksub">LATEST RESULTS</div>`+ids.map(id=>{const e=meta(id),w=D.ev[id].winner;
+  const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).map(id=>({id,at:D.ev[id].at}))
+   .concat(MT().filter(m=>m.st==="done"&&EK.byId[m.ev]).map(m=>({m,id:m.ev,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,4);
+  if(!l.length)return"";
+  return `<div class="sub ksub">LATEST RESULTS</div>`+l.map(({id,m})=>{
+   if(m){const i=EKM.info(m);return `<button class="it kbt klr" data-ev="${id}">${thA(id)}<div><h3>${esc(nmOf(id))} · ${esc(mtTitle(m))}</h3><p>${esc(i.hidden?"Score hidden":i.text||EKM.line(m))}</p></div><i class="ka" aria-hidden="true">›</i></button>`}
+   const w=D.ev[id].winner;
    return `<button class="it kbt klr" data-ev="${id}">${thA(id)}<div><h3>${esc(nmOf(id))}</h3><p>${w.length?"Winner · "+w.map(n=>n?esc(n):"hidden").join(", "):"Points awarded"}</p></div><i class="ka" aria-hidden="true">›</i></button>`}).join("");
  }
  function renderLive(){
   const el=$("#lv");if(!el)return;
   if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading live scores…":"Live scores will appear here once the events begin."));
-  const live=EK.order.filter(e=>X(e.id)&&X(e.id).st==="live");
-  el.innerHTML=(live.length?live.map(liveCard).join(""):none("Nothing is live right now.")+upNext())+
+  const lm=MT().filter(m=>m.st==="live"&&EK.byId[m.ev]).sort((a,b)=>EK.byId[a.ev].o-EK.byId[b.ev].o||(a.at-b.at)),withM=new Set(lm.map(m=>m.ev));
+  const live=EK.order.filter(e=>X(e.id)&&X(e.id).st==="live"&&!withM.has(e.id));
+  el.innerHTML=(lm.length||live.length?lm.map(mCard).join("")+live.map(liveCard).join(""):none("Nothing is live right now.")+upNext())+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
  }
@@ -178,6 +207,10 @@ const LV=(()=>{
   if(x&&x.st!=="up")h+=`<div class="lt"><b>Status</b><span>${x.st==="live"?'Live now <i class="kl">LIVE</i>':"Completed"}</span></div>`;
   if(x&&x.res.length)h+=[...new Set(x.res.map(r=>r.d))].map(d=>`<div class="sub">${x.st==="done"?"RESULT":"PLACINGS SO FAR"}${d?" · "+esc(d).toUpperCase():""}</div>`+x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p).map(r=>`<div class="kr"><span class="kn">${EK.ord(r.p)}</span>${who(r.n)}<strong>${r.pts==null?"":sgn(r.pts)}</strong></div>`).join("")).join("");
   else if(x&&x.rows.some(r=>r.has))h+=`<div class="sub">SCORES SO FAR</div>`+totals(x);
+  const ms=MT().filter(m=>m.ev===id);
+  if(ms.length)h+=`<div class="sub">${(EKM.SPORTS[ms[0].sp]||{}).k==="race"?"RACES":"MATCHES"}</div>`+ms.map(m=>{const i=EKM.info(m);
+   return `<div class="kmi"><div class="kmh"><b>${esc(mtTitle(m))}</b>${mChip(m)}</div>${m.st==="live"?mBoard(m):m.st==="up"?`<p class="kml">${esc(m.a&&m.b?m.a+" vs "+m.b:"Yet to start")}</p>`:
+    (EKM.SPORTS[m.sp]||{}).k==="race"?mBoard(m):`<p class="kml">${esc(EKM.line(m))}</p>${i.text?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:""}`}</div>`}).join("");
   if(x&&(x.res.length||x.lines.length||x.adj.length||x.rows.some(r=>r.has)))h+=`<button class="op" data-go="${id}">FULL SCORES<span>›</span></button>`;
   return h;
  }
@@ -203,7 +236,7 @@ const LV=(()=>{
  /* ---------- data ---------- */
  function render(){
   renderLive();renderStandings();renderNotes();day();
-  const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&Object.values(D.ev||{}).some(x=>x.st==="live")));
+  const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&(Object.values(D.ev||{}).some(x=>x.st==="live")||MT().some(m=>m.st==="live"))));
   if(evcFn&&st.length===1&&st[0]===evcFn&&$("#sh").classList.contains("on"))paint();   // refresh an open event card
  }
  // teams counted under another team (with:"…" in data.js) get no line of their own, even in events saved before that was set
@@ -217,7 +250,7 @@ const LV=(()=>{
  async function load(){
   try{const r=await fetch("/api/public",{cache:"no-store"});if(!r.ok)throw new Error(r.status);
    const j=await r.json(),changed=!D||j.v!==D.v||status!=="ok";
-   j.notes=Array.isArray(j.notes)?j.notes:[];
+   j.notes=Array.isArray(j.notes)?j.notes:[];j.mt=(Array.isArray(j.mt)?j.mt:[]).filter(m=>m&&EKM.SPORTS[m.sp]);
    Object.values(j.ev||{}).forEach(x=>{x.rows=x.rows||[];x.rounds=x.rounds||[];x.res=x.res||[];x.aw=x.aw||[];x.lines=x.lines||[];x.adj=x.adj||[];x.tp=x.tp||{};x.winner=x.winner||[]});
    D=dropOut(j);status="ok";if(changed)render()}
   catch(e){if(status!=="ok"){status="off";render()}}
@@ -227,8 +260,8 @@ const LV=(()=>{
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 
  return{
-  badge:id=>X(id)&&X(id).st==="live"?`<i class="kl">LIVE</i>`:"",
-  isLive:id=>!!(X(id)&&X(id).st==="live"),
+  badge:id=>X(id)&&X(id).st==="live"||liveM(id)?`<i class="kl">LIVE</i>`:"",
+  isLive:id=>!!(X(id)&&X(id).st==="live"||liveM(id)),
   time:id=>X(id)&&X(id).time||"",
   power:n=>D&&D.powers&&Object.prototype.hasOwnProperty.call(D.powers,n)?D.powers[n]:undefined,
  };

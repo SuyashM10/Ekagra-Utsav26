@@ -67,8 +67,10 @@ const LV=(()=>{
  const liveM=id=>MT().some(m=>m.ev===id&&m.st==="live");
  const mtTitle=m=>[m.div,m.name].filter(Boolean).join(" · ");
  const mChip=m=>m.st==="live"?`<i class="kl">LIVE</i>`:m.st==="done"?`<i class="kd">FINAL</i>`:"";
- /* one row for every sport: team A · score A · VS · score B · team B (cricket: runs/wickets and overs). Short team names (sh in data.js) */
- const SH={};TEAMS.forEach(t=>{if(t.sh)SH[t.n]=t.sh});const shn=n=>SH[n]||n;
+ /* one row for every sport: [banner A, score A] VS [banner B, score B] (cricket: runs/wickets and overs). Short names (sh in data.js) in the result line */
+ const SH={},BN={};TEAMS.forEach(t=>{if(t.sh)SH[t.n]=t.sh;if(t.bn)BN[t.n]=t.bn});const shn=n=>SH[n]||n;
+ /* the team's name banner (bn in data.js), or its name in a banner-shaped box */
+ const banner=n=>BN[n]?`<img class="k3b" src="assets/img/teams/${esc(BN[n])}" alt="${esc(n)}" loading="lazy" decoding="async">`:`<span class="k3b k3n">${esc(shn(n))}</span>`;
  function mBoard(m){
   const S_=EKM.SPORTS[m.sp]||{},K=S_.k,ms=Object.assign({},m,{a:shn(m.a),b:shn(m.b)}),i=EKM.info(ms);
   if(i.hidden)return `<p class="kmr kmx">${lockI} Score hidden (Enigma)</p>`;
@@ -76,11 +78,10 @@ const LV=(()=>{
   if(K==="cricket"){const f=t=>{const k=i.inn.findIndex(x=>x.t===t),x=i.inn[k];return x.done||x.on||x.r||x.w||x.ov!=="0"?[x.r+"/"+x.w,x.ov+" ov"]:["–",k?"yet to bat":""]};A=f("a");B=f("b")}
   else if(i.sides){const u=K==="sets"&&m.sc.bo>1?"sets":"";A=[i.sides[0].main,u];B=[i.sides[1].main,u]}
   else return"";
-  const team=t=>`<div class="k2t">${logo(m[t]||"","sm")}<b>${esc(ms[t]||"")}</b></div>`;
-  const score=x=>`<div class="k2s"><strong>${esc(x[0])}</strong>${x[1]?`<small>${esc(x[1])}</small>`:""}</div>`;
+  const side=(t,x)=>`<div class="k3c">${banner(m[t]||"")}<div class="k3s"><strong>${esc(x[0])}</strong>${x[1]?`<small>${esc(x[1])}</small>`:""}</div></div>`;
   const extra=[i.pens?"PENALTIES "+i.pens:"",K==="sets"&&m.sc.bo>1&&m.st!=="done"&&i.sets.length>1?i.sets.slice(0,-1).map((x,j)=>"SET "+(j+1)+" "+x[0]+"–"+x[1]).join(" · "):""].filter(Boolean).join(" · ");
   const res=i.text&&!(K==="cricket"&&/ batting · /.test(i.text))&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";   // overs already show beside the score
-  return `<div class="k2">${team("a")}${score(A)}<i>VS</i>${score(B)}${team("b")}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
+  return `<div class="k3">${side("a",A)}<i>VS</i>${side("b",B)}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
  }
  /* a match in a LIVE section: no LIVE tag (the section has it); men's matches tinted blue, women's pink */
  const gcl=m=>{const d=m.div||"";return/women|girl|iron-woman/i.test(d)?" gw":/\bmen\b|boys|iron-man/i.test(d)?" gm":""};
@@ -127,7 +128,7 @@ const LV=(()=>{
    if(x.h)return `<div class="kt"><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
    const o=openT.has(x.n);
    return `<div class="kt${o?" o":""}"><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}</span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
-   `<p class="hn">Event points count once the event is completed; adjustments count at once. Tap a team to see where its points came from.</p>`;
+   `<p class="hn">Event points count once the event is completed. Tap a team to see where its points came from.</p>`;
  }
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
  /* STANDINGS · Events card: only the points from this event. Each team shows its placing, and any special mention,

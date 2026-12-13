@@ -348,3 +348,14 @@ header small{color:#cbb698}
 .kmo{display:inline-flex;align-items:center;gap:10px;width:auto;margin:0;padding:6px 14px;border:1px solid rgba(184,146,74,.7);background:rgba(140,16,32,.25);font-family:var(--nu);font-weight:600;font-size:10px;letter-spacing:.16em;color:var(--gold2)}
 /* event details from LIVE: a small card */
 .kbr .lt{padding:6px 4px 7px}.kbr .lt span{font-size:15px}
+/* LIVE scoreboards: the teams' name banners, each with its score under it */
+.k3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:6px 0 0}
+.k3c{display:flex;flex-direction:column;align-items:center;min-width:0}
+.k3b{display:block;width:100%;max-width:150px;aspect-ratio:8/3;object-fit:cover;border:1px solid rgba(184,146,74,.35);border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+.k3n{display:flex;align-items:center;justify-content:center;padding:0 6px;background:linear-gradient(180deg,#24161a,#0f0809);font-family:Cinzel,serif;font-weight:700;font-size:12px;letter-spacing:.08em;color:var(--gold2);text-align:center;line-height:1.15}
+.k3s{display:flex;align-items:baseline;justify-content:center;gap:5px;margin-top:5px}
+.k3s strong{font-family:var(--nu);font-weight:600;font-size:18px;line-height:1;color:var(--gold2);font-variant-numeric:tabular-nums}
+.k3s small{font-family:var(--nu);font-size:9.5px;letter-spacing:.05em;color:var(--mut);white-space:nowrap}
+.k3>i{font-style:normal;font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:.06em;color:var(--gold);align-self:center;margin-bottom:23px}   /* level with the banners, not the scores under them */
+/* top bar: a soft ember-orange glow */
+header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,rgba(225,105,35,.22) 40%,transparent 74%),linear-gradient(180deg,#3a1a0b 0%,#1c0c07 100%)}

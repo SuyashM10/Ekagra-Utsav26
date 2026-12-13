@@ -1,12 +1,14 @@
 // /api/admin - used only by the scoring site (/admin). Every request must carry the passcode
 // (Vercel environment variable ADMIN_PASSCODE) in the x-admin-key header.
-//   GET                                   -> { ev: {id: record}, cfg }   everything, including Enigma-hidden scores
+//   GET                                   -> { ev: {id: record}, cfg, adj, notes }   everything, including Enigma-hidden scores
 //   POST {action:"check"}                 -> { ok }                      passcode test
 //   POST {action:"saveEvent", id, rec, rev}  -> { ok, rec }   409 { conflict, rec } if someone saved this event since rev
 //   POST {action:"clearEvent", id, rev}   -> { ok }                      deletes the event's scores and details
 //   POST {action:"saveConfig", cfg, rev}  -> { ok, cfg }     409 { conflict, cfg }
 //   POST {action:"addAdj", adj:{ev, n, pts, note}} -> { ok, adj }   adjustment (Adjust scores page); counts at once
 //   POST {action:"delAdj", aid}           -> { ok }
+//   POST {action:"addNote", note:{text, imp}} -> { ok, note }   notice board on the main site (the 5 newest are shown)
+//   POST {action:"delNote", nid}          -> { ok }
 const crypto = require("node:crypto");
 const { EKS, K, redis, loadState, publish, readBody, send, parse } = require("./_lib/store.js");
 
@@ -16,7 +18,7 @@ const same = (a, b) => {
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ID = /^(e[0-9a-z]{1,10}|x[0-9a-z]{1,16}|a[0-9a-z]{1,30})$/;   // e… = event from data.js, x… = points entry made in the scoring site, a… = award card (rules.js)
-const AID = /^j[0-9a-z]{4,30}$/;
+const AID = /^j[0-9a-z]{4,30}$/, NID = /^n[0-9a-z]{4,30}$/;
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -59,6 +61,22 @@ module.exports = async (req, res) => {
     if (a === "delAdj") {
       if (!AID.test(String(b.aid))) return send(res, 400, { error: "Unknown adjustment." });
       await redis([["HDEL", K.adj, b.aid]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true });
+    }
+
+    if (a === "addNote") {
+      const note = EKS.cleanNote(b.note);
+      if (!note) return send(res, 400, { error: "Write the notice first." });
+      note.id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      note.at = Date.now();
+      await redis([["HSET", K.nb, note.id, JSON.stringify(note)]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true, note });
+    }
+    if (a === "delNote") {
+      if (!NID.test(String(b.nid))) return send(res, 400, { error: "Unknown notice." });
+      await redis([["HDEL", K.nb, b.nid]]);
       await publish(await loadState());
       return send(res, 200, { ok: true });
     }

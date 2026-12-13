@@ -2,7 +2,7 @@
    Scores tab: pick an event (Batch Money Collection, Overall awards, Cheering, or a day, then its event) and its scoring card loads (rules.js: placings, special mentions, jackpot, marathon, direct points),
    plus optional live scores (teams, rounds, marks) for the LIVE tab. Save writes to /api/admin; the public site shows it within ~10 s.
    Adjust scores (button in the top bar): manual +/- points for any team, tied to an event or general; they count at once.
-   Superpowers tab: who holds each power, and Enigma on/off.
+   Superpowers tab: who holds each power, and Enigma on/off. Notices tab: the notice board on the main site's schedule page.
    Needs data.js, core.js (EK), rules.js (RULES) and scoring.js (EKS) loaded first. */
 (()=>{
 const $=s=>document.querySelector(s),esc=EK.esc,TN=TEAMS.filter(t=>!t.with).map(t=>t.n);   // teams scored on their own (with:"…" in data.js = marks entered under that team)
@@ -65,7 +65,7 @@ function prepare(id,r){
  return changed;
 }
 
-let KEY="",S={ev:{},cfg:{},adj:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="";
+let KEY="",S={ev:{},cfg:{},adj:[],notes:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="";
 
 /* ---------- talking to the API ---------- */
 async function api(method,body){
@@ -75,7 +75,7 @@ async function api(method,body){
  if(!r.ok&&r.status!==409)throw new Error(j.error||("The server answered "+r.status+". Try again."));
  j.status=r.status;return j;
 }
-async function refresh(){const j=await api("GET");S={ev:j.ev||{},cfg:j.cfg||{},adj:j.adj||[]}}
+async function refresh(){const j=await api("GET");S={ev:j.ev||{},cfg:j.cfg||{},adj:j.adj||[],notes:j.notes||[]}}
 function toast(msg,bad){const t=$("#toast");t.textContent=msg;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",bad?6000:3500)}
 
 /* ---------- login ---------- */
@@ -95,9 +95,10 @@ async function start(){
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)};
 $("#adjcta").onclick=()=>showTab("adjust");
 function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
- ["scores","powers","adjust"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=t!=="scores"||pk.open;$("#adjcta").classList.toggle("on",t==="adjust");
+ ["scores","powers","adjust","notes"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=t!=="scores"||pk.open;$("#adjcta").classList.toggle("on",t==="adjust");
  if(t==="powers"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
  if(t==="adjust")renderAdjust();
+ if(t==="notes")renderNotices();
  scrollTo({top:0});
 }
 
@@ -314,6 +315,7 @@ async function clearEvent(){
 setInterval(async()=>{if(!KEY||document.hidden||saving)return;if(tab==="scores"&&dirty)return;
  try{const before=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;await refresh();
   if(tab==="adjust")return renderAdjust(true);
+  if(tab==="notes")return renderNotices(true);
   if(tab!=="scores")return;renderPicker();const now=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;if(cur&&now!==before)openEvent(cur.id);else renderResult()}catch(e){}},20000);
 
 /* ---------- Adjust scores ---------- */
@@ -357,6 +359,38 @@ $("#t-adjust").addEventListener("click",async e=>{
   if(adjDel!==id){adjDel=id;renderAdjust(true);setTimeout(()=>{if(adjDel===id){adjDel="";if(tab==="adjust")renderAdjust(true)}},4000);return}
   adjDel="";
   try{await api("POST",{action:"delAdj",aid:id});S.adj=S.adj.filter(x=>x.id!==id);renderAdjust(true);toast("Adjustment deleted.")}catch(err){if(!err.silent)toast(err.message,1)}
+ }
+});
+
+/* ---------- notice board: news and changes shown at the top of the main site's schedule page (the 5 newest) ---------- */
+let nbDel="";
+function renderNotices(keepForm){
+ const box=$("#t-notes"),prev=keepForm&&box.querySelector("#nb-t")?{t:$("#nb-t").value,i:$("#nb-i").checked}:null;
+ const l=S.notes.slice().sort((a,b)=>(b.at||0)-(a.at||0)),td=today(),n=l.filter(x=>new Date(x.at).toLocaleDateString("en-CA")===td).length;
+ box.innerHTML=`<div class="card"><h3>Notice board</h3>
+  <p class="hint">Shows at the top of the main site’s schedule page, newest first: the 5 newest notices are on the site. A new notice appears within about 10 seconds.</p>
+  <label>Notice<textarea id="nb-t" maxlength="280" rows="3" placeholder="e.g. Rangotsav moves to 10:00 AM in the Main Auditorium."></textarea></label>
+  <p class="hint nbc"><span id="nb-c">0</span> / 280</p>
+  <label class="chk"><input type="checkbox" id="nb-i"> Important: highlight it in red</label>
+  <button class="btn pri" data-nb="add">Post notice</button></div>
+ <div class="card"><h3>Posted</h3><p class="hint">Today: ${n} notice${n===1?"":"s"}. <span class="nbon">●</span> = on the main site now.</p>
+  ${l.length?l.map((x,i)=>`<div class="nbi${x.imp?" imp":""}"><div><small>${i<5?'<b class="on">●</b> ':""}${tlabel(x.at)}${x.imp?' · <b class="im">Important</b>':""}</small><p>${esc(x.text)}</p></div><button class="x" data-nb="del" data-id="${esc(x.id)}" aria-label="Delete notice">${nbDel===x.id?"✓?":"×"}</button></div>`).join(""):`<p class="hint">No notices yet.</p>`}</div>`;
+ if(prev){$("#nb-t").value=prev.t;$("#nb-i").checked=prev.i}
+ $("#nb-c").textContent=$("#nb-t").value.length;
+}
+$("#t-notes").addEventListener("input",e=>{if(e.target.id==="nb-t")$("#nb-c").textContent=e.target.value.length});
+$("#t-notes").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-nb]");if(!b)return;
+ if(b.dataset.nb==="add"){
+  const note={text:$("#nb-t").value.trim(),imp:$("#nb-i").checked};if(!note.text)return toast("Write the notice first.",1);
+  b.disabled=true;
+  try{const j=await api("POST",{action:"addNote",note});S.notes.push(j.note);$("#nb-t").value="";$("#nb-i").checked=false;renderNotices(true);toast("Posted. The main site shows it within about 10 seconds.")}
+  catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}
+ }
+ if(b.dataset.nb==="del"){const id=b.dataset.id;
+  if(nbDel!==id){nbDel=id;renderNotices(true);setTimeout(()=>{if(nbDel===id){nbDel="";if(tab==="notes")renderNotices(true)}},4000);return}
+  nbDel="";
+  try{await api("POST",{action:"delNote",nid:id});S.notes=S.notes.filter(x=>x.id!==id);renderNotices(true);toast("Notice deleted.")}catch(err){if(!err.silent)toast(err.message,1)}
  }
 });
 

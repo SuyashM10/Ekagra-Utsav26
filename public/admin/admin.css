@@ -114,3 +114,10 @@ h1,h3,h4{font-family:var(--cz)}h2{font-family:var(--nm);font-weight:400;font-siz
 .evp .legend{font-family:var(--nu);font-size:12px;letter-spacing:.04em;margin:12px 2px 2px}.evp .legend .pm{display:inline;width:auto;margin-left:8px}.evp .legend .pm:first-child{margin-left:0}
 .evbtn:focus-visible,.ph:focus-visible,.pe:focus-visible{outline:1px solid var(--gold2);outline-offset:-2px}
 @media(hover:hover){.ph:hover,.pe:hover{background-color:rgba(140,16,32,.18)}}
+/* notices */
+textarea{width:100%;min-height:92px;margin-top:4px;padding:10px 12px;background:#130b0d;border:1px solid #3a2a2e;border-radius:8px;outline:0;resize:vertical;font:inherit;color:var(--tx);line-height:1.4}
+textarea:focus{border-color:var(--gold2)}.nbc{text-align:right;margin-top:4px}
+.nbi{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.nbi>div{flex:1;min-width:0}
+.nbi small{display:block;font-size:12.5px;color:var(--mut)}.nbi small .on{color:var(--ok);font-weight:400}.nbi small .im{color:#ff9a8f;font-weight:600}
+.nbi p{color:var(--tx);margin-top:3px;white-space:pre-line;overflow-wrap:anywhere}.nbi.imp{box-shadow:inset 2px 0 0 var(--red);padding-left:10px}
+.nbon{color:var(--ok)}

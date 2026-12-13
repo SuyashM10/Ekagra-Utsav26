@@ -7,8 +7,8 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 | Main site | What it shows |
 |---|---|
 | **LIVE** tab | Every event marked *Live now*: the rounds ticked *Live now* (a two-team round is shown as *Team A vs Team B*), the overall standings and the latest results. A red dot on the tab means something is live. |
-| **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see every line its points came from. **Events:** every scored event: winner, placings, special mentions, jackpot, adjustments, points per team and marks. |
-| **Schedule** | Tapping an event opens its card: date, time, venue, status and the placings so far. Live events get a LIVE badge. |
+| **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see every line its points came from. **Events:** one section per category, opened by a tap: Imperium Royale (Batch Money Collection ~ Elysium’26, ~ Ekagra’26, Supergame, Marathon, then Banner Reveal), Cheering (team, points and date), Simhastra, Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara. Each event shows its winner, placings, special mentions, jackpot, adjustments, points per team and marks. |
+| **Schedule** | The **Notice board** at the top shows the 5 newest notices. Tapping an event opens its card: date, time, venue, status and the placings so far. Live events get a LIVE badge. |
 | **Powers** tab | “Allotted to” shows the team chosen in the scoring site. |
 
 ## Opening the scoring site
@@ -63,9 +63,13 @@ Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the te
 * Use them for anything the cards don’t cover: penalties (walkovers, misconduct, participants short: −3 each in Imperium Royale, −2 each in Battle Dance), corrections, one-off points.
 * The list below the form shows every adjustment and the net per team. **×** then **✓?** deletes one.
 
+## Notice board
+
+**Notices** tab: type the notice (up to 280 characters; line breaks are kept), tick **Important** to highlight it in red, and tap **Post notice**. It shows at the top of the main site’s schedule page within about 10 seconds, newest first, with its day and time. The site shows the **5 newest**; older ones stay in the list here (● marks those on the site). **×** then **✓?** deletes one.
+
 ## Superpowers
 
-**Superpowers** tab: choose the team that holds each power and tap **Save superpowers**.
+**Powers** tab: choose the team that holds each power and tap **Save superpowers**.
 
 **Enigma:** tick *Enigma is active* to hide the holder’s scorecard. While it is on, the main site shows that team as *Hidden*: no placings, points, mentions, jackpots, adjustments or total, and it is listed last in the standings. The numbers are removed before they leave the server, so they cannot be found in the page either. The scoring site still shows everything. Untick it when the power ends: everything reappears.
 

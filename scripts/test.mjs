@@ -307,3 +307,30 @@ test("fixed points entries: Batch Money Collection and Cheering are recognised (
   assert.equal(clean.date, "");
   for (const id of ["xbmcelysium", "xbmcekagra", "xcheer20270107"]) assert.match(id, /^x[0-9a-z]{1,16}$/);
 });
+
+test("notice board: cleaned text, the 5 newest go to the public view", () => {
+  assert.equal(EKS.cleanNote({ text: "   " }), null);
+  assert.deepEqual(EKS.cleanNote({ text: "  Rangotsav\r\nmoves to 10 AM \u0007 ", imp: 1 }), { text: "Rangotsav\nmoves to 10 AM", imp: true });
+  assert.equal(EKS.cleanNote({ text: "x".repeat(400) }).text.length, 280);
+  const notes = Array.from({ length: 7 }, (_, i) => ({ id: "n" + i, at: 1000 + i, text: "Notice " + i, imp: i === 6 }));
+  const v = EKS.publicView({ ev: {}, cfg: {}, adj: [], notes }, 1);
+  assert.deepEqual(v.notes.map((n) => n.text), ["Notice 6", "Notice 5", "Notice 4", "Notice 3", "Notice 2"]);
+  assert.equal(v.notes[0].imp, true);
+  assert.equal(v.notes[0].id, undefined);   // ids stay in the scoring site
+});
+
+test("API: notices can be posted and deleted", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js")), pub = require(path.join(root, "api/public.js"));
+  const r = await call(admin, { method: "POST", key: "pw", body: { action: "addNote", note: { text: "Cricket final at 4 PM", imp: true } } });
+  assert.equal(r.code, 200);
+  assert.match(r.json.note.id, /^n[0-9a-z]+$/);
+  assert.deepEqual((await call(pub)).json.notes.map((n) => [n.text, n.imp]), [["Cricket final at 4 PM", true]]);
+  assert.equal((await call(admin, { key: "pw" })).json.notes.length, 1);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addNote", note: { text: " " } } })).code, 400);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "delNote", nid: "bad id" } })).code, 400);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "delNote", nid: r.json.note.id } })).code, 200);
+  assert.equal((await call(pub)).json.notes.length, 0);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addNote", note: { text: "x" } } })).code, 200);
+});

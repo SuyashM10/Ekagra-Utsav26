@@ -33,7 +33,6 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.4;st
 nav button.a{color:var(--gold2);background:linear-gradient(transparent,rgba(140,16,32,.35))}
 .hd{text-align:center;margin:16px 0 14px}.hd h2{font-size:22px;letter-spacing:.3em;color:var(--gold2)}.hd p{color:var(--mut);font-style:italic;font-size:17px;margin-top:2px}
 /* schedule */
-.ban{width:min(78%,290px);aspect-ratio:520/728;margin:8px auto 0;border:1px solid var(--gold);background-size:cover;background-position:center;box-shadow:0 0 34px rgba(192,24,42,.5)}
 .days{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 10px;scrollbar-width:none}.days::-webkit-scrollbar{display:none}
 .dy{flex:none;width:62px;padding:8px 0;border:1px solid #33252a;text-align:center;background:#0c0708;transition:.3s}
 .dy b{display:block;font-size:19px;color:var(--tx)}.dy span{font-size:11px;letter-spacing:.12em;color:var(--mut);font-family:Cinzel,serif}
@@ -222,3 +221,33 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .kaw .kan{flex:0 0 38%;min-width:0;font-family:var(--nu);font-size:12.5px;letter-spacing:.03em;color:var(--mut);line-height:1.3}
 .kaw b{font-size:16px}.kw i{font-style:normal;font-family:var(--nu);font-size:11px;letter-spacing:.12em;color:var(--mut)}
 .kc .hn{margin-top:8px}
+/* notice board (schedule page, in place of the emblem card): compact, framed and glowing so it stands out */
+.nb{margin:8px auto 0;max-width:560px;padding:9px 14px 2px;border:1px solid var(--gold2);background:linear-gradient(160deg,rgba(140,16,32,.45),rgba(12,7,8,.94) 58%);box-shadow:0 0 24px rgba(192,24,42,.45),inset 0 0 0 3px rgba(7,4,5,.85),inset 0 0 0 4px rgba(184,146,74,.45)}
+.nbh{display:flex;align-items:center;justify-content:center;gap:9px;padding:2px 0 7px;border-bottom:1px solid rgba(184,146,74,.45)}
+.nbh svg{flex:none;width:17px;height:17px;fill:none;stroke:var(--gold2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nbh h2{font-size:14px;letter-spacing:.32em;margin-right:-.32em;color:var(--gold2)}
+.nbd{flex:none;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);animation:kp 1.6s ease-in-out infinite}
+.nb ul{list-style:none;margin:0;padding:0}
+.nb li{padding:6px 0 5px;border-bottom:1px solid rgba(58,42,46,.8)}.nb li:last-child{border-bottom:0}
+.nb li small{display:block;font-family:var(--nu);font-size:10.5px;letter-spacing:.12em;color:var(--gold);text-transform:uppercase}
+.nb li p{margin-top:1px;font-size:16.5px;line-height:1.25;color:var(--tx);white-space:pre-line;overflow-wrap:anywhere}
+.nb li.imp{margin:0 -10px;padding-left:8px;padding-right:10px;border-left:2px solid var(--red);background:linear-gradient(90deg,rgba(192,24,42,.22),transparent 70%)}
+.nb li.imp small b{font-weight:600;color:#ff8a8a}
+.nbe{padding:9px 0 8px;text-align:center;font-style:italic;font-size:16px;color:var(--mut)}
+/* standings · events by category */
+.kg{margin-bottom:10px;border:1px solid #2a1e21;background:#0a0607}.kg.o{border-color:var(--gold)}
+.kgh{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;text-align:left;scroll-margin-top:70px}
+.kg.o>.kgh{background:linear-gradient(90deg,rgba(140,16,32,.38),transparent);border-bottom:1px solid #2a1e21}
+.kgh>div:not(.th):not(.kci){flex:1;min-width:0}.kgh .kl{flex:none;margin-left:6px}
+.kgh h3{font-family:Cinzel,"Noto Serif Tamil","Noto Serif Devanagari",serif;font-size:14.5px;letter-spacing:.18em;color:var(--gold2);line-height:1.3}
+.kgh p{font-family:var(--nu);font-size:12px;letter-spacing:.06em;color:var(--mut);margin-top:3px}
+.kg.o>.kgh .kar{transform:rotate(180deg)}
+.kgb{padding:10px 10px 0;animation:fi .35s}.kgb .kc{background:#0c0708}.kgb>.em{margin-bottom:10px}
+.kci{flex:none;width:46px;height:46px;border-radius:50%;border:1px solid var(--gold);background:#0c0708;display:flex;align-items:center;justify-content:center}
+.kci svg{width:22px;height:22px;fill:none;stroke:var(--gold2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.kct{margin-bottom:10px;padding:0 8px;border:1px solid #2a1e21}
+.kcr{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #1f1519}.kcr:last-child{border-bottom:0}
+.kcd{flex:none;width:52px;font-family:var(--nu);font-weight:600;font-size:12px;letter-spacing:.1em;color:var(--gold)}
+.kcr b{flex:1;min-width:0;font-family:var(--nm);font-weight:400;font-size:16px}.kcr strong{font-family:var(--nu);font-weight:600;font-size:16px;color:var(--gold2)}
+.kchd span{font-family:var(--nu);font-weight:600;font-size:10.5px;letter-spacing:.18em;color:var(--mut)}.kchd span:nth-child(2){flex:1}
+.kcr .tl.sm{width:30px}

@@ -263,3 +263,31 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .hm svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .hm:hover,.hm:focus-visible{filter:drop-shadow(0 0 6px rgba(224,184,114,.8));transform:translateY(-1px);outline:0}
 .hm:active{transform:scale(.92)}
+/* ===== compact sizes: the size of LIVE · Latest results used everywhere (item names 15px, details 11.5px, emblems 32px).
+   Page headings stay largest, then group and category titles, then item names, then details. ===== */
+.hd{margin:12px 0 10px}.hd h2{font-size:20px}.hd p{font-size:15px}
+.days{gap:6px;padding:10px 2px 8px}.dy{width:52px;padding:6px 0}.dy b{font-size:18px}.dy span{font-size:9.5px}
+.dh{font-size:11.5px;margin:6px 0 8px}.sub{font-size:11px;margin:14px 0 6px}
+.it{padding:8px 10px;gap:10px;margin-bottom:6px}.it .th{width:32px;height:32px}
+.it h3{font-size:15px;line-height:1.25}.it p{font-size:11.5px;margin-top:1px}.tm{font-size:11.5px}.ka{font-size:18px}
+.em{font-size:15px;padding:18px 10px}.hn{font-size:11px;margin:10px 0 4px}
+.op{padding:12px 14px;margin:8px 0;font-size:12.5px}.op span{font-size:18px}
+.nb li p{font-size:15px}.nb li small{font-size:10px}.nbe{font-size:14.5px}
+/* LIVE: match cards, VS board, standings rows */
+.kc{padding:9px 10px;margin-bottom:8px}.kch{gap:10px}.kch .th{width:32px;height:32px}.kch h3{font-size:15px}.kch p{font-size:11.5px;margin-top:1px}
+.kar{font-size:13px}.kl,.kd{font-size:9px;padding:1px 6px 0}
+.kr{padding:6px 2px;gap:8px}.kr .tl.sm,.kth .tl.sm{width:28px}.kr b{font-size:15px}.kr strong{font-size:15px}.kn{width:18px;font-size:12.5px}
+.kvs .tl.sm{width:44px}.kvs b{font-size:14px}.kvs strong{font-size:28px}.ksub{margin-top:18px}
+/* STANDINGS · Teams */
+.ksg button{padding:9px 0;font-size:11px}
+.kt{margin-bottom:6px}.kth{padding:8px 10px;gap:8px}.ktn{font-size:16px}.kth strong{font-size:17px}.kth>b{font-size:13px}.ktb{padding:0 10px 8px}
+.ke{padding:7px 0;gap:8px}.ke .th{width:26px;height:26px}.ken span{font-size:14px}.ken small,.ken em{font-size:11px}.ke strong{font-size:14px}
+/* STANDINGS · Events */
+.kg{margin-bottom:8px}.kgh{padding:8px 10px;gap:10px}.kgh .th{width:36px;height:36px}.kgh h3{font-size:13px;letter-spacing:.16em}.kgh p{font-size:11px;margin-top:2px}
+.kgb{padding:8px 8px 0}.kw{gap:6px;margin-top:8px;padding-top:8px}.kw span,.kw i{font-size:10px}.kw b{font-size:15px}.kw .tl.sm{width:24px}
+.km{padding:0 8px}.kpn small{font-size:11px}
+.kcr{padding:6px 2px;gap:8px}.kcd{width:46px;font-size:11px}.kcr b,.kcr strong{font-size:14.5px}.kcr .tl.sm{width:26px}.kchd span{font-size:10px}
+/* sheets: event card, category and rulebook lists */
+.lt{padding:7px 4px 8px}.lt b{font-size:10.5px}.lt span{font-size:16px}
+.ln{font-size:15px;padding:8px 4px}.ln span{font-size:15px}.ln small{font-size:12px}
+.rl{padding:8px 10px;margin-bottom:6px}.rl span{font-size:15px}.rl small{font-size:12.5px}.rg{font-size:12.5px;margin:14px 0 6px}.rg .th{width:30px;height:30px}

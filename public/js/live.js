@@ -22,12 +22,12 @@ const LV=(()=>{
  const artOf=id=>/^x/.test(id)&&EK.xgrp(id,X(id))==="cheer"?"ach":CATS[(meta(id)||{c:4}).c].c;   // cheering has its own emblem
  const thA=id=>`<div class="th ${artOf(id)}"></div>`;
  /* the placing(s) each team got in an event: from its placings, or for an event scored in points (e.g. Banner Reveal) from the points */
- function positions(x,id){
-  const out={},put=(n,t)=>(out[n]=out[n]||[]).push(t);
-  if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,EK.ord(r.p)+(r.d?" ("+r.d+")":""))});return out}
-  if(!EK.byId[id])return out;   // points entries (Batch Money Collection, Cheering) and awards have no placing
+ function positions(x,id,pl){   // pl: write "2nd place" instead of "2nd"
+  const out={},put=(n,t)=>(out[n]=out[n]||[]).push(t),P=p=>EK.ord(p)+(pl?" place":"");
+  if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,P(r.p)+(r.d?" ("+r.d+")":""))});return out}
+  if(!EK.byId[id]||(D&&D.hidden))return out;   // points entries (Batch Money Collection, Cheering) and awards have no placing; with Enigma on, a placing worked out from points could be wrong
   const l=Object.keys(x.tp).filter(n=>x.tp[n]).sort((a,b)=>x.tp[b]-x.tp[a]);
-  l.forEach((n,i)=>{const r=i&&x.tp[l[i-1]]===x.tp[n]?out[l[i-1]][0]:EK.ord(i+1);put(n,r)});
+  l.forEach((n,i)=>{const r=i&&x.tp[l[i-1]]===x.tp[n]?out[l[i-1]][0]:P(i+1);put(n,r)});
   return out;
  }
 
@@ -80,7 +80,7 @@ const LV=(()=>{
  function teamEvents(x){
   if(!x.ev.length)return none("No points yet.");
   return x.ev.filter(v=>meta(v.id)).sort((a,b)=>chrono(a.id,b.id)).map(v=>{const e=meta(v.id),ev=X(v.id),done=ev&&(ev.st==="done"||ev.award);
-   const sub=[e.d&&dshort(e.d),...(done?positions(ev,v.id)[x.n]||[]:[])].filter(Boolean).join(" · ");
+   const sub=[e.d&&dshort(e.d),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");
    const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
     :(v.lines||[]).map(l=>[l.label.replace(/^Adjustment: /,""),l.pts]);
    return `<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(v.pts)}</strong></div>`}).join("");
@@ -108,11 +108,12 @@ const LV=(()=>{
    (x.st==="done"||x.award?"":`<p class="hn">Points count in the standings once the event is completed.</p>`);
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
- function winLine(x){
-  const firsts=x.res.filter(r=>r.p===1);
-  if(firsts.length)return `<div class="kw"><span>${x.st==="done"?"WINNER":"LEADING"}</span>${firsts.map(r=>(r.d?`<i>${esc(r.d)}</i>`:"")+who(r.n)).join("")}</div>`;
-  const top=Object.keys(x.tp).sort((a,b)=>x.tp[b]-x.tp[a]).slice(0,3);
-  return top.length?`<div class="kw"><span>POINTS</span>${top.map(n=>`<b>${esc(n)} ${sgn(x.tp[n])}</b>`).join("<i>·</i>")}</div>`:"";
+ /* the winner under a closed card; points entries (Batch Money Collection…) show nothing until opened */
+ function winLine(x,id){
+  let w=x.res.filter(r=>r.p===1).map(r=>[r.d,r.n]);
+  if(!w.length&&EK.byId[id]){const p=positions(x,id);w=Object.keys(p).filter(n=>p[n][0]==="1st").map(n=>["",n])}
+  if(!w.length&&x.award&&x.aw.length===1)w=[["",x.aw[0].n]];
+  return w.length?`<div class="kw"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+who(n)).join("")}</div>`:"";
  }
  /* STANDINGS · Events: one section per category, opened one at a time (the list of every event was too long to scroll) */
  const SECS=[["cheer","Cheering",-1],["ir",CATS[6].n,6],["c3",CATS[3].n,3],["c0",CATS[0].n,0],["s2",CATS[2].sec[2].n,2],["s0",CATS[2].sec[0].n,2],["s1",CATS[2].sec[1].n,2],["c5",CATS[5].n,5],["c1",CATS[1].n,1],["other","Other points",4]];
@@ -129,7 +130,7 @@ const LV=(()=>{
  function evCard(id){const e=meta(id),x=D.ev[id],o=openE.has(id);
   // inside its category a card needs no category line: awards drop the category from their name, Batch Money Collection shows no line
   const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)?"":[e.cat,e.d&&dshort(e.d)].filter(Boolean).join(" · ");
-  return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x)}${o?pointsOnly(x,id):""}</div>`}
+  return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id):""}</div>`}
  /* Cheering: just the team, the points and the day they were given, newest first */
  function cheerTable(ids){
   const rows=[];ids.forEach(id=>{const x=D.ev[id],d=meta(id).d,t=Object.assign({},x.tp);x.adj.forEach(a=>t[a.n]=(t[a.n]||0)+a.pts);

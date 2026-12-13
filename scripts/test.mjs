@@ -151,3 +151,17 @@ test("API: clear messages when the database or passcode is missing", async () =>
   assert.equal(r.json.error, "not-connected");
   Object.assign(process.env, saved);
 });
+
+test("API: the not-connected message says what is wrong", async () => {
+  const store = require(path.join(root, "api/_lib/store.js"));
+  const saved = { ...process.env };
+  for (const k of Object.keys(process.env)) if (/REDIS|UPSTASH|KV_/.test(k)) delete process.env[k];
+  assert.match(store.storageHint(), /no database settings/);
+  process.env.REDIS_URL = "rediss://secret@x:6379";
+  assert.match(store.storageHint(), /only has REDIS_URL\. .*Upstash/);
+  assert.ok(!store.storageHint().includes("secret"));
+  process.env.EK_UPSTASH_REDIS_REST_URL = "https://x.upstash.io"; process.env.EK_UPSTASH_REDIS_REST_TOKEN = "t";
+  assert.deepEqual(store.creds(), { url: "https://x.upstash.io", tok: "t" });
+  for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+  Object.assign(process.env, saved);
+});

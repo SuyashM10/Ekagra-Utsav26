@@ -56,7 +56,7 @@ module.exports = async (req, res) => {
     }
     return send(res, 400, { error: "Unknown action." });
   } catch (e) {
-    if (e.code === "NOSTORE") return send(res, 503, { error: "Score storage is not connected yet. In Vercel, open the project → Storage, add an Upstash Redis database and connect it to this project, then redeploy." });
+    if (e.code === "NOSTORE") return send(res, 503, { error: "Score storage is not connected yet. " + e.hint });
     return send(res, 500, { error: "Server error: " + e.message });
   }
 };

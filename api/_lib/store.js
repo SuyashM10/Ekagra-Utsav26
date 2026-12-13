@@ -11,18 +11,28 @@ function creds() {
   let url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
   let tok = env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !tok) {
-    // the integration may have been connected with a custom prefix, e.g. STORAGE_REST_API_URL
+    // the integration may have been connected with a custom prefix, e.g. STORAGE_KV_REST_API_URL or EK_UPSTASH_REDIS_REST_URL
     for (const k of Object.keys(env)) {
-      if (/_REST_API_URL$/.test(k) && env[k.replace(/_URL$/, "_TOKEN")]) { url = env[k]; tok = env[k.replace(/_URL$/, "_TOKEN")]; break; }
+      const t = k.replace(/_URL$/, "_TOKEN");
+      if (/(_REST_API|REDIS_REST)_URL$/.test(k) && env[k] && env[t]) { url = env[k]; tok = env[t]; break; }
     }
   }
   return url && tok ? { url: url.replace(/\/+$/, ""), tok } : null;
 }
 
+// Says what is wrong when no usable database is connected. Variable NAMES only, never their values.
+function storageHint() {
+  const names = Object.keys(env).filter((k) => /REDIS|UPSTASH|^KV_|_KV_/.test(k)).sort();
+  if (!names.length) return "This deployment has no database settings: in Vercel, open the project → Storage, create an “Upstash for Redis” database, connect it to this project, then redeploy.";
+  if (!names.some((k) => /(_REST_API|REDIS_REST)_URL$/.test(k)))
+    return "This deployment only has " + names.join(", ") + ". That is a database type the site cannot use (for example “Redis” / Redis Cloud). Create an “Upstash for Redis” database instead, connect it to this project, then redeploy.";
+  return "Found " + names.join(", ") + " but no matching token. Reconnect the Upstash database to this project, then redeploy.";
+}
+
 // Runs Redis commands in one request: redis([["GET", key], ["HGETALL", key]]) -> [result, result]
 async function redis(cmds) {
   const c = creds();
-  if (!c) { const e = new Error("Score storage is not connected"); e.code = "NOSTORE"; throw e; }
+  if (!c) { const e = new Error("Score storage is not connected"); e.code = "NOSTORE"; e.hint = storageHint(); throw e; }
   const r = await fetch(c.url + "/pipeline", {
     method: "POST",
     headers: { Authorization: "Bearer " + c.tok, "Content-Type": "application/json" },
@@ -62,4 +72,4 @@ function send(res, code, obj) {
   res.end(typeof obj === "string" ? obj : JSON.stringify(obj));
 }
 
-module.exports = { EKS, K, redis, loadState, publish, readBody, send, parse };
+module.exports = { EKS, K, creds, storageHint, redis, loadState, publish, readBody, send, parse };

@@ -5,7 +5,7 @@ const EKS = require("../../public/js/scoring.js");
 
 const env = process.env;
 const P = !env.VERCEL_ENV || env.VERCEL_ENV === "production" ? "ek" : "ek-" + env.VERCEL_ENV;
-const K = { ev: P + ":ev", cfg: P + ":cfg", pub: P + ":pub" };
+const K = { ev: P + ":ev", cfg: P + ":cfg", adj: P + ":adj", pub: P + ":pub" };
 
 function creds() {
   let url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
@@ -46,10 +46,12 @@ async function redis(cmds) {
 const parse = (s, d) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
 
 async function loadState() {
-  const [h, c] = await redis([["HGETALL", K.ev], ["GET", K.cfg]]);
-  const ev = {};
+  const [h, c, a] = await redis([["HGETALL", K.ev], ["GET", K.cfg], ["HGETALL", K.adj]]);
+  const ev = {}, adj = [];
   for (let i = 0; h && i < h.length; i += 2) { const v = parse(h[i + 1], null); if (v) ev[h[i]] = v; }
-  return { ev, cfg: parse(c, {}) };
+  for (let i = 0; a && i < a.length; i += 2) { const v = parse(a[i + 1], null); if (v) adj.push(v); }
+  adj.sort((x, y) => (x.at || 0) - (y.at || 0));
+  return { ev, cfg: parse(c, {}), adj };
 }
 
 // Rebuilds the public snapshot that /api/public serves

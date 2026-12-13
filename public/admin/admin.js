@@ -1,19 +1,53 @@
-/* EKAGRA UTSAV’26 - scoring site (/admin). Organisers pick an event, set its status, venue and teams, enter marks per round,
-   add bonus lines and save. Saving writes to /api/admin; the public site reads /api/public and shows the change within ~10 s.
-   Needs data.js (events, teams, powers), core.js (EK: ids, names) and scoring.js (EKS: the rules) loaded first. */
+/* EKAGRA UTSAV’26 - scoring site (/admin).
+   Scores tab: pick an event and its scoring card loads (rules.js: placings, special mentions, jackpot, marathon, direct points),
+   plus optional live scores (teams, rounds, marks) for the LIVE tab. Save writes to /api/admin; the public site shows it within ~10 s.
+   Adjust scores (button in the top bar): manual +/- points for any team, tied to an event or general; they count at once.
+   Superpowers tab: who holds each power, and Enigma on/off.
+   Needs data.js, core.js (EK), rules.js (RULES) and scoring.js (EKS) loaded first. */
 (()=>{
 const $=s=>document.querySelector(s),esc=EK.esc,TN=TEAMS.filter(t=>!t.with).map(t=>t.n);   // teams scored on their own (with:"…" in data.js = marks entered under that team)
 const clone=o=>JSON.parse(JSON.stringify(o));
 const nm=e=>EK.nice(e.n);
 const dlabel=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
 const dlong=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"});
+const tlabel=t=>new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-const isX=id=>/^x/.test(id);
-const meta=(id,rec)=>{const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};rec=rec||S.ev[id]||{};return{name:rec.name||"New points entry",cat:"Other points (not on the schedule)",d:rec.date||"",t:"",c:4}};
+const kind=id=>id[0];   // e = event in data.js, x = points entry made here, a = award card from rules.js
+const isX=id=>kind(id)==="x",isA=id=>kind(id)==="a";
+const sgn=v=>(v>0?"+":"")+EK.fmt(v);
+const teamOpts=(v,blank)=>`<option value="">${blank||"—"}</option>`+TN.map(n=>`<option value="${esc(n)}" ${v===n?"selected":""}>${esc(n)}</option>`).join("");
+const meta=(id,rec)=>{
+ const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};
+ const a=RULES.awardById[id];if(a)return{name:a.name,cat:CATS[a.c].n+" · Overall awards",d:"",t:"",c:a.c};
+ rec=rec||S.ev[id]||{};return{name:rec.name||"New points entry",cat:"Other points (not on the schedule)",d:rec.date||"",t:"",c:4};
+};
+const freshCard=id=>clone(isX(id)?RULES.directCard():isA(id)?RULES.awardById[id].card:RULES.cardFor(EK.byId[id]));
 const newId=()=>"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-const blank=()=>({st:"up",venue:"",time:"",teams:TN.map(n=>({n,time:""})),rounds:[{name:"Round 1",time:"",live:false,who:null,sc:{}}],manual:false,place:{},bonus:[]});
+function blank(id){
+ const r={st:"up",venue:"",time:"",teams:TN.map(n=>({n,time:""})),rounds:[{name:"Round 1",time:"",live:false,who:null,sc:{}}],manual:false,place:{},bonus:[]};
+ if(isX(id))Object.assign(r,{st:"done",teams:[],rounds:[]});
+ if(isA(id)){const a=RULES.awardById[id];Object.assign(r,{st:"done",award:true,name:a.name,cat:a.c,teams:[],rounds:[]})}
+ return r;
+}
+/* fills in the event's current card and the selections it needs; moves records saved before cards to the card format */
+function prepare(id,r){
+ const old=r.card?JSON.stringify(r.card):null,c=freshCard(id);r.card=c;
+ const D=EKS.divsOf(c),len=c.mode==="place"||c.mode==="marathon"?c.pts.length:0;
+ r.res=r.res||{};D.forEach(d=>{const a=Array.isArray(r.res[d])?r.res[d]:[];r.res[d]=Array.from({length:len},(_,i)=>a[i]||"")});
+ r.aw=r.aw||{};r.jp=r.jp||{};D.forEach(d=>{const j=r.jp[d]||{};r.jp[d]={t:Array.isArray(j.t)?j.t:[],dd:j.dd||"",ff:j.ff||""}});
+ r.dp=r.dp||{};r.mx=r.mx||{b30:"",att:{}};r.mx.att=r.mx.att||{};
+ let changed=old!==null&&old!==JSON.stringify(c);
+ if(old===null&&(r.at||r.rev)){   // saved before scoring cards existed: carry the result over
+  const lg=EKS.computeEvent(Object.assign({},r,{card:undefined}),S.cfg);
+  if(c.mode==="direct"){lg.lines.forEach(l=>{if(l.kind==="direct")r.dp[l.n]=(r.dp[l.n]||0)+l.pts});if(r.pm==="marks")r.rounds=isX(id)?[]:[{name:"Round 1",time:"",live:false,who:null,sc:{}}]}
+  else if(c.mode==="place"&&D.length===1)lg.rows.filter(x=>x.rank).forEach(x=>{if(x.rank<=len&&!r.res[""][x.rank-1])r.res[""][x.rank-1]=x.n});
+  r.pm="";changed=true;
+ }
+ if(isX(id))r.teams=r.teams||[];
+ return changed;
+}
 
-let KEY="",S={ev:{},cfg:{}},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores";
+let KEY="",S={ev:{},cfg:{},adj:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="";
 
 /* ---------- talking to the API ---------- */
 async function api(method,body){
@@ -23,55 +57,63 @@ async function api(method,body){
  if(!r.ok&&r.status!==409)throw new Error(j.error||("The server answered "+r.status+". Try again."));
  j.status=r.status;return j;
 }
-async function refresh(){const j=await api("GET");S={ev:j.ev||{},cfg:j.cfg||{}}}
+async function refresh(){const j=await api("GET");S={ev:j.ev||{},cfg:j.cfg||{},adj:j.adj||[]}}
 function toast(msg,bad){const t=$("#toast");t.textContent=msg;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",bad?6000:3500)}
 
 /* ---------- login ---------- */
 $("#lf").onsubmit=async e=>{e.preventDefault();KEY=$("#pw").value.trim();$("#le").textContent="Checking…";
  try{await api("POST",{action:"check"});store.set("ek-admin-key",$("#rem").checked?KEY:null);$("#le").textContent="";start()}
  catch(err){if(!err.silent)$("#le").textContent=err.message}};
-function logout(msg){KEY="";store.set("ek-admin-key",null);$("#app").hidden=true;$("#bar").hidden=true;$("#out").hidden=true;$("#login").hidden=false;$("#pw").value="";$("#le").textContent=msg||""}
+function logout(msg){KEY="";store.set("ek-admin-key",null);$("#app").hidden=true;$("#bar").hidden=true;$("#out").hidden=true;$("#adjcta").hidden=true;$("#login").hidden=false;$("#pw").value="";$("#le").textContent=msg||""}
 $("#out").onclick=()=>{if(dirty&&!confirm("You have unsaved changes. Log out anyway?"))return;dirty=false;logout("")};
 async function start(){
- $("#login").hidden=true;$("#app").hidden=false;$("#out").hidden=false;
+ $("#login").hidden=true;$("#app").hidden=false;$("#out").hidden=false;$("#adjcta").hidden=false;
  try{await refresh()}catch(e){if(!e.silent)toast(e.message,1);return}
  renderPicker();$("#evs").value=defaultEvent();openEvent($("#evs").value);showTab("scores");
 }
 {const k=store.get("ek-admin-key");if(k){KEY=k;$("#le").textContent="Opening…";api("POST",{action:"check"}).then(()=>{$("#le").textContent="";start()}).catch(e=>{if(!e.silent)$("#le").textContent=e.message})}}
 
-/* ---------- tabs ---------- */
+/* ---------- tabs (Adjust scores opens from the top-bar button) ---------- */
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)};
+$("#adjcta").onclick=()=>showTab("adjust");
 function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
- ["scores","powers","settings"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=t!=="scores";
- if(t!=="scores"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});t==="powers"?renderPowers():renderSettings()}}
+ ["scores","powers","adjust"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=t!=="scores";$("#adjcta").classList.toggle("on",t==="adjust");
+ if(t==="powers"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
+ if(t==="adjust")renderAdjust();
+ scrollTo({top:0});
+}
 
 /* ---------- event picker ---------- */
-const mark=id=>{const r=S.ev[id];return!r?"":r.st==="live"?"● ":r.st==="done"?"✓ ":"◦ "};
-function renderPicker(){
- const v=$("#evs").value||(cur&&cur.id),g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
+const mark=id=>{const r=S.ev[id];return!r?"":r.award?"✓ ":r.st==="live"?"● ":r.st==="done"?"✓ ":"◦ "};
+function optionsHTML(withNew){
+ const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  const xs=Object.keys(S.ev).filter(isX);if(cur&&isX(cur.id)&&!xs.includes(cur.id))xs.push(cur.id);
  const xrec=id=>S.ev[id]||(cur&&cur.id===id?cur.rec:{});
  xs.sort((a,b)=>(xrec(a).date||"").localeCompare(xrec(b).date||"")||(xrec(a).name||"").localeCompare(xrec(b).name||""));
- $("#evs").innerHTML=`<optgroup label="Other points (not on the schedule)">${xs.map(id=>`<option value="${id}">${mark(id)}${esc(xrec(id).name||"New points entry")}${xrec(id).date?" — "+dlabel(xrec(id).date):""}</option>`).join("")}<option value="__new">+ New points entry (money collection, cheering…)</option></optgroup>`+Object.keys(g).map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>`<option value="${e.id}">${mark(e.id)}${esc(nm(e))} — ${esc(EK.cat(e))}</option>`).join("")}</optgroup>`).join("");
- if(v)$("#evs").value=v;
+ return `<optgroup label="Overall awards (not on the schedule)">${RULES.AWARDS.map(a=>`<option value="${a.id}">${mark(a.id)}${esc(a.name)}</option>`).join("")}</optgroup>`+
+  `<optgroup label="Other points (not on the schedule)">${xs.map(id=>`<option value="${id}">${mark(id)}${esc(xrec(id).name||"New points entry")}${xrec(id).date?" — "+dlabel(xrec(id).date):""}</option>`).join("")}${withNew?`<option value="__new">+ New points entry (money collection, cheering…)</option>`:""}</optgroup>`+
+  Object.keys(g).map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>`<option value="${e.id}">${mark(e.id)}${esc(nm(e))} — ${esc(EK.cat(e))}</option>`).join("")}</optgroup>`).join("");
 }
+function renderPicker(){const v=$("#evs").value||(cur&&cur.id);$("#evs").innerHTML=optionsHTML(true);if(v)$("#evs").value=v}
 function defaultEvent(){const live=EK.order.find(e=>S.ev[e.id]&&S.ev[e.id].st==="live");if(live)return live.id;
  const today=new Date().toLocaleDateString("en-CA");return(EK.order.find(e=>e.d>=today)||EK.order[0]).id}
 $("#evs").onchange=()=>{const v=$("#evs").value;if(v!=="__new")return openEvent(v);
  if(dirty&&cur&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?")){$("#evs").value=cur.id;return}
  const name=(prompt("Name of the points entry, e.g. Cheering (10 Dec) or Batch Money Collection for EKAGRA’26")||"").trim();
  if(!name){$("#evs").value=cur?cur.id:"";return}
- const r=blank();Object.assign(r,{custom:true,name:name.slice(0,80),date:new Date().toLocaleDateString("en-CA"),pm:"marks",st:"done",rounds:[{name:"Points",time:"",live:false,who:null,sc:{}}]});
- dirty=false;cur={id:newId(),rev:0,rec:r};conflictRec=undefined;clearArm=0;renderPicker();$("#evs").value=cur.id;setDirty(true);renderEvent();scrollTo({top:0})};
+ const id=newId(),r=blank(id);Object.assign(r,{custom:true,name:name.slice(0,80),date:new Date().toLocaleDateString("en-CA")});prepare(id,r);
+ dirty=false;cur={id,rev:0,rec:r,changed:false};conflictRec=undefined;clearArm=0;renderPicker();$("#evs").value=id;setDirty(true);renderEvent();scrollTo({top:0})};
 
 function openEvent(id){
  if(dirty&&cur&&cur.id!==id&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?")){$("#evs").value=cur.id;return}
- if(!EK.byId[id]&&!S.ev[id])return;
- const saved=S.ev[id];
- cur={id,rev:saved?saved.rev||0:0,rec:saved?clone(saved):blank()};delete cur.rec.rev;delete cur.rec.at;
- {const r=cur.rec,keep=n=>TN.includes(n);   // drop lines for teams now counted under another team (saved before with:"…" was set)
-  r.teams=r.teams.filter(t=>keep(t.n));r.rounds.forEach(x=>{if(Array.isArray(x.who))x.who=x.who.filter(keep);Object.keys(x.sc||{}).forEach(n=>{if(!keep(n))delete x.sc[n]})});Object.keys(r.place||{}).forEach(n=>{if(!keep(n))delete r.place[n]})}
- conflictRec=undefined;clearArm=0;setDirty(false);renderEvent();scrollTo({top:0});
+ if(!EK.byId[id]&&!S.ev[id]&&!RULES.awardById[id])return;
+ const saved=S.ev[id],r=saved?clone(saved):blank(id);delete r.rev;delete r.at;
+ if(saved){r.at=saved.at;r.rev=saved.rev}
+ {const keep=n=>TN.includes(n);   // drop lines for teams now counted under another team (saved before with:"…" was set)
+  r.teams=(r.teams||[]).filter(t=>keep(t.n));(r.rounds||[]).forEach(x=>{if(Array.isArray(x.who))x.who=x.who.filter(keep);Object.keys(x.sc||{}).forEach(n=>{if(!keep(n))delete x.sc[n]})});Object.keys(r.place||{}).forEach(n=>{if(!keep(n))delete r.place[n]})}
+ const changed=prepare(id,r);delete r.at;delete r.rev;
+ cur={id,rev:saved?saved.rev||0:0,rec:r,changed};liveOpen=!!(r.rounds||[]).some(x=>Object.keys(x.sc||{}).length||x.live);
+ conflictRec=undefined;clearArm=0;setDirty(changed);renderEvent();scrollTo({top:0});
 }
 function setDirty(v){dirty=v;const s=$("#bs"),saved=cur&&S.ev[cur.id];
  s.className=v?"dirty":"";s.textContent=v?"Unsaved changes":saved?"Saved "+new Date(saved.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"Nothing saved for this event yet"}
@@ -80,34 +122,53 @@ addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="
 /* ---------- event editor ---------- */
 const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
-const HINT={up:"Not started. Teams, venue and time can be set now.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played.",done:"Final. Its points now count in the tournament standings."};
+const HINT={up:"Not started yet.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
 function renderEvent(){
- const r=cur.rec,e=meta(cur.id,r),X=isX(cur.id);
- const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:"";
+ const r=cur.rec,e=meta(cur.id,r),X=isX(cur.id),A=isA(cur.id),E=!X&&!A;
+ const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
+  cur.changed?`<div class="banner">The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it.</div>`:"";
  $("#ed").innerHTML=banner+`
- <div class="card"><div class="eh"><h2>${esc(e.name)}</h2><p>${esc(e.cat)}${!X&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
-  ${X?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label><p class="hint">Shown in STANDINGS like an event, but not on the schedule.</p>`:""}
-  <div class="seg" role="group" aria-label="Event status">${[["up","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div>
-  <p class="hint">${HINT[r.st]}</p></div>
- ${X?"":`<div class="card"><h3>On the schedule card</h3>
+ <div class="card"><div class="eh"><h2>${esc(e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
+  ${X?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
+  ${A?`<p class="hint">Counts in the standings as soon as it is saved.</p>`:`<div class="seg" role="group" aria-label="Event status">${[["up","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div><p class="hint">${HINT[r.st]}</p>`}</div>
+ ${cardHTML(r)}
+ <div class="card"><h3>Points from this ${A?"card":"event"}</h3><div id="res" class="reswrap"></div></div>
+ ${E?`<div class="card"><h3>On the schedule card</h3>
   <label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${e.c===5?"Online":"e.g. Main Auditorium"}" maxlength="120"></label>
   <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
-  <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>`}
- <div class="card"><h3>Teams taking part</h3>
+  <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>
+ <details class="card" id="livebox" ${liveOpen?"open":""}><summary><h3>Live scores and marks <small>(optional)</small></h3></summary>
+  <p class="hint">For the LIVE tab and to fill the placings from marks. Not needed if you only enter the result.</p>
+  <h4>Teams taking part</h4>
   <div class="chips">${TN.map(n=>`<button data-act="team" data-n="${esc(n)}" class="chip ${hasTeam(n)?"on":""}" aria-pressed="${hasTeam(n)}">${esc(n)}</button>`).join("")}</div>
-  ${X?"":r.teams.length?r.teams.map(t=>`<label class="row"><span>${esc(t.n)}</span><input type="time" data-f="ttime" data-n="${esc(t.n)}" value="${esc(t.time)}" aria-label="${esc(t.n)} time"></label>`).join("")+`<p class="hint">Times are optional, e.g. each team’s slot.</p>`:`<p class="hint">Tap the teams that take part.</p>`}</div>
- <div class="card"><h3>Rounds and marks</h3>
+  ${r.teams.map(t=>`<label class="row"><span>${esc(t.n)}</span><input type="time" data-f="ttime" data-n="${esc(t.n)}" value="${esc(t.time)}" aria-label="${esc(t.n)} time"></label>`).join("")}
+  <h4>Rounds and marks</h4>
   ${r.rounds.map(roundHTML).join("")||`<p class="hint">No rounds yet.</p>`}
   <button class="btn" data-act="addr">+ Add round</button>
-  <p class="hint">For a match, add a round per match and pick the two teams under ‘Who plays’.</p></div>
- <div class="card"><h3>Result</h3><div id="res" class="reswrap"></div>
-  <label class="chk"><input type="checkbox" data-act="pm" ${r.pm==="marks"?"checked":""}> The marks entered are the points (no placing points)</label>
-  <label class="chk"><input type="checkbox" data-act="manual" ${r.manual?"checked":""}> Set placings by hand (knockouts, or to break a tie)</label></div>
- <div class="card"><h3>Bonus points</h3><p class="hint">Jackpots, Double Dhamaka, transfers, penalties. Use a minus sign to take points away.</p>
-  ${r.bonus.map(bonusHTML).join("")}
-  <button class="btn" data-act="addb">+ Add bonus line</button></div>
- <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+(X?"entry":"event"):X?"Delete this points entry":"Clear this event"}</button></div>`;
+  <p class="hint">For a match, add a round per match and pick the two teams under ‘Who plays’.</p></details>`:""}
+ ${r.bonus.length?`<div class="card"><h3>Older bonus lines</h3><p class="hint">Saved before Adjust scores existed. They still count with this event; new ones go in Adjust scores.</p>${r.bonus.map(bonusHTML).join("")}</div>`:""}
+ <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+(X?"entry":"event"):X?"Delete this points entry":"Clear this "+(A?"card":"event")}</button></div>`;
  renderResult();
+}
+function cardHTML(r){
+ const c=r.card,D=EKS.divsOf(c),multi=c.div.length>0,mar=c.mode==="marathon";
+ let h=`<div class="card sc"><h3>Scoring card</h3><p class="src">${esc(c.src)}</p>${c.note?`<p class="note">${esc(c.note)}</p>`:""}`;
+ if(c.mode==="none")h+=`<p class="hint">This event gives no points. If a team should still gain or lose points, use <b>Adjust scores</b>.</p>`;
+ if((c.mode==="place"||mar)&&c.pts.length){
+  h+=D.map(d=>`${multi?`<h4>${esc(d)}</h4>`:`<h4>Placings</h4>`}`+c.pts.map((p,i)=>`<label class="row"><span>${EK.ord(i+1)} <small>${EK.fmt(p)} pts</small></span><select data-f="res" data-d="${esc(d)}" data-i="${i}" aria-label="${EK.ord(i+1)}${multi?" "+esc(d):""}">${teamOpts(r.res[d][i])}</select></label>`).join("")).join("");
+  if(!multi&&r.rounds&&r.rounds.length)h+=`<button class="btn" data-act="fill">Fill placings from marks</button>`;
+ }
+ if(mar)h+=`<h4>Bonus and attendance</h4><label class="row"><span>Most finishers within 30 min <small>30 pts</small></span><select data-f="b30">${teamOpts(r.mx.b30)}</select></label>`+
+  TN.map(n=>`<label class="row"><span>${esc(n)} <small>attendance %</small></span><input type="number" inputmode="decimal" step="any" min="0" max="100" data-f="att" data-n="${esc(n)}" value="${r.mx.att[n]==null?"":r.mx.att[n]}" placeholder="%"></label>`).join("");
+ if(c.mode==="direct")h+=`<h4>Points</h4>`+TN.map(n=>`<label class="row"><span>${esc(n)}</span><input type="number" step="any" data-f="dp" data-n="${esc(n)}" value="${r.dp[n]==null?"":r.dp[n]}" placeholder="points" aria-label="${esc(n)} points"></label>`).join("")+`<p class="hint">Leave empty for teams that get nothing. Minus for deductions.</p>`;
+ if(c.aw.length)h+=`<h4>Special mentions</h4>`+c.aw.map(a=>`<label class="row"><span>${esc(a.n)} <small>${EK.fmt(a.pts)} pts</small></span><select data-f="aw" data-k="${esc(a.k)}">${teamOpts(r.aw[a.k])}</select></label>`).join("");
+ if(c.jp){
+  h+=`<h4>Jackpot</h4>`+D.map(d=>{const j=r.jp[d];return `<div class="jp">${multi?`<p class="jpd">${esc(d)}</p>`:""}<div class="who"><span>Placed by:</span>${TN.map(n=>`<button data-act="jpt" data-d="${esc(d)}" data-n="${esc(n)}" class="chip sm ${j.t.includes(n)?"on":""}" aria-pressed="${j.t.includes(n)}">${esc(n)}</button>`).join("")}</div>
+   ${j.t.length?`<label class="row"><span>Double Dhamaka used by</span><select data-f="jdd" data-d="${esc(d)}"><option value="">—</option>${j.t.map(n=>`<option ${j.dd===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
+   <label class="row"><span>Fortune’s Flip used by</span><select data-f="jff" data-d="${esc(d)}"><option value="">—</option>${j.t.map(n=>`<option ${j.ff===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}</div>`}).join("")+
+   `<p class="hint">Winner with its own jackpot: +50 (Double Dhamaka: +100). A losing team’s jackpot: +50 to the winner, unless it used Fortune’s Flip (then record its jackpot on the next event it picks).</p>`;
+ } else if(c.mode==="place"&&c.pts.length)h+=`<p class="hint">No jackpot can be placed on this event.</p>`;
+ return h+`</div>`;
 }
 function roundHTML(x,i){
  const r=cur.rec,on=r.teams.filter(t=>plays(x,t.n));
@@ -117,14 +178,17 @@ function roundHTML(x,i){
   ${r.teams.length?`<div class="who"><span>Who plays:</span>${r.teams.map(t=>`<button data-act="who" data-r="${i}" data-n="${esc(t.n)}" class="chip sm ${plays(x,t.n)?"on":""}" aria-pressed="${plays(x,t.n)}">${esc(t.n)}</button>`).join("")}</div>`:""}
   <div class="scs">${on.map(t=>`<label class="row"><span>${esc(t.n)}</span><input type="number" inputmode="decimal" step="any" data-f="sc" data-r="${i}" data-n="${esc(t.n)}" value="${x.sc&&x.sc[t.n]!=null?x.sc[t.n]:""}" placeholder="marks" aria-label="${esc(t.n)} marks"></label>`).join("")||`<p class="hint">${r.teams.length?"Pick who plays in this round.":"Choose the teams taking part first."}</p>`}</div></div>`;
 }
-const bonusHTML=(b,i)=>`<div class="bn"><select data-f="bn" data-b="${i}" aria-label="Team">${["",...TN].map(n=>`<option value="${esc(n)}" ${b.n===n?"selected":""}>${n?esc(n):"Team…"}</option>`).join("")}</select><input type="number" step="any" data-f="bp" data-b="${i}" value="${b.pts==null?"":b.pts}" placeholder="± points" aria-label="Points"><input data-f="bnote" data-b="${i}" value="${esc(b.note)}" list="notes" placeholder="Reason, e.g. Jackpot" maxlength="120" aria-label="Reason"><button class="x" data-act="bdel" data-b="${i}" aria-label="Remove bonus line">×</button></div>`;
+const bonusHTML=(b,i)=>`<div class="bn"><select data-f="bn" data-b="${i}" aria-label="Team">${["",...TN].map(n=>`<option value="${esc(n)}" ${b.n===n?"selected":""}>${n?esc(n):"Team…"}</option>`).join("")}</select><input type="number" step="any" data-f="bp" data-b="${i}" value="${b.pts==null?"":b.pts}" placeholder="± points" aria-label="Points"><input data-f="bnote" data-b="${i}" value="${esc(b.note)}" placeholder="Reason" maxlength="120" aria-label="Reason"><button class="x" data-act="bdel" data-b="${i}" aria-label="Remove bonus line">×</button></div>`;
 function renderResult(){
  const box=$("#res");if(!box)return;const r=cur.rec,cfg=EKS.cfgOf(S.cfg),H=EKS.hiddenTeam(cfg),c=EKS.computeEvent(r,cfg);
- if(!r.teams.length){box.innerHTML=`<p class="hint">Choose the teams taking part.</p>`;return}
- const one=r.rounds.length===1;   // one round: its marks are the total, so no separate Total column
- const sel=x=>`<select data-f="place" data-n="${esc(x.n)}" aria-label="${esc(x.n)} placing"><option value="">–</option>${r.teams.map((_,i)=>`<option value="${i+1}" ${+r.place[x.n]===i+1?"selected":""}>${i+1}</option>`).join("")}</select>`;
- box.innerHTML=`<table class="res"><thead><tr><th>#</th><th>Team</th>${r.rounds.map((x,i)=>`<th>${esc(x.name||"R"+(i+1))}</th>`).join("")}${one?"":"<th>Total</th>"}<th>Points</th></tr></thead><tbody>${c.rows.map(x=>`<tr><td>${r.manual?sel(x):x.rank?EK.ord(x.rank):"–"}</td><td>${esc(x.n)}${x.n===H?'<span class="tag">hidden on site</span>':""}</td>${x.sc.map(v=>`<td>${v==="x"?'<span class="mut">—</span>':v==null?"":EK.fmt(v)}</td>`).join("")}${one?"":`<td><b>${x.has?EK.fmt(x.total):""}</b></td>`}<td>${EK.fmt(x.pts)}${x.bonus?`<small> (${x.bonus>0?"+":""}${EK.fmt(x.bonus)})</small>`:""}</td></tr>`).join("")}</tbody></table>
- <p class="hint">${r.pm==="marks"||cfg.mode==="marks"?"Points = the marks entered":"Points by placing: "+cfg.pts.slice(0,4).map((p,i)=>EK.ord(i+1)+" "+p).join(", ")} (+ bonus lines).${c.done?"":" They count in the standings once the event is marked Completed."}</p>`;
+ const by={};c.lines.forEach(l=>(by[l.n]=by[l.n]||[]).push(l));
+ const names=Object.keys(by).sort((a,b)=>c.tp[b]-c.tp[a]);
+ const adj=S.adj.filter(a=>a.ev===cur.id);
+ const dup=[];if(r.card.mode==="place")EKS.divsOf(r.card).forEach(d=>{const a=r.res[d].filter(Boolean);a.forEach((n,i)=>{if(a.indexOf(n)!==i&&!dup.includes(n))dup.push(n)})});
+ box.innerHTML=(names.length?names.map(n=>`<div class="pt"><div class="pth"><b>${esc(n)}</b>${n===H?'<span class="tag">hidden on site</span>':""}<strong>${EK.fmt(c.tp[n])}</strong></div>${by[n].map(l=>`<div class="ptl"><span>${esc(l.label)}</span><span>${sgn(l.pts)}</span></div>`).join("")}</div>`).join(""):`<p class="hint">No points yet: fill in the card above.</p>`)+
+  (dup.length?`<p class="err">${dup.map(esc).join(", ")} ${dup.length>1?"are":"is"} placed twice.</p>`:"")+
+  (c.done?"":`<p class="hint">These count in the standings once the event is marked <b>Completed</b>.</p>`)+
+  (adj.length?`<p class="hint">Adjustments for this ${isA(cur.id)?"card":"event"} (already counted): ${adj.map(a=>`${esc(a.n)} ${sgn(a.pts)}${a.note?" ("+esc(a.note)+")":""}`).join(", ")}</p>`:"");
 }
 
 /* ---------- editing ---------- */
@@ -132,9 +196,10 @@ const ed=$("#ed");
 ed.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;act(b.dataset.act,b)});
 ed.addEventListener("change",e=>{const t=e.target;if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
+ed.addEventListener("toggle",e=>{if(e.target.id==="livebox")liveOpen=e.target.open},true);
 function act(a,el){
- const r=cur.rec,i=+el.dataset.r,n=el.dataset.n;
- if(a==="cload"){cur.rec=conflictRec?clone(conflictRec):blank();cur.rev=conflictRec?conflictRec.rev:0;delete cur.rec.rev;delete cur.rec.at;if(conflictRec)S.ev[cur.id]=conflictRec;else delete S.ev[cur.id];conflictRec=undefined;setDirty(false);renderPicker();return renderEvent()}
+ const r=cur.rec,i=+el.dataset.r,n=el.dataset.n,d=el.dataset.d;
+ if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
  if(a==="cmine"){cur.rev=conflictRec?conflictRec.rev:0;conflictRec=undefined;renderEvent();return save()}
  if(a==="clear"){if(!clearArm){clearArm=setTimeout(()=>{clearArm=0;if(cur)renderEvent()},5000);return renderEvent()}clearTimeout(clearArm);clearArm=0;return clearEvent()}
  if(a==="st"){r.st=el.dataset.v;if(r.st==="done")r.rounds.forEach(x=>x.live=false)}
@@ -146,23 +211,31 @@ function act(a,el){
  else if(a==="who"){const x=r.rounds[i],all=r.teams.map(t=>t.n);let w=Array.isArray(x.who)?x.who.slice():all.slice();
   if(w.includes(n)){w=w.filter(v=>v!==n);if(x.sc)delete x.sc[n]}else w.push(n);
   w=all.filter(v=>w.includes(v));x.who=w.length===all.length?null:w}
- else if(a==="pm"){r.pm=el.checked?"marks":"";setDirty(true);return renderResult()}
- else if(a==="manual"){r.manual=el.checked;if(r.manual&&!Object.keys(r.place).length)EKS.computeEvent(r,S.cfg).rows.forEach(x=>{if(x.rank)r.place[x.n]=x.rank});setDirty(true);return renderResult()}
- else if(a==="addb")r.bonus.push({n:"",pts:null,note:""});
+ else if(a==="fill"){const rows=EKS.computeEvent(Object.assign({},r,{card:undefined,manual:false}),S.cfg).rows.filter(x=>x.has).sort((p,q)=>q.total-p.total);
+  if(!rows.length)return toast("No marks entered yet.",1);
+  r.res[""]=r.res[""].map((_,k)=>rows[k]?rows[k].n:"");
+  const tie=rows.some((x,k)=>k&&k<r.res[""].length&&rows[k-1].total===x.total);if(tie)toast("Two teams have the same marks: check the order of the placings.",1)}
+ else if(a==="jpt"){const j=r.jp[d];j.t=j.t.includes(n)?j.t.filter(x=>x!==n):[...j.t,n];if(!j.t.includes(j.dd))j.dd="";if(!j.t.includes(j.ff))j.ff=""}
  else if(a==="bdel")r.bonus.splice(+el.dataset.b,1);
  else return;
  setDirty(true);renderEvent();
 }
 function field(t){
- const r=cur.rec,f=t.dataset.f,v=t.value,i=+t.dataset.r,n=t.dataset.n,b=r.bonus[+t.dataset.b];
+ const r=cur.rec,f=t.dataset.f,v=t.value,i=+t.dataset.r,n=t.dataset.n,d=t.dataset.d,b=r.bonus[+t.dataset.b];
+ const numv=v===""||!isFinite(+v)?null:+v;
  if(f==="venue"||f==="time")r[f]=v;
  else if(f==="cname"){r.name=v;renderPicker()}else if(f==="cdate"){r.date=v;renderPicker()}
  else if(f==="ttime"){const x=r.teams.find(x=>x.n===n);if(x)x.time=v}
  else if(f==="rname")r.rounds[i].name=v;
  else if(f==="rtime")r.rounds[i].time=v;
- else if(f==="sc"){const x=r.rounds[i];x.sc=x.sc||{};if(v===""||!isFinite(+v))delete x.sc[n];else x.sc[n]=+v}
- else if(f==="place"){if(v)r.place[n]=+v;else delete r.place[n]}
- else if(f==="bn")b.n=v;else if(f==="bp")b.pts=v===""||!isFinite(+v)?null:+v;else if(f==="bnote")b.note=v;
+ else if(f==="sc"){const x=r.rounds[i];x.sc=x.sc||{};if(numv===null)delete x.sc[n];else x.sc[n]=numv}
+ else if(f==="res")r.res[d][+t.dataset.i]=v;
+ else if(f==="aw"){if(v)r.aw[t.dataset.k]=v;else delete r.aw[t.dataset.k]}
+ else if(f==="dp"){if(numv===null)delete r.dp[n];else r.dp[n]=numv}
+ else if(f==="b30")r.mx.b30=v;
+ else if(f==="att"){if(numv===null)delete r.mx.att[n];else r.mx.att[n]=numv}
+ else if(f==="jdd")r.jp[d].dd=v;else if(f==="jff")r.jp[d].ff=v;
+ else if(f==="bn")b.n=v;else if(f==="bp")b.pts=numv;else if(f==="bnote")b.note=v;
  setDirty(true);renderResult();
 }
 
@@ -171,48 +244,79 @@ $("#save").onclick=()=>save();
 async function save(){
  if(!cur||saving)return;
  if(isX(cur.id)&&!(cur.rec.name||"").trim())return toast("Give this points entry a name.",1);
- const bad=cur.rec.bonus.find(b=>!b.n||b.pts==null);if(bad)return toast("Each bonus line needs a team and points (or remove it).",1);
+ const bad=cur.rec.bonus.find(b=>!b.n||b.pts==null);if(bad)return toast("Each older bonus line needs a team and points (or remove it).",1);
  saving=true;$("#save").disabled=true;$("#bs").textContent="Saving…";
  try{const j=await api("POST",{action:"saveEvent",id:cur.id,rec:cur.rec,rev:cur.rev});
   if(j.status===409){conflictRec=j.rec||null;renderEvent();setDirty(true);return toast("Not saved: someone else changed this event. Choose what to keep.",1)}
-  S.ev[cur.id]=j.rec;cur.rev=j.rec.rev;cur.rec=clone(j.rec);delete cur.rec.rev;delete cur.rec.at;
+  S.ev[cur.id]=j.rec;cur.rev=j.rec.rev;cur.rec=clone(j.rec);delete cur.rec.rev;delete cur.rec.at;prepare(cur.id,cur.rec);cur.changed=false;
   setDirty(false);renderPicker();renderEvent();toast("Saved. The website shows it within about 10 seconds.");
  }catch(e){if(!e.silent){toast(e.message,1);setDirty(true)}}
  finally{saving=false;$("#save").disabled=false}
 }
 async function clearEvent(){
+ if(!S.ev[cur.id]){dirty=false;if(isX(cur.id)){cur=null;renderPicker();$("#evs").value=defaultEvent();openEvent($("#evs").value)}else openEvent(cur.id);return}
  try{const j=await api("POST",{action:"clearEvent",id:cur.id,rev:cur.rev});
   if(j.status===409){conflictRec=j.rec||null;renderEvent();return toast("Not cleared: someone else changed this event just now.",1)}
   delete S.ev[cur.id];dirty=false;
   if(isX(cur.id)){cur=null;renderPicker();$("#evs").value=defaultEvent();openEvent($("#evs").value);return toast("Points entry deleted.")}
-  renderPicker();openEvent(cur.id);toast("Cleared. Nothing is saved for this event now.");
+  renderPicker();openEvent(cur.id);toast("Cleared. Nothing is saved for this "+(isA(cur.id)?"card":"event")+" now.");
  }catch(e){if(!e.silent)toast(e.message,1)}
 }
 // pick up other organisers' saves while nothing is being edited here
-setInterval(async()=>{if(!KEY||document.hidden||dirty||saving||tab!=="scores")return;
- try{const before=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;await refresh();renderPicker();const now=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;if(cur&&now!==before)openEvent(cur.id)}catch(e){}},20000);
+setInterval(async()=>{if(!KEY||document.hidden||saving)return;if(tab==="scores"&&dirty)return;
+ try{const before=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;await refresh();
+  if(tab==="adjust")return renderAdjust(true);
+  if(tab!=="scores")return;renderPicker();const now=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;if(cur&&now!==before)openEvent(cur.id);else renderResult()}catch(e){}},20000);
 
-/* ---------- superpowers and points rule ---------- */
+/* ---------- Adjust scores ---------- */
+const evName=id=>id?meta(id).name:"General (not tied to an event)";
+function renderAdjust(keepForm){
+ const box=$("#t-adjust"),prev=keepForm&&box.querySelector("#aj-ev")?{ev:$("#aj-ev").value,n:$("#aj-n").value,p:$("#aj-p").value,note:$("#aj-note").value}:null;
+ const list=S.adj.slice().sort((a,b)=>(b.at||0)-(a.at||0));
+ const tot={};S.adj.forEach(a=>tot[a.n]=(tot[a.n]||0)+a.pts);
+ box.innerHTML=`<div class="card"><button class="back" data-aj="back">← Back to scores</button><h2>Adjust scores</h2>
+  <p class="hint">Add or take away points for a team: penalties, cheering, corrections. An adjustment counts in the standings straight away, whatever the event’s status, and shows with the event on the website.</p>
+  <label>Event<select id="aj-ev"><option value="">General (not tied to an event)</option>${optionsHTML(false)}</select></label>
+  <label>Team<select id="aj-n">${teamOpts("","Choose a team…")}</select></label>
+  <label>Points<input id="aj-p" type="number" step="any" placeholder="e.g. 10 or -6"></label>
+  <label>Reason<input id="aj-note" list="adjnotes" maxlength="120" placeholder="e.g. Walkover, Cheering (12 Dec)"></label>
+  <button class="btn pri" data-aj="add">Add adjustment</button></div>
+ <div class="card"><h3>Adjustments so far</h3>
+  ${Object.keys(tot).length?`<p class="hint">Net per team: ${Object.keys(tot).map(n=>`${esc(n)} ${sgn(tot[n])}`).join(" · ")}</p>`:""}
+  ${list.length?list.map(a=>`<div class="aj"><div><b class="${a.pts<0?"neg":"pos"}">${sgn(a.pts)}</b> ${esc(a.n)}<small>${esc(evName(a.ev))}${a.note?" · "+esc(a.note):""} · ${tlabel(a.at)}</small></div><button class="x" data-aj="del" data-id="${esc(a.id)}" aria-label="Delete adjustment">${adjDel===a.id?"✓?":"×"}</button></div>`).join(""):`<p class="hint">None yet.</p>`}</div>`;
+ const ev=prev?prev.ev:(cur?cur.id:"");$("#aj-ev").value=ev;if($("#aj-ev").value!==ev)$("#aj-ev").value="";
+ if(prev){$("#aj-n").value=prev.n;$("#aj-p").value=prev.p;$("#aj-note").value=prev.note}
+}
+$("#t-adjust").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-aj]");if(!b)return;const a=b.dataset.aj;
+ if(a==="back")return showTab("scores");
+ if(a==="add"){
+  const adj={ev:$("#aj-ev").value,n:$("#aj-n").value,pts:$("#aj-p").value===""?null:+$("#aj-p").value,note:$("#aj-note").value.trim()};
+  if(!adj.n)return toast("Choose a team.",1);if(!adj.pts||!isFinite(adj.pts))return toast("Enter the points (not 0). Use a minus sign to take points away.",1);
+  b.disabled=true;
+  try{const j=await api("POST",{action:"addAdj",adj});S.adj.push(j.adj);$("#aj-p").value="";$("#aj-note").value="";renderAdjust(true);toast(`${sgn(j.adj.pts)} for ${j.adj.n} added. The website shows it within about 10 seconds.`)}
+  catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}
+ }
+ if(a==="del"){const id=b.dataset.id;
+  if(adjDel!==id){adjDel=id;renderAdjust(true);setTimeout(()=>{if(adjDel===id){adjDel="";if(tab==="adjust")renderAdjust(true)}},4000);return}
+  adjDel="";
+  try{await api("POST",{action:"delAdj",aid:id});S.adj=S.adj.filter(x=>x.id!==id);renderAdjust(true);toast("Adjustment deleted.")}catch(err){if(!err.silent)toast(err.message,1)}
+ }
+});
+
+/* ---------- superpowers ---------- */
 function renderPowers(){const c=cfgDraft;
  $("#t-powers").innerHTML=`<div class="card"><h3>Superpowers</h3><p class="hint">The team chosen here appears under “Allotted to” on the website.</p>
  ${SP.map(p=>`<label class="row pw"><span>${esc(p.n)}<small>${esc(p.e)}</small></span><select data-pw="${esc(p.n)}"><option value="">Not allotted</option>${TN.map(n=>`<option value="${esc(n)}" ${c.powers[p.n]===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>${p.n==="ENIGMA"?`<label class="chk"><input type="checkbox" id="enig" ${c.enigma?"checked":""}> Enigma is active: hide ${esc(c.powers.ENIGMA||"the holder")}’s scores on the website</label>`:""}`).join("")}
- <button class="btn pri" data-cfg="save">Save superpowers</button></div>`}
-function renderSettings(){const c=cfgDraft;
- $("#t-settings").innerHTML=`<div class="card"><h3>How teams earn tournament points</h3>
- <label class="chk"><input type="radio" name="mode" value="placing" ${c.mode!=="marks"?"checked":""}> By placing in each completed event</label>
- <div class="pts">${Array.from({length:8},(_,i)=>`<label>${EK.ord(i+1)}<input type="number" step="any" data-pt="${i}" value="${c.pts[i]==null?0:c.pts[i]}"></label>`).join("")}</div>
- <label class="chk"><input type="radio" name="mode" value="marks" ${c.mode==="marks"?"checked":""}> Add up each team’s total marks</label>
- <p class="hint">Bonus lines are added on top either way. Saving recalculates every event and the standings at once.</p>
- <button class="btn pri" data-cfg="save">Save points rule</button></div>
+ <button class="btn pri" data-cfg="save">Save superpowers</button></div>
  <div class="card"><h3>Passcode</h3><p class="hint">To change it: Vercel → this project → Settings → Environment Variables → ADMIN_PASSCODE, then redeploy. Everyone using the old passcode is logged out.</p></div>`}
-["#t-powers","#t-settings"].forEach(s=>{const el=$(s);
+{const el=$("#t-powers");
  el.addEventListener("change",e=>{const t=e.target,c=cfgDraft;
-  if(t.dataset.pw!==undefined){c.powers[t.dataset.pw]=t.value;if(t.dataset.pw==="ENIGMA")renderPowers()}
-  else if(t.id==="enig")c.enigma=t.checked;else if(t.name==="mode")c.mode=t.value;else if(t.dataset.pt!==undefined)c.pts[+t.dataset.pt]=t.value===""?0:+t.value});
+  if(t.dataset.pw!==undefined){c.powers[t.dataset.pw]=t.value;if(t.dataset.pw==="ENIGMA")renderPowers()}else if(t.id==="enig")c.enigma=t.checked});
  el.addEventListener("click",async e=>{if(!e.target.closest("[data-cfg]"))return;
   if(cfgDraft.enigma&&!cfgDraft.powers.ENIGMA)return toast("Choose who holds Enigma before switching it on.",1);
   try{const j=await api("POST",{action:"saveConfig",cfg:cfgDraft,rev:cfgDraft.rev});
    if(j.status===409){S.cfg=j.cfg||{};showTab(tab);return toast("Someone else changed these settings just now. They are reloaded: make your change again.",1)}
    S.cfg=j.cfg;showTab(tab);toast("Saved. The website updates within about 10 seconds.")}catch(err){if(!err.silent)toast(err.message,1)}});
-});
+}
 })();

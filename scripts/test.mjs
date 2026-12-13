@@ -121,7 +121,8 @@ test("API: passcode, saving, conflicts, Enigma and the public snapshot", async (
 
   let p = await call(pub);
   assert.equal(p.code, 200);
-  assert.match(p.headers["cache-control"], /s-maxage/);
+  assert.match(p.headers["vercel-cdn-cache-control"], /max-age=8/);   // cached by Vercel for a few seconds
+  assert.match(p.headers["cache-control"], /max-age=0/);               // never reused by browsers
   assert.equal(p.json.ev.eabc.venue, "Main ground");
   assert.equal(p.json.ev.eabc.rows[0].total, 2);
 
@@ -187,4 +188,108 @@ test("API: points entries can be saved under x… ids", async () => {
   const r = await call(admin, { method: "POST", key: "pw", body: { action: "saveEvent", id: "xmk1abc", rev: 0, rec: { custom: true, name: "Cheering (10 Dec)", pm: "marks", st: "done", teams: [{ n: "Zephyrians" }], rounds: [{ sc: { Zephyrians: 25 } }] } } });
   assert.equal(r.code, 200);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "saveEvent", id: "zzz", rev: 0, rec: {} } })).code, 400);
+});
+
+/* ---------- scoring cards (rules.js) ---------- */
+const read = (p) => fs.readFileSync(path.join(root, "public", p), "utf8");
+const R = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+const plain = (x) => JSON.parse(JSON.stringify(x));   // values made inside the vm sandbox have their own Array prototype
+const cardOf = (name) => plain(R.RULES.cardFor(R.EK.ev.find((e) => e.n === name)));
+
+test("every event gets a scoring card, numbers as in the rulebooks", () => {
+  for (const e of R.EK.ev) { const c = R.RULES.cardFor(e); assert.ok(["place", "direct", "none", "marathon"].includes(c.mode), e.n); }
+  assert.deepEqual(cardOf("Palette of Flavours").pts, [100, 70, 40]);
+  assert.equal(cardOf("Palette of Flavours").aw.length, 8);
+  assert.deepEqual(cardOf("Reflectra").pts, [70, 50, 30]);
+  assert.deepEqual(cardOf("Rangotsav").pts, [100, 75, 50]);
+  assert.equal(cardOf("Rangotsav").jp, false);
+  assert.deepEqual(cardOf("RUNWAY REIGN").pts, [100, 70, 50]);
+  assert.equal(cardOf("RUNWAY REIGN").aw.length, 8);
+  assert.equal(cardOf("BEATNIK").jp, false);
+  assert.deepEqual(cardOf("CLASH OF ACES (Finals)").pts, [70, 50]);
+  assert.equal(cardOf("CLASH OF ACES (Prelims)").mode, "none");
+  assert.deepEqual(cardOf("के.बी.सी").pts, [30, 20, 10]);
+  assert.deepEqual(cardOf("தெருக்கூத்து").pts, [100, 50, 20]);
+  assert.equal(cardOf("கருத்துக் கச்சேரி").mode, "none");
+  assert.deepEqual(cardOf("கருத்துக் கச்சேரி – இறுதிச்சுற்று").pts, [100, 50, 20]);
+  assert.deepEqual(cardOf("Cricket (M/W)").div, ["Men", "Women"]);
+  assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 40, 30]);
+  assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n).join(), "Golden Glove,Golden Boot");
+  assert.equal(cardOf("Chess").jp, false);
+  assert.equal(cardOf("Marathon").mode, "marathon");
+  assert.equal(cardOf("Marathon").pts.length, 10);
+  assert.deepEqual(cardOf("Dance Reel").pts, [50, 30, 20]);
+  assert.equal(cardOf("Banner Reveal").mode, "direct");
+  assert.deepEqual(cardOf("Supergame").pts, [70, 50, 30]);
+  assert.equal(R.RULES.AWARDS.length, 4);
+});
+
+const withCard = (card, o) => EKS.cleanEvent(Object.assign({ st: "done", card }, o));
+
+test("cards: placings per division, special mentions and jackpots", () => {
+  const card = cardOf("Cricket (M/W)");
+  const rec = withCard(card, {
+    res: { Men: ["Kyros", "Valerians", "Zephyrians"], Women: ["Valerians", "Kyros"] },
+    aw: { a1: "Gregorians" },
+    jp: { Men: { t: ["Kyros", "Valerians"], dd: "Kyros" }, Women: { t: ["Zephyrians"] } },
+  });
+  const r = EKS.computeEvent(rec, {});
+  assert.equal(r.tp.Kyros, 50 + 40 + 100);          // 1st men, 2nd women, own jackpot doubled (other jackpot on the event is ignored)
+  assert.equal(r.tp.Valerians, 40 + 50 + 50);       // 2nd men, 1st women, Zephyrians' lost jackpot goes to the women's winner
+  assert.equal(r.tp.Zephyrians, 30);
+  assert.equal(r.tp.Gregorians, 20);                // special award
+  assert.deepEqual(r.winner, ["Kyros", "Valerians"]);
+  const ff = EKS.computeEvent(withCard(card, { res: { Men: ["Kyros"] }, jp: { Men: { t: ["Valerians"], ff: "Valerians" } } }), {});
+  assert.equal(ff.tp.Kyros, 50);                    // Fortune's Flip: no transfer
+  const dd = EKS.computeEvent(withCard(card, { res: { Men: ["Kyros"] }, jp: { Men: { t: ["Valerians"], dd: "Valerians" } } }), {});
+  assert.equal(dd.tp.Kyros, 100);                   // only the original 50 is transferred
+  const nojp = EKS.computeEvent(withCard(cardOf("Chess"), { res: { "": ["Kyros"] }, jp: { "": { t: ["Kyros"] } } }), {});
+  assert.equal(nojp.tp.Kyros, 50);                  // jackpot not allowed on Chess: ignored
+});
+
+test("cards: marathon, direct points, none, award cards", () => {
+  const m = EKS.computeEvent(withCard(cardOf("Marathon"), {
+    res: { Boys: ["Kyros", "Kyros", "Valerians", "Kyros", "", "", "", "Valerians"], Girls: ["Valerians"] },
+    mx: { b30: "Kyros", att: { Kyros: 82.5, Valerians: 140 } } }), {});
+  assert.equal(m.tp.Kyros, 50 + 40 + 20 + 30 + 82.5);
+  assert.equal(m.tp.Valerians, 30 + 10 + 50 + 100);  // attendance capped at 100
+  const d = EKS.computeEvent(withCard(cardOf("Banner Reveal"), { dp: { Centaurians: 50, Zephyrians: 30 } }), {});
+  assert.deepEqual(d.tp, { Centaurians: 50, Zephyrians: 30 });
+  assert.deepEqual(EKS.computeEvent(withCard(cardOf("INAUGURATION"), { dp: { Kyros: 5 } }), {}).tp, {});
+  const aw = plain(R.RULES.AWARDS[0]);
+  const a = EKS.computeEvent(EKS.cleanEvent({ award: true, name: aw.name, cat: aw.c, card: aw.card, aw: { a1: "Kyros" } }), {});
+  assert.equal(a.done, true);
+  assert.equal(a.tp.Kyros, 20);
+});
+
+test("adjustments count at once; Enigma hides them", () => {
+  const state = {
+    ev: { e1: withCard(cardOf("Dance Reel"), { st: "live", res: { "": ["Kyros"] } }) },
+    adj: [{ id: "j1", ev: "e1", n: "Kyros", pts: -10, note: "Late" }, { id: "j2", ev: "", n: "Valerians", pts: 7, note: "Cheering" }],
+  };
+  const all = EKS.overall(state);
+  assert.equal(all.Kyros.total, -10);               // event is live: its placing does not count yet, the adjustment does
+  assert.equal(all.Valerians.total, 7);
+  state.ev.e1.st = "done";
+  assert.equal(EKS.overall(state).Kyros.total, 40);
+  state.cfg = { powers: { ENIGMA: "Kyros" }, enigma: true };
+  const v = EKS.publicView(state, 1), s = JSON.stringify(v);
+  assert.ok(!s.includes("Late") && !s.includes("-10"));
+  assert.deepEqual(v.ev.e1.res[0], { d: "", p: 1, n: "", pts: null });
+  assert.equal(EKS.cleanAdj({ n: "Kyros", pts: 0 }), null);
+});
+
+test("API: adjustments can be added and removed", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js")), pub = require(path.join(root, "api/public.js"));
+  const r = await call(admin, { method: "POST", key: "pw", body: { action: "addAdj", adj: { ev: "", n: "Kyros", pts: 15, note: "Cheering" } } });
+  assert.equal(r.code, 200);
+  assert.equal((await call(pub)).json.teams[0].total, 15);
+  const st = await call(admin, { key: "pw" });
+  assert.equal(st.json.adj.length, 1);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "delAdj", aid: r.json.adj.id } })).code, 200);
+  assert.equal((await call(pub)).json.teams.length, 0);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addAdj", adj: { n: "Kyros", pts: 0 } } })).code, 400);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "saveEvent", id: "acarrenoir", rev: 0, rec: { award: true } } })).code, 200);
 });

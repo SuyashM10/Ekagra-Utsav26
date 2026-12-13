@@ -2,7 +2,7 @@
    add bonus lines and save. Saving writes to /api/admin; the public site reads /api/public and shows the change within ~10 s.
    Needs data.js (events, teams, powers), core.js (EK: ids, names) and scoring.js (EKS: the rules) loaded first. */
 (()=>{
-const $=s=>document.querySelector(s),esc=EK.esc,TN=TEAMS.map(t=>t.n);
+const $=s=>document.querySelector(s),esc=EK.esc,TN=TEAMS.filter(t=>!t.with).map(t=>t.n);   // teams scored on their own (with:"…" in data.js = marks entered under that team)
 const clone=o=>JSON.parse(JSON.stringify(o));
 const nm=e=>EK.nice(e.n);
 const dlabel=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
@@ -69,6 +69,8 @@ function openEvent(id){
  if(!EK.byId[id]&&!S.ev[id])return;
  const saved=S.ev[id];
  cur={id,rev:saved?saved.rev||0:0,rec:saved?clone(saved):blank()};delete cur.rec.rev;delete cur.rec.at;
+ {const r=cur.rec,keep=n=>TN.includes(n);   // drop lines for teams now counted under another team (saved before with:"…" was set)
+  r.teams=r.teams.filter(t=>keep(t.n));r.rounds.forEach(x=>{if(Array.isArray(x.who))x.who=x.who.filter(keep);Object.keys(x.sc||{}).forEach(n=>{if(!keep(n))delete x.sc[n]})});Object.keys(r.place||{}).forEach(n=>{if(!keep(n))delete r.place[n]})}
  conflictRec=undefined;clearArm=0;setDirty(false);renderEvent();scrollTo({top:0});
 }
 function setDirty(v){dirty=v;const s=$("#bs"),saved=cur&&S.ev[cur.id];

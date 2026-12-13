@@ -22,7 +22,7 @@ What you save shows on the public site within about **10 seconds**, with no pull
 2. **Status:** *Upcoming* → *Live now* when it starts → *Completed* when the result is final.
    **Only completed events give tournament points.**
 3. **On the schedule card:** the venue, and a time if it differs from the printed schedule.
-4. **Teams taking part:** all eight are selected for a new event; tap a team to remove it. A time per team is optional (e.g. performance slots).
+4. **Teams taking part:** all teams are selected for a new event; tap a team to remove it. Invincibles’ marks are entered under Super Giants of Saveetha. A time per team is optional (e.g. performance slots).
 5. **Rounds and marks:** one card per round (Prelims, Final, Match 1, …).
    * Type each team’s marks. Decimals are fine. An empty box means “not scored yet”.
    * **Who plays:** for a match, leave only the two teams that play. Teams not playing in a round show “—”.

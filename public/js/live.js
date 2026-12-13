@@ -19,7 +19,7 @@ const LV=(()=>{
  /* ---------- overall table: every team, ranked by points (Enigma holder last, without numbers) ---------- */
  function table(){
   const t=(D&&D.teams||[]).map(x=>Object.assign({},x)),seen=new Set(t.map(x=>x.n));
-  TEAMS.forEach(m=>{if(!seen.has(m.n))t.push({n:m.n,total:0,ev:[]})});
+  TEAMS.forEach(m=>{if(!m.with&&!seen.has(m.n))t.push({n:m.n,total:0,ev:[]})});
   const shown=t.filter(x=>!x.h).sort((a,b)=>b.total-a.total||TI[a.n]-TI[b.n]);
   shown.forEach((x,i)=>x.rank=i&&shown[i-1].total===x.total?shown[i-1].rank:i+1);
   return shown.concat(t.filter(x=>x.h));
@@ -136,9 +136,15 @@ const LV=(()=>{
   const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&Object.values(D.ev||{}).some(x=>x.st==="live")));
   if(evcFn&&st.length===1&&st[0]===evcFn&&$("#sh").classList.contains("on"))paint();   // refresh an open event card
  }
+ // teams counted under another team (with:"…" in data.js) get no line of their own, even in events saved before that was set
+ function dropOut(j){
+  if(!EK.OUT.size)return j;const keep=n=>!EK.OUT.has(n);
+  Object.values(j.ev||{}).forEach(x=>{x.rows=(x.rows||[]).filter(r=>keep(r.n));x.winner=(x.winner||[]).filter(keep);x.bonus=(x.bonus||[]).filter(b=>keep(b.n))});
+  j.teams=(j.teams||[]).filter(t=>keep(t.n));return j;
+ }
  async function load(){
   try{const r=await fetch("/api/public",{cache:"no-store"});if(!r.ok)throw new Error(r.status);
-   const j=await r.json(),changed=!D||j.v!==D.v||status!=="ok";D=j;status="ok";if(changed)render()}
+   const j=await r.json(),changed=!D||j.v!==D.v||status!=="ok";D=dropOut(j);status="ok";if(changed)render()}
   catch(e){if(status!=="ok"){status="off";render()}}
  }
  Promise.resolve().then(()=>{render();load()});   // after LV exists: day() reads LV through app.js

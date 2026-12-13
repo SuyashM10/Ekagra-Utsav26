@@ -1,0 +1,107 @@
+/* EKAGRA UTSAV’26 - scoring cards: how each event is marked, taken from the category rulebooks (Dec 2026).
+   Used by the scoring site (/admin): picking an event loads its card. The card is saved with the event's scores,
+   so the API and the public site work from exactly what the scorers saw.
+
+   A card:  { mode, pts, div, aw, jp, src, note }
+     mode  "place"    placings: pts[0] for 1st, pts[1] for 2nd, …   (one block per division in div)
+           "marathon" like place, but a batch can hold several of the top 10 places, plus the 30-point bonus and attendance %
+           "direct"   type the points each team gets (awards with no table, points entries)
+           "none"     the event gives no points (ceremonies, preliminary rounds)
+     div   [] or e.g. ["Men","Women"]: separate placings per division
+     aw    special mentions: [{k: key, n: "Best Starter", pts: 30}]  (each goes to one team)
+     jp    true if a jackpot may be placed on this event
+     src   where the numbers come from; note: anything the scorer should know (assumptions are marked "To confirm")
+
+   To change a rule: edit it here and open a pull request. Events already saved pick up the new card the next time
+   someone opens and saves them in the scoring site. */
+const RULES=(()=>{
+ const P={gen:[50,30,20],sport:[50,40,30],hindi:[30,20,10],k70:[70,50,30],k100:[100,75,50],pof:[100,70,40],alk100:[100,70,50],
+  tam100:[100,50,20],debate:[70,50],imperium:[70,50,30],marathon:[50,40,30,20,20,20,20,10,10,10]};
+ const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9ऀ-ॿ஀-௿]+/g," ").trim();
+ const aw=list=>list.map(([n,pts],i)=>({k:"a"+(i+1),n,pts}));
+ const card=(o)=>Object.assign({mode:"place",pts:P.gen,div:[],aw:[],jp:true,src:"",note:""},o);
+ const MW=["Men","Women"];
+ const NOJP_SPORTS=["swimming","athletics","dodgeball","chess","carrom","pubg battleground","ea sports fc 26 fifa","rocket league","wwe 2k26","marathon","iron man woman"];
+ const SPECIAL20={"cricket m w":1,"basketball m w":1,"volleyball m w":1,"kabbadi m w":1,"kho kho m w":1};
+
+ function kalakrithi(n){
+  const src="Kalakrithi rulebook";
+  if(n==="palette of flavours")return card({pts:P.pof,src:src+" · Palette of Flavours points breakdown",
+   aw:aw([["Best Starter",30],["Best Main Course",30],["Best Dessert",30],["Best Beverage",30],["Best Theme Presentation",30],["Surprise event · Participant 1",25],["Surprise event · Participant 2",25],["Best Cook (individual)",50]])});
+  if(["reflectra","relics of power","tiny treasures"].includes(n))return card({pts:P.k70,src:src+" · Special category event"});
+  if(n==="rangotsav")return card({pts:P.k100,jp:false,src:src+" · Special event",note:"No jackpot or any team power may be used on Rangotsav."});
+  return card({src:src+" · General events"});
+ }
+ function alankara(n){
+  const src="Alankara rulebook";
+  if(n==="inauguration"||n==="closing ceremony")return card({mode:"none",pts:[],jp:false,src,note:"Ceremony: no points."});
+  if(n==="runway reign")return card({pts:P.alk100,jp:false,src:src+" · Runway Reign (Vogue) and special titles",
+   aw:aw([["Mr. Met Gala",15],["Ms. Met Gala",15],["Best Element",25],["Best Show Stopper Couple",20],["Best Prop",20],["Best Attitude",10],["Best Stage Set-up",10],["Best Portfolio",10]])});
+  if(n==="anantya")return card({pts:P.alk100,jp:false,src:src+" · Anantya (Wedding Bells) and special titles",aw:aw([["Best Bride",10],["Best Groom",10],["Best Stage Set-up",10]])});
+  const titles={"aattam paattam kondattam":[["Best Male Dancer",10],["Best Female Dancer",10]],"aracadia":[["Best Male Dancer",10],["Best Female Dancer",10]],
+   "electric mayhem":[["Best Artist",10],["Best Concert Set-up",10]],"navarasa":[["Best Director",10],["Best Director of Photography",10],["Best Music",10],["Best Actor",10]]};
+  const jp=!["beatnik","full house of sounds"].includes(n);
+  return card({jp,src:src+" · General"+(titles[n]?" and special titles":""),aw:titles[n]?aw(titles[n]):[]});
+ }
+ function carre(n){
+  const src="Carré Noir rulebook";
+  if(n==="clash of aces prelims"||n==="clash of aces semi")return card({mode:"none",pts:[],jp:false,src,note:"A round of the debate: points are given on CLASH OF ACES (Finals)."});
+  if(n==="clash of aces finals")return card({pts:P.debate,src:src+" · Points for Debate and Best Debater",aw:aw([["Best Debater (male)",20],["Best Debater (female)",20]])});
+  return card({src:src+" · All other events (including surprise events)"});
+ }
+ function tamil(n){
+  const src="வாகை சூடவா rulebook";
+  if(n===norm("கருத்துக் கச்சேரி"))return card({mode:"none",pts:[],jp:false,src,note:"Day 1 round of the debate: points are given on கருத்துக் கச்சேரி – இறுதிச்சுற்று (final)."});
+  if(n===norm("கருத்துக் கச்சேரி – இறுதிச்சுற்று")||n===norm("தெருக்கூத்து"))return card({pts:P.tam100,src:src+" · Points system"});
+  return card({src:src+" · Points system (general)"});
+ }
+ function simhastra(n,raw){
+  const src="Simhastra rulebook";
+  const jp=!NOJP_SPORTS.includes(n);
+  if(n==="marathon")return card({mode:"marathon",pts:P.marathon,div:["Boys","Girls"],jp:false,src:src+" · Marathon",
+   note:"A batch can hold several places. Also: 30 bonus points to the batch with the most finishers within 30 minutes, and points equal to each batch’s attendance percentage."});
+  const o={pts:P.sport,jp,src:src+" (sports: 1st 50, 2nd 40, 3rd 30)"};
+  if(/\(m\/w\)/i.test(raw))o.div=MW;
+  if(n==="iron man woman")o.div=["Iron-man","Iron-woman"];
+  if(n==="athletics"||n==="swimming"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
+  if(n==="athletics")o.aw=aw([["Best Male Athlete",20],["Best Female Athlete",20]]);
+  if(SPECIAL20[n])o.aw=aw([["Special award",20]]);
+  if(n==="football m w")o.aw=aw([["Golden Glove",10],["Golden Boot",10]]);
+  if(n==="cheerleading")o.aw=aw([["Best Mascot",20],["Best Formation",20],["Best Chant",20]]);
+  if(n==="battle dance")o.note="−2 points for every dancer short of 35: add it in Adjust scores.";
+  if(["pickleball","table tennis","badminton","tennis"].includes(n))o.note="Jackpot only on singles or doubles, never on mixed doubles.";
+  if(o.div&&o.div.length&&!o.note)o.note="Men and women are placed separately.";
+  return card(o);
+ }
+ function utsav(n){
+  if(n==="supergame")return card({pts:P.imperium,jp:false,src:"Imperium Royale rulebook · Overall rankings",
+   note:"To confirm: the Supergame is Imperium Royale. Round points don’t count. −3 points per participant short of 60 in round 1: add it in Adjust scores."});
+  if(n==="banner reveal")return card({mode:"direct",pts:[],jp:false,src:"No points table in the rulebooks",note:"Type the points each team was awarded."});
+  return card({mode:"none",pts:[],jp:false,src:"No points in the rulebooks"});
+ }
+
+ /* card for an event from data.js (EK.byId entry) */
+ function cardFor(e){
+  const n=norm(e.n);
+  if(e.c===0)return kalakrithi(n);
+  if(e.c===1)return alankara(n);
+  if(e.c===2)return e.s===0?carre(n):e.s===1?card({pts:P.hindi,jp:false,src:"साहित्य: 30 / 20 / 10 for every event (organisers’ update)",note:"No jackpot: jackpots are for English or Tamil literature."}):tamil(n);
+  if(e.c===3)return simhastra(n,e.n);
+  if(e.c===4)return utsav(n);
+  if(e.c===5)return card({src:"Alterverse rulebook"});
+  return card({});
+ }
+ /* points entries made in the scoring site (money collection, cheering…) */
+ const directCard=()=>card({mode:"direct",pts:[],jp:false,src:"Points entry",note:"Type the points each team gets (minus for deductions)."});
+
+ /* awards that belong to a whole category or day, not to one event: always in the event list */
+ const AWARDS=[
+  {id:"acarrenoir",c:2,name:"Carré Noir · Overall English Literature winner",card:card({mode:"place",pts:[],jp:false,src:"Carré Noir rulebook · Awards",aw:aw([["Overall English Literature winner",20]]),
+   note:"Judged on participant diversity across events, code of conduct and sportsmanship, and event victories."})},
+  {id:"avaagai",c:2,name:"வாகை சூடவா · Best Speaker and Best Competitor",card:card({mode:"place",pts:[],jp:false,src:"வாகை சூடவா rulebook · Points system",aw:aw([["Best Speaker (சிறந்த பேச்சாளர்)",20],["Best Competitor (சிறந்த போட்டியாளர்)",20]])})},
+  {id:"aalankaramusic",c:1,name:"Alankara · Music: Best Vocalist",card:card({mode:"place",pts:[],jp:false,src:"Alankara rulebook · Special titles",aw:aw([["Best Vocalist (Day 1)",10],["Best Vocalist (Day 2)",10]])})},
+  {id:"asimindoor",c:3,name:"Simhastra · Indoor events special award",card:card({mode:"place",pts:[],jp:false,src:"Simhastra rulebook · Special awards",aw:aw([["Special award (indoor events)",20]])})},
+ ];
+ const awardById={};AWARDS.forEach(a=>awardById[a.id]=a);
+ return{cardFor,directCard,AWARDS,awardById,norm};
+})();

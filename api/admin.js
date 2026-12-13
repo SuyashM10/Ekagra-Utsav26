@@ -5,6 +5,8 @@
 //   POST {action:"saveEvent", id, rec, rev}  -> { ok, rec }   409 { conflict, rec } if someone saved this event since rev
 //   POST {action:"clearEvent", id, rev}   -> { ok }                      deletes the event's scores and details
 //   POST {action:"saveConfig", cfg, rev}  -> { ok, cfg }     409 { conflict, cfg }
+//   POST {action:"addAdj", adj:{ev, n, pts, note}} -> { ok, adj }   adjustment (Adjust scores page); counts at once
+//   POST {action:"delAdj", aid}           -> { ok }
 const crypto = require("node:crypto");
 const { EKS, K, redis, loadState, publish, readBody, send, parse } = require("./_lib/store.js");
 
@@ -13,7 +15,8 @@ const same = (a, b) => {
   return crypto.timingSafeEqual(x, y);
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const ID = /^[ex][0-9a-z]{1,12}$/;   // e… = event from data.js, x… = points entry created in the scoring site
+const ID = /^(e[0-9a-z]{1,10}|x[0-9a-z]{1,16}|a[0-9a-z]{1,30})$/;   // e… = event from data.js, x… = points entry made in the scoring site, a… = award card (rules.js)
+const AID = /^j[0-9a-z]{4,30}$/;
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -42,6 +45,22 @@ module.exports = async (req, res) => {
       await redis([["HSET", K.ev, b.id, JSON.stringify(rec)]]);
       await publish(await loadState());
       return send(res, 200, { ok: true, rec });
+    }
+
+    if (a === "addAdj") {
+      const adj = EKS.cleanAdj(b.adj);
+      if (!adj) return send(res, 400, { error: "An adjustment needs a team and points (not 0)." });
+      adj.id = "j" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      adj.at = Date.now();
+      await redis([["HSET", K.adj, adj.id, JSON.stringify(adj)]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true, adj });
+    }
+    if (a === "delAdj") {
+      if (!AID.test(String(b.aid))) return send(res, 400, { error: "Unknown adjustment." });
+      await redis([["HDEL", K.adj, b.aid]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true });
     }
 
     if (a === "saveConfig") {

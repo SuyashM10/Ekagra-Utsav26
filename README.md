@@ -14,7 +14,7 @@ This project was exported from a Claude Artifact. It is a faithful, lossless spl
 | **Home (intro)** | Full-screen artwork, “THE XAVIANS PRESENT”, THE GAME BEGINS, drifting ember particles, an **ENTER THE WORLD** button (the *only* way in) and an Instagram link. |
 | **SCHEDULE tab** | The spade emblem, then date chips for every festival day (10 Dec 2026 – 7 Jan 2027, 21 dates). Tapping a date lists that day’s events with category badge and timing. Opens on today’s date (or the next festival day). **Tapping an event opens its card:** date, time, venue, status and scores so far; live events carry a LIVE badge. |
 | **LIVE tab** | Events marked live: the live rounds (two teams → *A vs B* scoreboard), the event total, then the overall standings and the latest results. Red dot on the tab while anything is live. Refreshes every 10 s. |
-| **STANDINGS tab** | **Teams:** the eight teams ranked by tournament points; tap a team to expand its points in every completed event (placing, marks, bonus lines). **Events:** every scored event with rounds, totals, placings, points and winner. Enigma-hidden teams show as *Hidden*. |
+| **STANDINGS tab** | **Teams:** teams ranked by tournament points; tap a team to see every line its points came from (placings, special mentions, jackpots, adjustments). **Events:** every scored event with winner, placings, mentions, jackpot, adjustments, points per team and marks. Enigma-hidden teams show as *Hidden*. |
 | **EVENTS tab** | Six cards: Simhastra, Kalakrithi, Akshara, Alankara, Alterverse, Imperium Royale. Each opens a panel with **LIST OF EVENTS** and **RULEBOOK** (opens the category’s Canva rulebook); **Imperium Royale** offers only **RULEBOOK**. Akshara (the Literature category) first asks for a section (Carré Noir / साहित्य / வாகை சூடவா), each with its own list and rulebook. Alterverse lists show a *Submission date* column. |
 | **POWERS tab** (heading: SUPERPOWERS) | Six power cards (Yin Yang, Fortune’s Flip, Chaos Decree, Enigma, Double Dhamaka, Plot Twist). Tapping one shows the power, the team it is allotted to (set in the scoring site, else `team` in `data.js`), its rules and an example. |
 | **LOTS tab** | The eight teams as equal-sized medallions (seniority order). Tapping a team opens a sheet with one dropdown title per group (Kalakrithi, Alankara, Alterverse, Simhastra). Tapping a title highlights it and opens that group’s lots (one open at a time); tapping it again closes it. Each group has its own accent colour (`GC` in `app.js`). |
@@ -43,7 +43,7 @@ ekagra-utsav26/
 ├── .gitignore  .editorconfig
 ├── api/                       ← live scores backend (Vercel Functions)
 │   ├── public.js              ← GET /api/public: public scores (Enigma numbers removed), CDN-cached ~8 s
-│   ├── admin.js               ← /api/admin: scoring site reads/saves (needs ADMIN_PASSCODE)
+│   ├── admin.js               ← /api/admin: scoring site reads/saves events, settings and adjustments (needs ADMIN_PASSCODE)
 │   └── _lib/store.js          ← Upstash Redis REST calls, keys per environment
 ├── scripts/check.mjs          ← validates data + assets (run after every content edit)
 ├── scripts/test.mjs           ← tests for scoring rules and the API (fake database)
@@ -57,7 +57,8 @@ ekagra-utsav26/
     ├── js/core.js             ← event index (stable ids), name tidying, shared helpers
     ├── js/app.js              ← rendering + interaction logic (reads data.js)
     ├── js/live.js             ← LIVE + STANDINGS tabs, event cards, live power holders (reads /api/public)
-    ├── js/scoring.js          ← scoring rules, shared by the scoring site and the API
+    ├── js/scoring.js          ← points engine (cards, jackpots, adjustments, Enigma), shared by the scoring site and the API
+    ├── js/rules.js            ← scoring cards: each event’s points from the category rulebooks (scoring site)
     ├── admin/                 ← the scoring site: index.html, admin.css, admin.js
     ├── favicon.svg  robots.txt
     └── assets/img/
@@ -85,7 +86,9 @@ ekagra-utsav26/
 
 `public/js/live.js` – `LV`: fetches `/api/public` every 10 s while visible, renders `#lv` (LIVE) and `#sgv` (STANDINGS), opens the event card from a schedule row, and gives `app.js` the LIVE badge, time override and power holders. Without the API the rest of the site is unchanged.
 
-`public/js/scoring.js` – `EKS`: cleaning of saved data, event totals/placings/points, tournament totals, and the public view with Enigma applied. Used in the browser (scoring site) and by the API.
+`public/js/rules.js` – `RULES.cardFor(event)`: the scoring card for each event (placing points, divisions, special mentions, jackpot allowed, marathon, direct points), plus the overall award cards. The card is saved with the event, so a rules change applies when the event is next saved.
+
+`public/js/scoring.js` – `EKS`: cleaning of saved data, the points each card gives (placings, mentions, jackpot, marathon, direct), adjustments (counted at once), tournament totals, and the public view with Enigma applied. Used in the browser (scoring site) and by the API.
 
 `public/css/style.css` – tokens in `:root`, then intro → header/nav → schedule → cards → sheets → later override blocks (typography, tabs, medallions, zoom). A few rules (`.sr`, `.rg`, `.rl`, `.rb`, `.ev`) are left over from the removed Rulebook tab; they are unused but kept so the file stays identical to the approved design.
 

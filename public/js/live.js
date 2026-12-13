@@ -6,9 +6,11 @@ const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
  let D=null,status="loading",mode="teams",evcFn=null;const openT=new Set(),openE=new Set();
  const X=id=>D&&D.ev&&D.ev[id]||null;
- /* an event from data.js, or a points entry made in the scoring site (money collection, cheering…: not on the schedule) */
+ /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,o:e.o};
-  const x=X(id);return x&&x.custom?{name:x.name||"Points",cat:"Other points",c:4,d:x.date||"",o:-1}:null};
+  if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
+  const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
+  return x&&x.custom?{name:x.name||"Points",cat:"Other points",c:4,d:x.date||"",o:-1}:null};
  const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
  const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.d||"").localeCompare(B.d||"")||A.o-B.o};
  const dshort=d=>d?f(dt(d),{day:"numeric",month:"short"}):"";
@@ -50,7 +52,7 @@ const LV=(()=>{
  function latest(){
   const ids=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).sort((a,b)=>D.ev[b].at-D.ev[a].at).slice(0,3);if(!ids.length)return"";
   return `<div class="sub ksub">LATEST RESULTS</div>`+ids.map(id=>{const e=meta(id),w=D.ev[id].winner;
-   return `<button class="it kbt" data-ev="${id}">${th(e.c)}<div><h3>${esc(nmOf(id))}</h3><p>${w.length?"Winner · "+w.map(n=>n?esc(n):"hidden").join(", "):"Completed"}</p></div><i class="ka" aria-hidden="true">›</i></button>`}).join("");
+   return `<button class="it kbt" data-ev="${id}">${th(e.c)}<div><h3>${esc(nmOf(id))}</h3><p>${w.length?"Winner · "+w.map(n=>n?esc(n):"hidden").join(", "):"Points awarded"}</p></div><i class="ka" aria-hidden="true">›</i></button>`}).join("");
  }
  function renderLive(){
   const el=$("#lv");if(!el)return;
@@ -64,35 +66,54 @@ const LV=(()=>{
  /* ---------- STANDINGS tab ---------- */
  function teamEvents(x){
   if(!x.ev.length)return none("No points yet.");
-  return x.ev.filter(v=>meta(v.id)).sort((a,b)=>chrono(a.id,b.id)).map(v=>{const e=meta(v.id),pm=D.ev[v.id]&&D.ev[v.id].pm==="marks";
-   const bits=(pm?[e.cat,dshort(e.d)]:[v.rank?EK.ord(v.rank):"",v.marks!=null?fmt(v.marks)+" marks":""]).filter(Boolean).join(" · ")||e.cat;
-   return `<div class="ke"><div class="th ${CATS[e.c].c}"></div><div class="ken"><span>${esc(nmOf(v.id))}</span><small>${esc(bits)}</small>${(v.notes||[]).map(b=>`<em>${sgn(b.pts)} · ${esc(b.note||"Bonus")}</em>`).join("")}</div><strong>${sgn(v.pts)}</strong></div>`}).join("");
+  return x.ev.filter(v=>meta(v.id)).sort((a,b)=>chrono(a.id,b.id)).map(v=>{const e=meta(v.id);
+   return `<div class="ke"><div class="th ${CATS[e.c].c}"></div><div class="ken"><span>${esc(e.name)}</span><small>${esc([e.cat,dshort(e.d)].filter(Boolean).join(" · "))}</small>${(v.lines||[]).map(l=>`<em>${sgn(l.pts)} · ${esc(l.label)}</em>`).join("")}</div><strong>${sgn(v.pts)}</strong></div>`}).join("");
  }
  function teamsView(){
   return table().map(x=>{
    if(x.h)return `<div class="kt"><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
    const o=openT.has(x.n);
    return `<div class="kt${o?" o":""}"><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>${x.ev.length} event${x.ev.length===1?"":"s"} scored</small></span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
-   `<p class="hn">Points count once an event is completed. Tap a team to see its points in every event.</p>`;
+   `<p class="hn">Event points count once the event is completed; adjustments count at once. Tap a team to see where its points came from.</p>`;
  }
- function scoreTable(x){
-  if(!x.rows.length)return none("Teams will be announced.");
-  const done=x.st==="done",R=x.rounds;
-  const one=R.length===1;   // one round: its marks are the total, so no separate TOTAL column
-  const head=`<tr><th>#</th><th>TEAM</th>${R.map((r,i)=>`<th>${esc(r.name||"R"+(i+1)).toUpperCase()}</th>`).join("")}${one?"":"<th>TOTAL</th>"}${done?`<th>${x.pm==="marks"?"POINTS":"PTS"}</th>`:""}</tr>`;
-  const body=x.rows.map(r=>r.h?`<tr class="kh"><td></td><td>${esc(r.n)}</td><td colspan="${R.length+(one?0:1)+(done?1:0)}">${lockI} Hidden</td></tr>`:
-   `<tr${r.rank===1?' class="k1"':""}><td>${r.rank||"–"}</td><td>${esc(r.n)}</td>${r.sc.map(v=>`<td>${v==="x"?'<span class="kmu">—</span>':typeof v==="number"?fmt(v):""}</td>`).join("")}${one?"":`<td><b>${r.has?fmt(r.total):"–"}</b></td>`}${done?`<td>${fmt(r.pts)}</td>`:""}</tr>`).join("");
-  return `<div class="ktw"><table class="ktab"><thead>${head}</thead><tbody>${body}</tbody></table></div>`+
-   (x.bonus.length?`<div class="kbo">${x.bonus.map(b=>`<em>${sgn(b.pts)} · ${esc(b.n)} · ${esc(b.note||"Bonus")}</em>`).join("")}</div>`:"");
+ const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
+ /* marks per round (live scores), when any were entered */
+ function marksTable(x){
+  if(!x.rows.some(r=>r.has||r.h))return"";
+  const R=x.rounds,one=R.length===1;   // one round: its marks are the total, so no separate TOTAL column
+  const head=`<tr><th>#</th><th>TEAM</th>${R.map((r,i)=>`<th>${esc(r.name||"R"+(i+1)).toUpperCase()}</th>`).join("")}${one?"":"<th>TOTAL</th>"}</tr>`;
+  const body=x.rows.map(r=>r.h?`<tr class="kh"><td></td><td>${esc(r.n)}</td><td colspan="${R.length+(one?0:1)}">${lockI} Hidden</td></tr>`:
+   `<tr${r.rank===1?' class="k1"':""}><td>${r.rank||"–"}</td><td>${esc(r.n)}</td>${r.sc.map(v=>`<td>${v==="x"?'<span class="kmu">—</span>':typeof v==="number"?fmt(v):""}</td>`).join("")}${one?"":`<td><b>${r.has?fmt(r.total):"–"}</b></td>`}</tr>`).join("");
+  return `<div class="sub">MARKS</div><div class="ktw"><table class="ktab"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+ }
+ /* the event's result: placings, special mentions, jackpots and other points, adjustments, points per team */
+ function detail(x){
+  let h="";const divs=[...new Set(x.res.map(r=>r.d))];
+  if(x.res.length)h+=divs.map(d=>`<div class="sub">${d?"RESULT · "+esc(d).toUpperCase():"RESULT"}</div>`+x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p).map(r=>`<div class="kr"><span class="kn">${EK.ord(r.p)}</span>${who(r.n)}<strong>${r.pts==null?"":sgn(r.pts)}</strong></div>`).join("")).join("");
+  if(x.aw.length)h+=`<div class="sub">SPECIAL MENTIONS</div>`+x.aw.map(a=>`<div class="kr kaw"><span class="kan">${esc(a.name)}</span>${who(a.n)}<strong>${a.pts==null?"":sgn(a.pts)}</strong></div>`).join("");
+  const other=x.lines.filter(l=>l.kind!=="place"&&l.kind!=="award");
+  if(other.length)h+=`<div class="sub">${other.every(l=>l.kind==="jackpot")?"JACKPOT":"POINTS"}</div>`+other.map(l=>`<div class="kr kaw"><span class="kan">${esc(l.label)}</span>${who(l.n)}<strong>${sgn(l.pts)}</strong></div>`).join("");
+  if(x.adj.length)h+=`<div class="sub">ADJUSTMENTS</div>`+x.adj.map(a=>`<div class="kr kaw"><span class="kan">${esc(a.note||"Adjustment")}</span>${who(a.n)}<strong>${sgn(a.pts)}</strong></div>`).join("");
+  const tot={};Object.keys(x.tp).forEach(n=>tot[n]=x.tp[n]);x.adj.forEach(a=>tot[a.n]=(tot[a.n]||0)+a.pts);
+  const names=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]);
+  if(names.length>1||(names.length&&(x.aw.length||other.length||x.adj.length)))h+=`<div class="sub">POINTS FROM THIS ${x.award?"AWARD":"EVENT"}</div><div class="km">`+names.map(n=>`<div class="kr">${logo(n,"sm")}<b>${esc(n)}</b><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`).join("")+`</div>`+
+   (x.st==="done"?"":`<p class="hn">Points count in the standings once the event is completed.</p>`);
+  h+=marksTable(x);
+  return h||none("No results yet.");
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
- const winLine=x=>x.winner.length&&x.rows.some(r=>r.has)?`<div class="kw"><span>${x.st==="done"?"WINNER":"LEADING"}</span>${x.winner.map(n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`).join("")}</div>`:"";
+ function winLine(x){
+  const firsts=x.res.filter(r=>r.p===1);
+  if(firsts.length)return `<div class="kw"><span>${x.st==="done"?"WINNER":"LEADING"}</span>${firsts.map(r=>(r.d?`<i>${esc(r.d)}</i>`:"")+who(r.n)).join("")}</div>`;
+  const top=Object.keys(x.tp).sort((a,b)=>x.tp[b]-x.tp[a]).slice(0,3);
+  return top.length?`<div class="kw"><span>POINTS</span>${top.map(n=>`<b>${esc(n)} ${sgn(x.tp[n])}</b>`).join("<i>·</i>")}</div>`:"";
+ }
  function eventsView(){
-  const ids=Object.keys(D.ev||{}).filter(id=>meta(id)&&(D.ev[id].st!=="up"||D.ev[id].rows.some(r=>r.has)));
+  const ids=Object.keys(D.ev||{}).filter(id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)});
   if(!ids.length)return none("Event results will appear here as events are scored.");
   const w={live:0,done:1,up:2};ids.sort((a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
   return ids.map(id=>{const e=meta(id),x=D.ev[id],o=openE.has(id);
-   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(e.name)}</h3><p>${esc(e.cat)}${e.d?" · "+dshort(e.d):""}</p></div>${chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${x.pm==="marks"?"":winLine(x)}${o?scoreTable(x):""}</div>`}).join("");
+   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(e.name)}</h3><p>${esc(e.cat)}${e.d?" · "+dshort(e.d):""}</p></div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x)}${o?detail(x):""}</div>`}).join("");
  }
  function renderStandings(){
   const el=$("#sgv");if(!el)return;
@@ -109,7 +130,9 @@ const LV=(()=>{
    `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
    `<div class="lt"><b>Venue</b><span>${esc((x&&x.venue)||(e.c===5?"Online":"To be announced"))}</span></div>`;
   if(x&&x.st!=="up")h+=`<div class="lt"><b>Status</b><span>${x.st==="live"?'Live now <i class="kl">LIVE</i>':"Completed"}</span></div>`;
-  if(x&&x.rows.some(r=>r.has))h+=`<div class="sub">${x.st==="done"?"RESULT":"SCORES SO FAR"}</div>`+totals(x)+`<button class="op" data-go="${id}">FULL SCORES<span>›</span></button>`;
+  if(x&&x.res.length)h+=[...new Set(x.res.map(r=>r.d))].map(d=>`<div class="sub">${x.st==="done"?"RESULT":"PLACINGS SO FAR"}${d?" · "+esc(d).toUpperCase():""}</div>`+x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p).map(r=>`<div class="kr"><span class="kn">${EK.ord(r.p)}</span>${who(r.n)}<strong>${r.pts==null?"":sgn(r.pts)}</strong></div>`).join("")).join("");
+  else if(x&&x.rows.some(r=>r.has))h+=`<div class="sub">SCORES SO FAR</div>`+totals(x);
+  if(x&&(x.res.length||x.lines.length||x.adj.length||x.rows.some(r=>r.has)))h+=`<button class="op" data-go="${id}">FULL SCORES<span>›</span></button>`;
   return h;
  }
  const openEv=id=>{evcFn=()=>evc(id);st=[evcFn];paint()};
@@ -123,7 +146,7 @@ const LV=(()=>{
    mode="events";openE.add(v);goTab("standings");renderStandings();
    return void setTimeout(()=>{const k=document.getElementById("k-"+v);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const it=e.target.closest("#day .it[data-id],#lv .it[data-id]");if(it)return openEv(it.dataset.id);
-  const ev=e.target.closest("#lv [data-ev]");if(ev)return openEv(ev.dataset.ev);
+  const ev=e.target.closest("#lv [data-ev]");if(ev){const id=ev.dataset.ev;if(EK.byId[id])return openEv(id);mode="events";openE.add(id);goTab("standings");renderStandings();return void setTimeout(()=>{const k=document.getElementById("k-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const t=e.target.closest("#sgv [data-t]");if(t){openT.has(t.dataset.t)?openT.delete(t.dataset.t):openT.add(t.dataset.t);return renderStandings()}
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
   const m=e.target.closest("#sgt [data-m]");if(m){mode=m.dataset.m;renderStandings()}
@@ -139,12 +162,16 @@ const LV=(()=>{
  // teams counted under another team (with:"…" in data.js) get no line of their own, even in events saved before that was set
  function dropOut(j){
   if(!EK.OUT.size)return j;const keep=n=>!EK.OUT.has(n);
-  Object.values(j.ev||{}).forEach(x=>{x.rows=(x.rows||[]).filter(r=>keep(r.n));x.winner=(x.winner||[]).filter(keep);x.bonus=(x.bonus||[]).filter(b=>keep(b.n))});
+  Object.values(j.ev||{}).forEach(x=>{x.rows=(x.rows||[]).filter(r=>keep(r.n));x.winner=(x.winner||[]).filter(keep);
+   x.res=(x.res||[]).filter(r=>keep(r.n));x.aw=(x.aw||[]).filter(a=>keep(a.n));x.lines=(x.lines||[]).filter(l=>keep(l.n));x.adj=(x.adj||[]).filter(a=>keep(a.n));
+   Object.keys(x.tp||{}).forEach(n=>{if(!keep(n))delete x.tp[n]})});
   j.teams=(j.teams||[]).filter(t=>keep(t.n));return j;
  }
  async function load(){
   try{const r=await fetch("/api/public",{cache:"no-store"});if(!r.ok)throw new Error(r.status);
-   const j=await r.json(),changed=!D||j.v!==D.v||status!=="ok";D=dropOut(j);status="ok";if(changed)render()}
+   const j=await r.json(),changed=!D||j.v!==D.v||status!=="ok";
+   Object.values(j.ev||{}).forEach(x=>{x.rows=x.rows||[];x.rounds=x.rounds||[];x.res=x.res||[];x.aw=x.aw||[];x.lines=x.lines||[];x.adj=x.adj||[];x.tp=x.tp||{};x.winner=x.winner||[]});
+   D=dropOut(j);status="ok";if(changed)render()}
   catch(e){if(status!=="ok"){status="off";render()}}
  }
  Promise.resolve().then(()=>{render();load()});   // after LV exists: day() reads LV through app.js

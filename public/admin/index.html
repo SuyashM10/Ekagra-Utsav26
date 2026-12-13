@@ -7,7 +7,7 @@
 <title>EKAGRA — Scoring</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/admin/admin.css"></head><body>
-<header class="top"><b>EKAGRA</b><span>Scoring</span><a href="/" target="_blank" rel="noopener">View site ↗</a><button id="out" hidden>Log out</button></header>
+<header class="top"><b>EKAGRA</b><span>Scoring</span><button id="adjcta" class="cta" hidden>± Adjust scores</button><a href="/" target="_blank" rel="noopener">Site ↗</a><button id="out" hidden>Log out</button></header>
 
 <section id="login" class="card login">
  <h1>Scoring site</h1>
@@ -21,24 +21,25 @@
 </section>
 
 <div id="app" hidden>
- <nav class="tabs"><button data-tab="scores" class="on">Scores</button><button data-tab="powers">Superpowers</button><button data-tab="settings">Points rule</button></nav>
+ <nav class="tabs"><button data-tab="scores" class="on">Scores</button><button data-tab="powers">Superpowers</button></nav>
  <section id="t-scores">
   <div class="card pick">
    <label for="evs">Event</label>
    <select id="evs"></select>
-   <p class="legend"><span class="d live">●</span> live <span class="d done">✓</span> completed <span class="d">◦</span> details saved</p>
+   <p class="legend"><span class="d live">●</span> live <span class="d done">✓</span> completed <span class="d">◦</span> details saved · the scoring card loads with the event</p>
   </div>
   <div id="ed"></div>
  </section>
  <section id="t-powers" hidden></section>
- <section id="t-settings" hidden></section>
+ <section id="t-adjust" hidden></section>
 </div>
 
 <div id="bar" hidden><span id="bs"></span><button class="btn pri" id="save">Save</button></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<datalist id="notes"><option value="Jackpot"><option value="Jackpot (Double Dhamaka)"><option value="Jackpot transferred"><option value="Jackpot moved (Fortune’s Flip)"><option value="Penalty"></datalist>
+<datalist id="adjnotes"><option value="Cheering"><option value="Walkover"><option value="Misconduct"><option value="Participants short"><option value="Correction"><option value="Jackpot (manual)"></datalist>
 
 <script src="/js/data.js"></script>
 <script src="/js/core.js"></script>
+<script src="/js/rules.js"></script>
 <script src="/js/scoring.js"></script>
 <script src="/admin/admin.js"></script></body></html>

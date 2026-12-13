@@ -219,3 +219,6 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .kcat{font-family:var(--nu);font-size:12.5px;letter-spacing:.06em;color:var(--mut);margin:-2px 0 6px}
 .kbt{width:100%;text-align:left;font:inherit;color:inherit}
 .tl.kx{border-radius:50%;background:#1a1012;box-shadow:0 0 0 1.5px var(--gold)}
+.kaw .kan{flex:0 0 38%;min-width:0;font-family:var(--nu);font-size:12.5px;letter-spacing:.03em;color:var(--mut);line-height:1.3}
+.kaw b{font-size:16px}.kw i{font-style:normal;font-family:var(--nu);font-size:11px;letter-spacing:.12em;color:var(--mut)}
+.kc .hn{margin-top:8px}

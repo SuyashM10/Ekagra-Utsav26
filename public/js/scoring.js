@@ -3,52 +3,87 @@
    Event record, one per event, saved by the scoring site:
      { st: "up" | "live" | "done",            upcoming / live now / completed (only completed events give tournament points)
        venue, time,                          shown on the event's card in the schedule (time replaces the data.js time)
-       teams:  [{n: "Kyros", time: "10:30"}],    teams taking part, with an optional slot time
-       rounds: [{name, time, live: true|false,  who: ["Kyros", ...] or null (= every team in the event),
-                 sc: {"Kyros": 12, ...}}],        marks per team in that round
-       manual: false, place: {"Kyros": 1},     placings entered by hand instead of ranking by total marks
-       bonus:  [{n: "Kyros", pts: 100, note: "Jackpot (Double Dhamaka)"}],
-       pm: "marks" | "",                     "marks": the marks entered ARE the tournament points for this event (no placing points)
-       custom, name, date,                    points entry that is not on the schedule (money collection, cheering…): id starts with "x"
+       card: {mode, pts, div, aw, jp, src, note}   the scoring card from rules.js, saved with the scores (see rules.js)
+       res:  {"": ["Kyros", "Valerians", ""]}      placings per division ("" = no divisions; else "Men", "Women"…): index 0 = 1st
+       aw:   {"a1": "Kyros"}                       special mention key → team
+       jp:   {"": {t: ["Kyros"], dd: "", ff: ""}}  jackpot per division: teams that placed it, Double Dhamaka user, Fortune's Flip user
+       dp:   {"Kyros": 25}                         points typed directly (cards with mode "direct")
+       mx:   {b30: "Kyros", att: {"Kyros": 82}}    marathon: most finishers within 30 min, attendance %
+       teams:  [{n: "Kyros", time: "10:30"}],    live scores: teams taking part, with an optional slot time
+       rounds: [{name, time, live, who: [...] or null, sc: {"Kyros": 12}}]   live scores: marks per round (LIVE tab)
+       custom, name, date                     points entry not on the schedule (id starts with "x")
+       award, name, cat                       award card from rules.js (id starts with "a")
        rev, at }                              revision counter and save time (set by the API)
+     Records saved before cards existed (no `card`) are still counted the old way: placings from marks (or `place` when
+     `manual`), points from the settings table or, with pm:"marks", the marks themselves, plus `bonus` lines.
 
-   Settings: { mode: "placing" | "marks", pts: [50, 30, 20, ...], powers: {"POWER NAME": "Team"}, enigma: true | false, rev }
-     placing: a team gets pts[placing - 1] for each completed event;  marks: a team gets its total marks.
-     Bonus lines are added on top in both modes. Enigma active: the ENIGMA holder's scores are hidden on the public site. */
+   Adjustments (Adjust scores page), stored apart from events: {id, ev: event id or "", n: team, pts, note, at}.
+     They count at once, whatever the event's status.
+   Settings: { powers: {"POWER NAME": "Team"}, enigma: true | false, mode/pts (old records only), rev }
+     Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=1;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=2;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
 const str=(v,max)=>typeof v==="string"?v.trim().slice(0,max):"";
-const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const ord=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
 
 /* ---------- cleaning: everything saved goes through these, so the stored data always has the shape above ---------- */
 function cleanNum(v){const x=typeof v==="string"&&v.trim()!==""?Number(v):v;return num(x)&&Math.abs(x)<=1e6?r2(x):null}
+function cleanCard(c){
+ if(!c||typeof c!=="object")return null;
+ const mode=["place","direct","none","marathon"].includes(c.mode)?c.mode:"place";
+ const pts=(Array.isArray(c.pts)?c.pts:[]).slice(0,12).map(v=>{const n=cleanNum(v);return n===null?0:n});
+ const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,4).map(d=>str(d,20)).filter(Boolean))];
+ const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
+ return{mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)};
+}
+const divsOf=card=>card&&card.div&&card.div.length?card.div:[""];
 function cleanEvent(x){
- x=x&&typeof x==="object"?x:{};
+ x=obj(x);
  const teams=[],seen=new Set();
  (Array.isArray(x.teams)?x.teams:[]).slice(0,16).forEach(t=>{const n=str(t&&t.n,60);if(n&&!seen.has(n)){seen.add(n);teams.push({n,time:str(t.time,20)})}});
- const rounds=(Array.isArray(x.rounds)?x.rounds:[]).slice(0,30).map(r=>{r=r&&typeof r==="object"?r:{};
+ const rounds=(Array.isArray(x.rounds)?x.rounds:[]).slice(0,30).map(r=>{r=obj(r);
   const who=Array.isArray(r.who)?[...new Set(r.who.map(n=>str(n,60)).filter(n=>seen.has(n)))]:null;
-  const sc={};if(r.sc&&typeof r.sc==="object")Object.keys(r.sc).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(r.sc[k]);if(seen.has(n)&&v!==null)sc[n]=v});
+  const sc={};Object.keys(obj(r.sc)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(r.sc[k]);if(seen.has(n)&&v!==null)sc[n]=v});
   return{name:str(r.name,60),time:str(r.time,20),live:!!r.live,who,sc}});
- const place={};if(x.place&&typeof x.place==="object")Object.keys(x.place).slice(0,16).forEach(k=>{const v=Math.floor(+x.place[k]);if(seen.has(k)&&v>=1&&v<=99)place[k]=v});
+ const place={};Object.keys(obj(x.place)).slice(0,16).forEach(k=>{const v=Math.floor(+x.place[k]);if(seen.has(k)&&v>=1&&v<=99)place[k]=v});
  const bonus=(Array.isArray(x.bonus)?x.bonus:[]).slice(0,30).map(b=>({n:str(b&&b.n,60),pts:cleanNum(b&&b.pts),note:str(b&&b.note,120)})).filter(b=>b.n&&b.pts!==null);
  const st=["up","live","done"].includes(x.st)?x.st:"up";
- const extra=x.custom?{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""}:{};
- return{...extra,pm:x.pm==="marks"?"marks":"",st,venue:str(x.venue,120),time:str(x.time,60),teams,rounds:st==="done"?rounds.map(r=>Object.assign(r,{live:false})):rounds,manual:!!x.manual,place,bonus};
+ const out={pm:x.pm==="marks"?"marks":"",st,venue:str(x.venue,120),time:str(x.time,60),teams,
+  rounds:st==="done"?rounds.map(r=>Object.assign(r,{live:false})):rounds,manual:!!x.manual,place,bonus};
+ if(x.custom)Object.assign(out,{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""});
+ if(x.award)Object.assign(out,{award:true,name:str(x.name,100)||"Awards",cat:Number.isInteger(x.cat)&&x.cat>=0&&x.cat<10?x.cat:4});
+ const card=cleanCard(x.card);
+ if(card){
+  out.card=card;const D=divsOf(card),len=card.mode==="place"||card.mode==="marathon"?card.pts.length:0,res={},jp={};
+  D.forEach(d=>{const a=Array.isArray(obj(x.res)[d])?x.res[d]:[];res[d]=Array.from({length:len},(_,i)=>str(a[i],60));
+   const j=obj(obj(x.jp)[d]),t=[...new Set((Array.isArray(j.t)?j.t:[]).map(n=>str(n,60)).filter(Boolean))].slice(0,16);
+   jp[d]={t,dd:t.includes(j.dd)?j.dd:"",ff:t.includes(j.ff)?j.ff:""}});
+  out.res=res;if(card.jp)out.jp=jp;
+  out.aw={};card.aw.forEach(a=>{const v=str(obj(x.aw)[a.k],60);if(v)out.aw[a.k]=v});
+  if(card.mode==="direct"){out.dp={};Object.keys(obj(x.dp)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(x.dp[k]);if(n&&v!==null)out.dp[n]=v})}
+  if(card.mode==="marathon"){const m=obj(x.mx),att={};Object.keys(obj(m.att)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(m.att[k]);if(n&&v!==null)att[n]=Math.max(0,Math.min(100,v))});out.mx={b30:str(m.b30,60),att}}
+ }
+ return out;
+}
+function cleanAdj(a){
+ a=obj(a);const n=str(a.n,60),pts=cleanNum(a.pts),ev=str(a.ev,40);
+ if(!n||pts===null||pts===0)return null;
+ return{ev:/^[exa][0-9a-z]{1,30}$/.test(ev)?ev:"",n,pts,note:str(a.note,120)};
 }
 function cleanCfg(x){
- x=x&&typeof x==="object"?x:{};
+ x=obj(x);
  const pts=(Array.isArray(x.pts)?x.pts:DEF_PTS).slice(0,16).map(v=>{const n=cleanNum(v);return n===null?0:n});
- const powers={};if(x.powers&&typeof x.powers==="object")Object.keys(x.powers).slice(0,12).forEach(k=>{const n=str(k,40);if(n)powers[n]=str(x.powers[k],60)});
+ const powers={};Object.keys(obj(x.powers)).slice(0,12).forEach(k=>{const n=str(k,40);if(n)powers[n]=str(x.powers[k],60)});
  return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma};
 }
 function cfgOf(c){const o=cleanCfg(c);o.rev=c&&c.rev||0;return o}
 
-/* ---------- one event: totals, placings and points ---------- */
+/* ---------- one event: marks (for LIVE) and point lines (for the standings) ---------- */
 const plays=(r,n)=>!Array.isArray(r.who)||r.who.includes(n);
 function computeEvent(rec,cfg){
  rec=rec||{};cfg=cfgOf(cfg);
@@ -56,48 +91,84 @@ function computeEvent(rec,cfg){
  const rows=teams.map(t=>{
   const sc=rounds.map(r=>plays(r,t.n)?(r.sc&&num(r.sc[t.n])?r.sc[t.n]:null):"x");   // number, null = not scored yet, "x" = not in this round
   const nums=sc.filter(num);
-  return{n:t.n,time:t.time||"",sc,total:r2(nums.reduce((a,b)=>a+b,0)),has:nums.length>0,rank:null,base:0,bonus:0,pts:0}});
- if(rec.manual){rows.forEach(r=>{const p=rec.place&&+rec.place[r.n];r.rank=p>=1?Math.floor(p):null})}
- else{const s=rows.filter(r=>r.has).sort((a,b)=>b.total-a.total);s.forEach((r,i)=>{r.rank=i&&s[i-1].total===r.total?s[i-1].rank:i+1})}   // ties share a placing (1, 1, 3)
- const bonusBy={};(Array.isArray(rec.bonus)?rec.bonus:[]).forEach(b=>{if(b&&b.n&&num(b.pts))bonusBy[b.n]=r2((bonusBy[b.n]||0)+b.pts)});
- const mode=rec.pm==="marks"?"marks":cfg.mode;
- rows.forEach(r=>{r.base=mode==="marks"?r.total:(r.rank?(cfg.pts[r.rank-1]||0):0);r.bonus=bonusBy[r.n]||0;r.pts=r2(r.base+r.bonus)});
+  return{n:t.n,time:t.time||"",sc,total:r2(nums.reduce((a,b)=>a+b,0)),has:nums.length>0,rank:null,pts:0}});
+ const lines=[],res=[],aw=[];let winner=[];
+ const line=(n,label,pts,kind)=>{if(n&&num(pts)&&pts!==0)lines.push({n,label,pts:r2(pts),kind})};
+ const c=rec.card;
+ if(c){
+  const D=divsOf(c),multi=c.div.length>0,R=d=>obj(rec.res)[d]||[];
+  if(c.mode==="place"||c.mode==="marathon"){
+   D.forEach(d=>R(d).forEach((n,i)=>{if(!n)return;const p=c.pts[i]||0;res.push({d,p:i+1,n,pts:p});line(n,ord(i+1)+(multi?" · "+d:""),p,"place")}));
+   winner=[...new Set(D.map(d=>R(d)[0]).filter(Boolean))];
+  }
+  if(c.mode==="marathon"&&rec.mx){const m=rec.mx;if(m.b30)line(m.b30,"Most finishers within 30 min",30,"extra");Object.keys(obj(m.att)).forEach(n=>line(n,"Attendance "+m.att[n]+"%",m.att[n],"extra"))}
+  if(c.mode==="direct")Object.keys(obj(rec.dp)).forEach(n=>line(n,"Points",rec.dp[n],"direct"));
+  (c.aw||[]).forEach(a=>{const n=obj(rec.aw)[a.k];if(n){aw.push({name:a.n,n,pts:a.pts});line(n,a.n,a.pts,"award")}});
+  // Jackpot (Imperium Royale rulebook): the winner gets +50 for its own jackpot, +100 with Double Dhamaka. If the winner had no
+  // jackpot here, a losing team's jackpot (+50, never doubled) goes to the winner, unless that team used Fortune's Flip
+  // (it moves the jackpot to a later event instead). Several jackpots on one event still give a single jackpot.
+  if(c.jp)D.forEach(d=>{const j=obj(obj(rec.jp)[d]),t=Array.isArray(j.t)?j.t:[],W=R(d)[0],sfx=multi?" · "+d:"";
+   if(!W||!t.length)return;
+   if(t.includes(W))line(W,(j.dd===W?"Jackpot (Double Dhamaka)":"Jackpot")+sfx,j.dd===W?100:50,"jackpot");
+   else{const lost=t.filter(x=>x!==j.ff);if(lost.length)line(W,"Jackpot from "+lost.join(", ")+sfx,50,"jackpot")}});
+  if(!multi&&c.mode==="place"&&R("").some(Boolean)){const a=R("");rows.forEach(r=>{const i=a.indexOf(r.n);r.rank=i>=0?i+1:null})}   // placings set: they rank the marks table
+
+  else if(!multi){const s=rows.filter(r=>r.has).sort((a,b)=>b.total-a.total);s.forEach((r,i)=>{r.rank=i&&s[i-1].total===r.total?s[i-1].rank:i+1})}
+ } else {
+  // saved before scoring cards: placings from marks (or by hand), points from the settings table or the marks themselves
+  if(rec.manual)rows.forEach(r=>{const p=rec.place&&+rec.place[r.n];r.rank=p>=1?Math.floor(p):null});
+  else{const s=rows.filter(r=>r.has).sort((a,b)=>b.total-a.total);s.forEach((r,i)=>{r.rank=i&&s[i-1].total===r.total?s[i-1].rank:i+1})}   // ties share a placing (1, 1, 3)
+  const marks=rec.pm==="marks"||cfg.mode==="marks";
+  rows.forEach(r=>{if(marks)line(r.n,"Points",r.total,"direct");else if(r.rank){line(r.n,ord(r.rank),cfg.pts[r.rank-1]||0,"place");res.push({d:"",p:r.rank,n:r.n,pts:cfg.pts[r.rank-1]||0})}});
+  winner=rows.filter(r=>r.rank===1).map(r=>r.n);
+ }
+ (Array.isArray(rec.bonus)?rec.bonus:[]).forEach(b=>{if(b&&b.n&&num(b.pts))line(b.n,b.note||"Bonus",b.pts,"bonus")});
+ const tp={};lines.forEach(l=>tp[l.n]=r2((tp[l.n]||0)+l.pts));
+ rows.forEach(r=>r.pts=tp[r.n]||0);
  rows.sort((a,b)=>(a.rank||999)-(b.rank||999)||b.total-a.total);
- return{rows,winner:rows.filter(r=>r.rank===1).map(r=>r.n),bonusBy,done:rec.st==="done"};
+ return{rows,lines,tp,res,aw,winner,done:rec.st==="done"||!!rec.award};
 }
 
-/* ---------- whole tournament: points from completed events ---------- */
+/* ---------- whole tournament: completed events + all adjustments ---------- */
 function overall(state){
- const cfg=cfgOf(state&&state.cfg),T={};
+ const cfg=cfgOf(state&&state.cfg),T={},evs=obj(state&&state.ev);
  const add=n=>T[n]||(T[n]={n,total:0,ev:[]});
- Object.keys(state&&state.ev||{}).forEach(id=>{
-  const rec=state.ev[id];if(!rec||rec.st!=="done")return;
-  const r=computeEvent(rec,cfg),seen=new Set(),notes=n=>(rec.bonus||[]).filter(b=>b.n===n).map(b=>({pts:b.pts,note:b.note||""}));
-  r.rows.forEach(x=>{seen.add(x.n);if(!x.has&&!x.bonus)return;const t=add(x.n);t.total+=x.pts;t.ev.push({id,rank:x.rank,marks:x.has?x.total:null,base:x.base,bonus:x.bonus,pts:x.pts,notes:notes(x.n)})});   // no marks and no bonus: no line for that team
-  Object.keys(r.bonusBy).forEach(n=>{if(seen.has(n))return;const t=add(n),b=r.bonusBy[n];t.total+=b;t.ev.push({id,rank:null,marks:null,base:0,bonus:b,pts:b,notes:notes(n)})});
+ const entry=(t,id)=>{let e=t.ev.find(x=>x.id===id);if(!e){e={id,pts:0,lines:[]};t.ev.push(e)}return e};
+ Object.keys(evs).forEach(id=>{
+  const rec=evs[id];if(!rec)return;const r=computeEvent(rec,cfg);if(!r.done)return;
+  r.lines.forEach(l=>{const t=add(l.n),e=entry(t,id);e.pts=r2(e.pts+l.pts);e.lines.push({label:l.label,pts:l.pts});t.total=r2(t.total+l.pts)});
  });
- Object.values(T).forEach(t=>t.total=r2(t.total));
+ (Array.isArray(state&&state.adj)?state.adj:[]).forEach(a=>{
+  if(!a||!a.n||!num(a.pts))return;const t=add(a.n),e=entry(t,a.ev||"");
+  e.pts=r2(e.pts+a.pts);e.lines.push({label:"Adjustment"+(a.note?": "+a.note:""),pts:a.pts,adj:1});t.total=r2(t.total+a.pts);
+ });
  return T;
 }
 
 /* ---------- what the public site may see (Enigma: the holder's numbers are removed, not just hidden) ---------- */
 function hiddenTeam(cfg){cfg=cfgOf(cfg);return cfg.enigma?(cfg.powers.ENIGMA||""):""}
 function publicView(state,now){
- state=state||{};const cfg=cfgOf(state.cfg),H=hiddenTeam(cfg),ev={};
- Object.keys(state.ev||{}).forEach(id=>{
+ state=state||{};const cfg=cfgOf(state.cfg),H=hiddenTeam(cfg),ev={},adj=Array.isArray(state.adj)?state.adj:[];
+ Object.keys(obj(state.ev)).forEach(id=>{
   const rec=state.ev[id];if(!rec)return;
-  const r=computeEvent(rec,cfg),shown=r.rows.filter(x=>x.n!==H),hid=r.rows.filter(x=>x.n===H);
-  ev[id]={st:rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,pm:rec.pm||"",
+  const r=computeEvent(rec,cfg),shown=r.rows.filter(x=>x.n!==H),hid=r.rows.filter(x=>x.n===H),tp={};
+  Object.keys(r.tp).forEach(n=>{if(n!==H)tp[n]=r.tp[n]});
+  ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
    ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
+   ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),
+   mode:rec.card?rec.card.mode:"old",div:rec.card?rec.card.div:[],
    rounds:(rec.rounds||[]).map(x=>({name:x.name||"",time:x.time||"",live:!!x.live})),
-   rows:shown.map(x=>({n:x.n,time:x.time,sc:x.sc,total:x.total,has:x.has,rank:x.rank,base:x.base,bonus:x.bonus,pts:x.pts}))
+   rows:shown.map(x=>({n:x.n,time:x.time,sc:x.sc,total:x.total,has:x.has,rank:x.rank,pts:x.pts}))
     .concat(hid.map(x=>({n:x.n,h:1,time:x.time,sc:x.sc.map(v=>v==="x"?"x":null)}))),     // keeps which rounds it plays in, never its marks
+   res:r.res.map(x=>x.n===H?{d:x.d,p:x.p,n:"",pts:null}:x),
+   aw:r.aw.map(x=>x.n===H?{name:x.name,n:"",pts:null}:x),
+   lines:r.lines.filter(l=>l.n!==H).map(l=>({n:l.n,label:l.label,pts:l.pts,kind:l.kind})),tp,
    winner:r.winner.map(n=>n===H?"":n),
-   bonus:(rec.bonus||[]).filter(b=>b&&b.n&&b.n!==H).map(b=>({n:b.n,pts:b.pts,note:b.note||""}))};
+   adj:adj.filter(a=>a&&a.ev===id&&a.n!==H).map(a=>({n:a.n,pts:a.pts,note:a.note||""}))};
  });
  const all=overall(state),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);
  if(H)teams.push({n:H,h:1});
- return{cv:CV,v:now||0,mode:cfg.mode,pts:cfg.pts,powers:cfg.powers,hidden:H,ev,teams};
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams};
 }
-return{CV,DEF_PTS,cleanEvent,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam};
+return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

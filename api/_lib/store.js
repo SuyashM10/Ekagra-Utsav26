@@ -5,7 +5,7 @@ const EKS = require("../../public/js/scoring.js");
 
 const env = process.env;
 const P = !env.VERCEL_ENV || env.VERCEL_ENV === "production" ? "ek" : "ek-" + env.VERCEL_ENV;
-const K = { ev: P + ":ev", cfg: P + ":cfg", adj: P + ":adj", nb: P + ":nb", pub: P + ":pub" };   // nb = notice board
+const K = { ev: P + ":ev", cfg: P + ":cfg", adj: P + ":adj", nb: P + ":nb", mt: P + ":mt", pub: P + ":pub" };   // nb = notice board, mt = matches (sports scoreboards)
 
 function creds() {
   let url = env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL;
@@ -46,14 +46,16 @@ async function redis(cmds) {
 const parse = (s, d) => { try { return s ? JSON.parse(s) : d; } catch { return d; } };
 
 async function loadState() {
-  const [h, c, a, n] = await redis([["HGETALL", K.ev], ["GET", K.cfg], ["HGETALL", K.adj], ["HGETALL", K.nb]]);
-  const ev = {}, adj = [], notes = [];
+  const [h, c, a, n, t] = await redis([["HGETALL", K.ev], ["GET", K.cfg], ["HGETALL", K.adj], ["HGETALL", K.nb], ["HGETALL", K.mt]]);
+  const ev = {}, adj = [], notes = [], mt = [];
   for (let i = 0; h && i < h.length; i += 2) { const v = parse(h[i + 1], null); if (v) ev[h[i]] = v; }
   for (let i = 0; a && i < a.length; i += 2) { const v = parse(a[i + 1], null); if (v) adj.push(v); }
   for (let i = 0; n && i < n.length; i += 2) { const v = parse(n[i + 1], null); if (v) notes.push(v); }
+  for (let i = 0; t && i < t.length; i += 2) { const v = parse(t[i + 1], null); if (v) mt.push(v); }
+  mt.sort((x, y) => (x.c || 0) - (y.c || 0));   // in the order they were added
   adj.sort((x, y) => (x.at || 0) - (y.at || 0));
   notes.sort((x, y) => (y.at || 0) - (x.at || 0));   // newest first
-  return { ev, cfg: parse(c, {}), adj, notes };
+  return { ev, cfg: parse(c, {}), adj, notes, mt };
 }
 
 // Rebuilds the public snapshot that /api/public serves

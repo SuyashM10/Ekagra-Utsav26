@@ -334,3 +334,69 @@ test("API: notices can be posted and deleted", async () => {
   assert.equal((await call(pub)).json.notes.length, 0);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addNote", note: { text: "x" } } })).code, 200);
 });
+
+const EKM = require(path.join(root, "public/js/sports.js"));
+
+test("match scoreboards: sports, rulebook defaults and cleaning", () => {
+  assert.deepEqual(["Cricket (M/W)", "Kabbadi (M/W)", "Kho-Kho (M/W)", "Tennis", "Table Tennis", "Marathon", "Iron-man/woman", "PUBG: BATTLEGROUND", "Chess"].map(EKM.sportOf),
+    ["cricket", "kabaddi", "khokho", "tennis", "", "", "ironman", "", ""]);
+  const ov = (div, fin) => EKM.newMatch("cricket", { ev: "e1", div, fin }).sc.ov;
+  assert.deepEqual([ov("Men", false), ov("Men", true), ov("Women", false), ov("Women", true)], [6, 8, 3, 5]);
+  assert.deepEqual(plain(EKM.newMatch("volleyball", { ev: "e1", fin: true }).sc), { to: 15, bo: 3, s: [[0, 0]] });
+  assert.equal(EKM.newMatch("tennis", { ev: "e1", fin: EKM.isFinal("Final") }).sc.first, 4);
+  assert.equal(EKM.isFinal("Semi-final 2"), false);
+  assert.equal(EKM.newMatch("athletics", { ev: "e1", name: "Long jump · Men" }).sc.unit, "m");
+  assert.equal(EKM.clean({ sp: "chess", ev: "e1" }), null);
+  assert.equal(EKM.clean({ sp: "cricket", ev: "bad id" }), null);
+  const c = EKM.clean({ sp: "cricket", ev: "e1", a: "A", b: "B", st: "weird", sc: { ov: 99, inn: [{ r: -4, w: 15, b: "7" }] } });
+  assert.equal(c.st, "up");
+  assert.deepEqual(plain(c.sc), { ov: 50, bat: "a", i: 0, inn: [{ r: 0, w: 10, b: 7 }, { r: 0, w: 0, b: 0 }] });
+});
+
+test("match scoreboards: results as each sport reads them", () => {
+  const cr = (inn, i, st, bat) => EKM.info({ sp: "cricket", a: "Centaurians", b: "Valerians", st: st || "live", sc: { ov: 8, bat: bat || "a", i, inn } });
+  assert.equal(cr([{ r: 56, w: 4, b: 48 }, { r: 42, w: 5, b: 31 }], 1).text, "Valerians need 15 runs from 17 balls");
+  const won = cr([{ r: 56, w: 4, b: 48 }, { r: 57, w: 3, b: 40 }], 1);
+  assert.equal(won.text, "Valerians won by 7 wickets"); assert.equal(won.win, "b");
+  assert.equal(cr([{ r: 56, w: 4, b: 48 }, { r: 42, w: 8, b: 48 }], 1).text, "Centaurians won by 14 runs");
+  assert.equal(cr([{ r: 56, w: 4, b: 48 }, { r: 56, w: 10, b: 40 }], 1).text, "Match tied");
+  assert.equal(cr([{ r: 30, w: 10, b: 29 }, { r: 0, w: 0, b: 0 }], 0).text, "Innings break · Valerians need 31 runs to win");
+  assert.equal(cr([{ r: 20, w: 1, b: 9 }, { r: 0, w: 0, b: 0 }], 0, "live", "b").text, "Valerians batting · 1.3 of 8 overs");
+  const sets = EKM.info({ sp: "volleyball", a: "A", b: "B", st: "live", sc: { to: 15, bo: 3, s: [[15, 12], [13, 15], [16, 14]] } });
+  assert.equal(sets.text, "A won 2 – 1 (15–12, 13–15, 16–14)");
+  assert.equal(EKM.setWin([21, 20], 21), -1);   // win by 2
+  const ten = EKM.info({ sp: "tennis", a: "A", b: "B", st: "live", sc: { first: 3, g: [2, 2], p: [3, 3] } });
+  assert.equal(ten.text, "Games 2 – 2 · Deciding point");
+  const fb = EKM.info({ sp: "football", a: "A", b: "B", st: "done", sc: { a: 1, b: 1, pa: 2, pb: 3, per: "Full time" } });
+  assert.equal(fb.text, "B won on penalties 3 – 2");
+  const race = EKM.info({ sp: "athletics", st: "done", sc: { unit: "time", r: [{ n: "A", v: "1:02.5" }, { n: "B", v: "58.1" }, { n: "C", v: "DNF" }, { n: "D", v: "58.10" }] } });
+  assert.deepEqual(race.rows.map((x) => [x.n, x.rank || 0]), [["B", 1], ["D", 1], ["A", 3], ["C", 0]]);
+  const jump = EKM.info({ sp: "athletics", st: "live", sc: { unit: "m", r: [{ n: "A", v: "5.1" }, { n: "B", v: "5.42" }] } });
+  assert.equal(jump.rows[0].n, "B");
+});
+
+test("API: matches save on their own, with conflicts, and Enigma hides a team's matches", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js")), pub = require(path.join(root, "api/public.js"));
+  const post = (body) => call(admin, { method: "POST", key: "pw", body });
+  const m = EKM.newMatch("basketball", { ev: "e1abc", name: "Final", fin: true, a: "Kyros", b: "Valerians" });
+  m.st = "live"; m.sc.a = 10;
+  const r = await post({ action: "saveMatch", m, rev: 0 });
+  assert.equal(r.code, 200); assert.match(r.json.m.id, /^m[0-9a-z]+$/); assert.equal(r.json.m.rev, 1);
+  const id = r.json.m.id;
+  assert.equal((await post({ action: "saveMatch", m: Object.assign({}, r.json.m, { sc: Object.assign({}, m.sc, { a: 12 }) }), rev: 1 })).code, 200);
+  const stale = await post({ action: "saveMatch", m: Object.assign({}, r.json.m, { sc: Object.assign({}, m.sc, { a: 99 }) }), rev: 1 });
+  assert.equal(stale.code, 409); assert.equal(stale.json.m.sc.a, 12);
+  let p = (await call(pub)).json;
+  assert.deepEqual(p.mt.map((x) => [x.id, x.st, x.sc.a]), [[id, "live", 12]]);
+  assert.equal((await post({ action: "saveMatch", m: { sp: "chess", ev: "e1abc" }, rev: 0 })).code, 400);
+  assert.equal((await post({ action: "saveConfig", cfg: { powers: { ENIGMA: "Kyros" }, enigma: true }, rev: 0 })).code, 200);
+  p = (await call(pub)).json;
+  assert.equal(p.mt[0].h, 1); assert.equal(p.mt[0].sc, null);
+  assert.equal(JSON.stringify(p.mt).includes('"a":12'), false);
+  assert.equal((await post({ action: "delMatch", mid: id, rev: 1 })).code, 409);   // someone saved since
+  assert.equal((await post({ action: "delMatch", mid: id, rev: 2 })).code, 200);
+  assert.equal((await call(pub)).json.mt.length, 0);
+  assert.equal((await post({ action: "saveMatch", m: Object.assign({}, m, { id }), rev: 2 })).code, 409);   // deleted meanwhile
+});

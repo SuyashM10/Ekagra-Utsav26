@@ -65,7 +65,7 @@ function prepare(id,r){
  return changed;
 }
 
-let KEY="",S={ev:{},cfg:{},adj:[],notes:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="";
+let KEY="",S={ev:{},cfg:{},adj:[],notes:[],mt:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="";
 
 /* ---------- talking to the API ---------- */
 async function api(method,body){
@@ -75,7 +75,7 @@ async function api(method,body){
  if(!r.ok&&r.status!==409)throw new Error(j.error||("The server answered "+r.status+". Try again."));
  j.status=r.status;return j;
 }
-async function refresh(){const j=await api("GET");S={ev:j.ev||{},cfg:j.cfg||{},adj:j.adj||[],notes:j.notes||[]}}
+async function refresh(){const j=await api("GET");S={ev:j.ev||{},cfg:j.cfg||{},adj:j.adj||[],notes:j.notes||[],mt:j.mt||[]}}
 function toast(msg,bad){const t=$("#toast");t.textContent=msg;t.className="on"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",bad?6000:3500)}
 
 /* ---------- login ---------- */
@@ -95,10 +95,11 @@ async function start(){
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)};
 $("#adjcta").onclick=()=>showTab("adjust");
 function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
- ["scores","powers","adjust","notes"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=t!=="scores"||pk.open;$("#adjcta").classList.toggle("on",t==="adjust");
+ ["scores","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=t!=="scores"||pk.open;$("#adjcta").classList.toggle("on",t==="adjust");
  if(t==="powers"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
  if(t==="adjust")renderAdjust();
  if(t==="notes")renderNotices();
+ if(t==="match")renderMatch();
  scrollTo({top:0});
 }
 
@@ -166,7 +167,7 @@ function openEvent(id){
 }
 function setDirty(v){dirty=v;const s=$("#bs"),saved=cur&&S.ev[cur.id];
  s.className=v?"dirty":"";s.textContent=v?"Unsaved changes":saved?"Saved "+new Date(saved.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"Nothing saved for this event yet"}
-addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+addEventListener("beforeunload",e=>{if(dirty||(mc&&mc.st!=="saved")){e.preventDefault();e.returnValue=""}});
 
 /* ---------- event editor ---------- */
 const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
@@ -180,13 +181,14 @@ function renderEvent(){
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
   ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["up","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div><p class="hint">${HINT[r.st]}</p>`}</div>
+ ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  <div class="card"><h3>Points from this ${W}</h3><div id="res" class="reswrap"></div></div>
  ${E?`<div class="card"><h3>On the schedule card</h3>
   <label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${e.c===5?"Online":"e.g. Main Auditorium"}" maxlength="120"></label>
   <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
   <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>
- <details class="card" id="livebox" ${liveOpen?"open":""}><summary><h3>Live scores and marks <small>(optional)</small></h3></summary>
+ ${spOf(cur.id)&&!r.rounds.some(x=>Object.keys(x.sc||{}).length||x.live)?"":`<details class="card" id="livebox" ${liveOpen?"open":""}><summary><h3>Live scores and marks <small>(optional)</small></h3></summary>
   <p class="hint">For the LIVE tab and to fill the placings from marks. Not needed if you only enter the result.</p>
   <h4>Teams taking part</h4>
   <div class="chips">${TN.map(n=>`<button data-act="team" data-n="${esc(n)}" class="chip ${hasTeam(n)?"on":""}" aria-pressed="${hasTeam(n)}">${esc(n)}</button>`).join("")}</div>
@@ -194,7 +196,7 @@ function renderEvent(){
   <h4>Rounds and marks</h4>
   ${r.rounds.map(roundHTML).join("")||`<p class="hint">No rounds yet.</p>`}
   <button class="btn" data-act="addr">+ Add round</button>
-  <p class="hint">For a match, add a round per match and pick the two teams under ‘Who plays’.</p></details>`:""}
+  <p class="hint">For a match, add a round per match and pick the two teams under ‘Who plays’.</p></details>`}`:""}
  ${r.bonus.length?`<div class="card"><h3>Older bonus lines</h3><p class="hint">Saved before Adjust scores existed. They still count with this event; new ones go in Adjust scores.</p>${r.bonus.map(bonusHTML).join("")}</div>`:""}
  <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+W:X&&!SL?"Delete this points entry":"Clear this "+W}</button></div>`;
  renderResult();
@@ -242,7 +244,7 @@ function renderResult(){
 
 /* ---------- editing ---------- */
 const ed=$("#ed");
-ed.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;act(b.dataset.act,b)});
+ed.addEventListener("click",e=>{const m=e.target.closest("[data-mt]");if(m)return openMatch(m.dataset.mt);const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;if(b.dataset.act==="madd")return addMatch(b);act(b.dataset.act,b)});
 ed.addEventListener("change",e=>{const t=e.target;if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
 ed.addEventListener("toggle",e=>{if(e.target.id==="livebox")liveOpen=e.target.open},true);
@@ -316,7 +318,174 @@ setInterval(async()=>{if(!KEY||document.hidden||saving)return;if(tab==="scores"&
  try{const before=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;await refresh();
   if(tab==="adjust")return renderAdjust(true);
   if(tab==="notes")return renderNotices(true);
+  if(tab==="match"){const s=mc&&S.mt.find(x=>x.id===mc.id);if(mc&&!s&&!mc.saving){mc=null;return showTab("scores")}
+   if(s&&(s.rev||0)>mc.rev&&mc.st==="saved"&&!mc.saving){mc.m=clone(s);mc.rev=s.rev;mc.undo=[];renderMatch()}return}
   if(tab!=="scores")return;renderPicker();const now=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;if(cur&&now!==before)openEvent(cur.id);else renderResult()}catch(e){}},20000);
+
+/* ---------- match scoreboards (sports.js): the Simhastra sports, scored live; each match saves on its own ---------- */
+const spOf=id=>{const e=EK.byId[id];return e&&e.c===3?EKM.sportOf(e.n):""};
+const STAGES=["Match 1","Match 2","Match 3","Quarter-final 1","Quarter-final 2","Quarter-final 3","Quarter-final 4","Semi-final 1","Semi-final 2","3rd place match","Final"];
+const mtitle=m=>[m.div,m.name].filter(Boolean).join(" · ")||"Match";
+const mchip=st=>`<i class="mst ${st}">${st==="live"?"LIVE":st==="done"?"FINAL":"UPCOMING"}</i>`;
+function divOpts(id){const S_=EKM.SPORTS[spOf(id)];return S_.divs||((cur&&cur.id===id&&cur.rec.card)?cur.rec.card.div:RULES.cardFor(EK.byId[id]).div)||[]}
+function matchesHTML(id){
+ const S_=EKM.SPORTS[spOf(id)],race=S_.k==="race",l=S.mt.filter(m=>m.ev===id),D=divOpts(id),w=race?"race":"match";
+ return `<div class="card mts"><h3>${race?"Races":"Matches"} <small>live scoreboard · saves on its own</small></h3>
+  ${l.length?l.map(m=>`<button class="mtr" data-mt="${esc(m.id)}"><span class="pn"><b>${esc(mtitle(m))}</b><small>${esc(EKM.line(m)||(race?"No times yet":"No score yet"))}</small></span>${mchip(m.st)}<span class="ka" aria-hidden="true">›</span></button>`).join(""):`<p class="hint">No ${race?"races":"matches"} yet. Add one to keep its score live on the website.</p>`}
+  <details class="addm"><summary>+ Add ${w}</summary>
+   ${race?`<label>Race<input id="nm-name" list="nm-list" placeholder="${esc(S_.races[0])}" maxlength="60"></label><datalist id="nm-list">${S_.races.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`
+   :`${D.length?`<label>Division<select id="nm-div">${D.map(d=>`<option>${esc(d)}</option>`).join("")}</select></label>`:""}
+    <label>Match<input id="nm-name" list="nm-list" placeholder="e.g. Semi-final 1" maxlength="60"></label><datalist id="nm-list">${STAGES.map(x=>`<option value="${x}">`).join("")}</datalist>
+    <div class="two"><label>Team A<select id="nm-a">${teamOpts("","Choose…")}</select></label><label>Team B<select id="nm-b">${teamOpts("","Choose…")}</select></label></div>`}
+   <button class="btn pri" data-act="madd">Add and open the scorer</button></details></div>`;
+}
+async function addMatch(b){
+ const id=cur.id,sp=spOf(id),S_=EKM.SPORTS[sp],name=($("#nm-name").value||"").trim();
+ if(!name)return toast(S_.k==="race"?"Name the race, e.g. 100 m · Men.":"Name the match, e.g. Semi-final 1.",1);
+ const o={ev:id,name,div:$("#nm-div")?$("#nm-div").value:"",fin:EKM.isFinal(name)};
+ if(S_.k==="race"&&sp==="ironman")o.div=/woman/i.test(name)?"Iron-woman":"Iron-man";
+ if(S_.k!=="race"){o.a=$("#nm-a").value;o.b=$("#nm-b").value;if(!o.a||!o.b||o.a===o.b)return toast("Choose two different teams.",1)}
+ b.disabled=true;
+ try{const j=await api("POST",{action:"saveMatch",m:EKM.newMatch(sp,o),rev:0});S.mt.push(j.m);openMatch(j.m.id)}catch(e){if(!e.silent)toast(e.message,1)}finally{b.disabled=false}
+}
+
+let mc=null,mtT=0,mtDel=0;   // the match open in the scorer: working copy, revision, undo list, save state
+function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,undo:[],st:"saved",at:m.at};mtDel=0;showTab("match")}
+function leaveMatch(){if(mc&&mc.st==="pending"){clearTimeout(mtT);saveMatch()}showTab("scores");renderEvent();renderPicker()}
+const curInn=m=>m.sc.inn[m.sc.i];
+function change(fn,keep){mc.undo.push(JSON.stringify({sc:mc.m.sc,st:mc.m.st}));if(mc.undo.length>60)mc.undo.shift();fn(mc.m);if(!keep)autoFinal();queueSave();renderMatch()}   // keep: a status chosen by hand stays
+function autoFinal(){   // a decided match (target reached, sets or games won) is marked final; Undo brings it back
+ const m=mc.m,i=EKM.info(m);if(m.st==="done"||!i.win||EKM.SPORTS[m.sp].k==="pts")return;
+ m.st="done";toast("Match over: "+i.text+". Marked Final (Undo to go back).");
+}
+function queueSave(){mc.st="pending";paintSave();clearTimeout(mtT);mtT=setTimeout(saveMatch,450)}
+async function saveMatch(){
+ if(!mc)return;if(mc.saving){mc.queued=true;return}
+ const k=mc,id=k.id;k.saving=true;k.st="saving";paintSave();
+ try{const j=await api("POST",{action:"saveMatch",m:Object.assign(clone(k.m),{id}),rev:k.rev});
+  if(j.status===409){
+   if(!j.m){S.mt=S.mt.filter(x=>x.id!==id);if(mc===k){mc=null;showTab("scores");renderEvent()}return toast("This match was deleted on another device.",1)}
+   const i=S.mt.findIndex(x=>x.id===id);if(i>=0)S.mt[i]=j.m;k.m=clone(j.m);k.rev=j.m.rev;k.undo=[];k.queued=false;k.st="saved";if(mc===k)renderMatch();
+   return toast("Someone else updated this match: their latest score is shown. Make your change again.",1)}
+  const i=S.mt.findIndex(x=>x.id===id);if(i>=0)S.mt[i]=j.m;else S.mt.push(j.m);
+  k.rev=j.m.rev;k.at=j.m.at;k.st=k.queued?"pending":"saved";
+ }catch(e){k.st="error";if(!e.silent)toast("Not saved: "+e.message+" Trying again…",1);setTimeout(()=>{if(mc===k&&k.st==="error")saveMatch()},4000)}
+ finally{k.saving=false;if(mc===k){paintSave();if(k.queued){k.queued=false;saveMatch()}}}
+}
+function paintSave(){const el=$("#mt-save");if(!el||!mc)return;
+ el.className="mtsave "+mc.st;el.textContent=mc.st==="saved"?"Saved"+(mc.at?" · "+new Date(mc.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit",second:"2-digit"}):""):mc.st==="error"?"Not saved yet: trying again":"Saving…"}
+const big=(t,cls)=>`<button class="mb ${cls||""}" data-m="${t[0]}"${t[2]!=null?` data-v="${t[2]}"`:""}${t[3]?` data-s="${t[3]}"`:""}>${t[1]}</button>`;
+function boardHTML(m){
+ const S_=EKM.SPORTS[m.sp],sc=m.sc,i=EKM.info(m),N=k=>esc(m[k]||"");
+ if(S_.k==="cricket"){
+  const I=curInn(m),max=sc.ov*6,over=I.w>=10||I.b>=max,bt=sc.i===0?(sc.bat==="b"?"b":"a"):(sc.bat==="b"?"a":"b");
+  return `<div class="inn">${[0,1].map(k=>{const x=i.inn[k];return `<button class="${sc.i===k?"on":""}" data-m="inn" data-v="${k}"><small>${k?"2ND":"1ST"} INNINGS</small><b>${x.r}/${x.w}</b><span>${esc(x.n)} · ${x.ov} ov</span></button>`}).join("")}</div>
+   ${sc.i===1||over?`<p class="mtx">${esc(i.text)}</p>`:""}
+   <div class="mbig"><b>${I.r}/${I.w}</b><span>${N(bt)} · ${EKM.ovs(I.b)} of ${sc.ov} overs</span></div>
+   <div class="pad">${[["run","0",0],["run","1",1],["run","2",2],["run","3",3],["run","4",4],["run","6",6],["ext","Wide +1",1],["ext","No ball +1",1],["wkt","Wicket",1]].map(t=>big(t,t[0]==="wkt"?"wk":t[0]==="ext"?"ex":"")).join("")}</div>
+   ${sc.i===0?`<button class="btn wide" data-m="inn2">${over?"Start the 2nd innings":"End the 1st innings · start the 2nd"}</button>`:""}
+   <div class="fix"><label>Runs<input type="number" min="0" data-mf="ir" value="${I.r}"></label><label>Wickets<input type="number" min="0" max="10" data-mf="iw" value="${I.w}"></label><label>Overs<input data-mf="io" value="${EKM.ovs(I.b)}" inputmode="decimal"></label></div>
+   <p class="hint">Each button is one ball: runs (byes count, leg byes do not), a dot ball (0) or a wicket. Wides and no-balls add a run but no ball. Correct any number in the boxes.</p>`;
+ }
+ if(S_.k==="pts"){
+  const P=EKM.periods(m).concat(S_.pens?["Penalties"]:[],["Full time"]),pen=sc.per==="Penalties";
+  const col=k=>`<div class="tcol"><b class="tn">${N(k)}</b><div class="ts">${pen?(sc["p"+k]||0):sc[k]}</div><div class="tb">${(pen?[1]:S_.btn).map(v=>big([pen?"pen":"pt","+"+v,v,k],"up")).join("")}${big([pen?"pen":"pt","−1",-1,k],"dn")}</div></div>`;
+  return `<p class="mtx">${esc(S_.unit)}${pen?" · penalties (score "+sc.a+" – "+sc.b+")":""}</p><div class="tcols">${col("a")}${col("b")}</div>
+   <div class="pers">${P.map(x=>`<button class="chip sm ${sc.per===x?"on":""}" data-m="per" data-v="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+   ${i.text?`<p class="mtx res">${esc(i.text)}</p>`:""}`;
+ }
+ if(S_.k==="sets"){
+  const cur_=sc.s[sc.s.length-1],w=i.setsWon;
+  const col=k=>`<div class="tcol"><b class="tn">${N(k)}</b><div class="ts">${cur_[k==="a"?0:1]}</div>${sc.bo>1?`<small class="tw">Sets won: ${w[k==="a"?0:1]}</small>`:""}<div class="tb">${big(["set","+1",1,k],"up one")}${big(["set","−1",-1,k],"dn")}</div></div>`;
+  return `<p class="mtx">${sc.bo>1?"Best of "+sc.bo+" sets · ":""}set to ${sc.to}, win by 2${sc.bo>1?" · Set "+sc.s.length:""}</p><div class="tcols">${col("a")}${col("b")}</div>
+   ${sc.s.length>1?`<p class="hint">Sets: ${sc.s.map((x,j)=>"Set "+(j+1)+" "+x[0]+"–"+x[1]).join(" · ")}</p>`:""}
+   ${i.text?`<p class="mtx res">${esc(i.text)}</p>`:""}
+   <div class="pers">${sc.s.length>1?`<button class="chip sm" data-m="setdel">Remove the last set</button>`:""}<button class="chip sm" data-m="setnew">Start a new set</button></div>`;
+ }
+ if(S_.k==="tennis"){
+  const L=["0","15","30","40"];
+  const col=k=>{const j=k==="a"?0:1;return `<div class="tcol"><b class="tn">${N(k)}</b><div class="ts">${sc.g[j]}</div><small class="tw">Points: ${L[sc.p[j]]}</small><div class="tb">${big(["tp","Point",1,k],"up one")}${big(["tg","−1 game",-1,k],"dn")}</div></div>`};
+  return `<p class="mtx">Games · first to ${sc.first} (best of ${sc.first*2-1}) · deciding point at deuce</p><div class="tcols">${col("a")}${col("b")}</div>
+   <div class="pers"><button class="chip sm" data-m="tpr">Reset the points of this game</button></div>${i.text?`<p class="mtx res">${esc(i.text)}</p>`:""}`;
+ }
+ if(S_.k==="race"){
+  const u=sc.unit==="m";
+  return `<p class="mtx">${u?"Distance in metres, e.g. 5.42":"Time, e.g. 12.84 or 1:05.32"} · best ${u?"distance":"time"} wins</p>
+   ${sc.r.map((x,j)=>`<div class="rrow"><select data-mf="rn" data-i="${j}" aria-label="Team">${teamOpts(x.n,"Team…")}</select><input data-mf="rp" data-i="${j}" value="${esc(x.p)}" placeholder="Name" maxlength="60" aria-label="Participant (optional)"><input data-mf="rv" data-i="${j}" value="${esc(x.v)}" placeholder="${u?"5.42":"12.84"}" inputmode="decimal" maxlength="20"><button class="x" data-m="rdel" data-v="${j}" aria-label="Remove">×</button></div>`).join("")||`<p class="hint">No entries yet.</p>`}
+   <button class="btn" data-m="radd">+ Add entry</button>
+   ${i.rows.some(x=>x.rank)?`<h4>Order</h4>`+i.rows.map(x=>`<div class="ptl"><span>${x.rank?EK.ord(x.rank):"–"} · ${esc(x.n)}${x.p?" ("+esc(x.p)+")":""}</span><span>${esc(x.v||"")}${x.val!=null&&u?" m":""}</span></div>`).join(""):""}`;
+ }
+ return "";
+}
+function detailsHTML(m){
+ const S_=EKM.SPORTS[m.sp],sc=m.sc,D=divOpts(m.ev),race=S_.k==="race";
+ return `<details class="card"${mc.det?" open":""} id="mdet"><summary><h3>${race?"Race":"Match"} details <small>${race?"name, how it is measured":"name, teams, format"}</small></h3></summary>
+  <label>${race?"Race":"Match"}<input data-mf="name" value="${esc(m.name)}" maxlength="60"></label>
+  ${!race&&D.length?`<label>Division<select data-mf="div">${D.map(d=>`<option ${m.div===d?"selected":""}>${esc(d)}</option>`).join("")}</select></label>`:""}
+  ${race?"":`<div class="two"><label>Team A<select data-mf="a">${teamOpts(m.a,"Choose…")}</select></label><label>Team B<select data-mf="b">${teamOpts(m.b,"Choose…")}</select></label></div>`}
+  ${S_.k==="cricket"?`<label>Bats first<select data-mf="bat"><option value="a" ${sc.bat!=="b"?"selected":""}>${esc(m.a||"Team A")}</option><option value="b" ${sc.bat==="b"?"selected":""}>${esc(m.b||"Team B")}</option></select></label>
+   <label>Overs per innings<input type="number" min="1" max="50" data-mf="ov" value="${sc.ov}"></label>`:""}
+  ${S_.k==="sets"?`<div class="two"><label>Set to (points)<input type="number" min="1" max="99" data-mf="to" value="${sc.to}"></label><label>Best of (sets)<select data-mf="bo">${[1,3,5].map(x=>`<option ${sc.bo===x?"selected":""}>${x}</option>`).join("")}</select></label></div>`:""}
+  ${S_.k==="tennis"?`<label>Games to win<input type="number" min="1" max="9" data-mf="first" value="${sc.first}"></label>`:""}
+  ${race?`<label>Measured in<select data-mf="unit"><option value="time" ${sc.unit!=="m"?"selected":""}>Time (fastest wins)</option><option value="m" ${sc.unit==="m"?"selected":""}>Distance in metres (longest wins)</option></select></label>`:""}
+  <label>Note on the result <small>(optional)</small><input data-mf="note" value="${esc(m.note)}" maxlength="120" placeholder="e.g. Won in a super over"></label>
+  <button class="btn warn" data-m="mdel">${mtDel?"Tap again to delete this "+(race?"race":"match"):"Delete this "+(race?"race":"match")}</button></details>`;
+}
+function renderMatch(){
+ const box=$("#t-match");if(!mc){box.innerHTML="";return}
+ const m=mc.m,e=EK.byId[m.ev],S_=EKM.SPORTS[m.sp],race=S_.k==="race";
+ box.innerHTML=`<div class="card mh"><button class="back" data-m="back">← ${esc(e?nm(e):"Back")}</button>
+  <div class="mhd"><h2>${esc(race?m.name:mtitle(m))}</h2>${race?"":`<p>${esc(m.a||"Team A")} <i>vs</i> ${esc(m.b||"Team B")}</p>`}</div>
+  <div class="seg" role="group" aria-label="Match status">${[["up","Upcoming"],["live","Live now"],["done","Final"]].map(([v,t])=>`<button data-m="st" data-v="${v}" class="${m.st===v?"on "+v:""}" aria-pressed="${m.st===v}">${t}</button>`).join("")}</div>
+  <p class="hint">${m.st==="live"?"On the LIVE tab of the website now.":m.st==="done"?"Final: shown with the event’s results.":"Set it to Live now when it starts: it then shows on the LIVE tab."}</p>
+  <p id="mt-save" class="mtsave"></p></div>
+ <div class="card board ${S_.k}">${boardHTML(m)}<div class="undo"><button class="btn" data-m="undo" ${mc.undo.length?"":"disabled"}>↶ Undo</button></div></div>
+ ${detailsHTML(m)}`;
+ paintSave();
+}
+const mbox=$("#t-match");
+mbox.addEventListener("toggle",e=>{if(e.target.id==="mdet"&&mc)mc.det=e.target.open},true);
+mbox.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-m]");if(!b||!mc||b.disabled)return;const a=b.dataset.m,v=+b.dataset.v,k=b.dataset.s,m=mc.m,sc=m.sc;
+ if(a==="back")return leaveMatch();
+ if(a==="undo"){const u=mc.undo.pop();if(u){Object.assign(m,JSON.parse(u));queueSave();renderMatch()}return}
+ if(a==="mdel"){if(!mtDel){mtDel=setTimeout(()=>{mtDel=0;if(mc)renderMatch()},5000);return renderMatch()}
+  clearTimeout(mtDel);mtDel=0;clearTimeout(mtT);
+  try{const j=await api("POST",{action:"delMatch",mid:mc.id,rev:mc.rev});if(j.status===409&&j.m){mc.m=clone(j.m);mc.rev=j.m.rev;renderMatch();return toast("Someone else updated this match just now: check it, then delete again.",1)}
+   S.mt=S.mt.filter(x=>x.id!==mc.id);mc=null;showTab("scores");renderEvent();toast("Deleted.")}catch(err){if(!err.silent)toast(err.message,1)}return}
+ if(a==="st")return change(x=>{x.st=b.dataset.v},1);
+ // cricket
+ if(a==="inn")return change(x=>{x.sc.i=v});
+ if(a==="inn2")return change(x=>{x.sc.i=1;if(x.st==="up")x.st="live"});
+ if(a==="run"||a==="ext"||a==="wkt"){const I=curInn(m),over=I.w>=10||I.b>=sc.ov*6;
+  if(over&&a!=="ext")return toast(sc.i===0?"This innings is complete: start the 2nd innings, or correct the numbers below.":"This innings is complete. Correct the numbers below if needed.",1);
+  return change(x=>{const J=curInn(x);if(a==="run"){J.r+=v;J.b++}else if(a==="ext")J.r+=v;else{J.w=Math.min(10,J.w+1);J.b++}if(x.st==="up")x.st="live"})}
+ // running scores
+ if(a==="pt")return change(x=>{x.sc[k]=Math.max(0,x.sc[k]+v);if(x.st==="up")x.st="live"});
+ if(a==="per")return change(x=>{x.sc.per=b.dataset.v;if(b.dataset.v==="Penalties"){if(x.sc.pa==null)x.sc.pa=0;if(x.sc.pb==null)x.sc.pb=0}});
+ if(a==="pen")return change(x=>{const f="p"+k;x.sc[f]=Math.max(0,(x.sc[f]||0)+v)});
+ // sets: a set that is won starts the next one, unless the match is over
+ if(a==="set")return change(x=>{const s=x.sc.s,c=s[s.length-1],j=k==="a"?0:1;c[j]=Math.max(0,c[j]+v);if(x.st==="up")x.st="live";
+  if(v>0&&EKM.setWin(c,x.sc.to)>=0){const w=EKM.setsWon(x.sc);if(Math.max(...w)<Math.ceil(x.sc.bo/2))s.push([0,0])}});
+ if(a==="setnew")return change(x=>{x.sc.s.push([0,0])});
+ if(a==="setdel")return change(x=>{if(x.sc.s.length>1)x.sc.s.pop()});
+ // tennis: 0-15-30-40, deciding point at deuce, so the 4th point wins the game
+ if(a==="tp")return change(x=>{const j=k==="a"?0:1;if(x.sc.p[j]>=3){x.sc.g[j]++;x.sc.p=[0,0]}else x.sc.p[j]++;if(x.st==="up")x.st="live"});
+ if(a==="tg")return change(x=>{const j=k==="a"?0:1;x.sc.g[j]=Math.max(0,x.sc.g[j]+v)});
+ if(a==="tpr")return change(x=>{x.sc.p=[0,0]});
+ // races
+ if(a==="radd")return change(x=>{const used=x.sc.r.map(y=>y.n);x.sc.r.push({n:TN.find(n=>!used.includes(n))||TN[0],p:"",v:""})});
+ if(a==="rdel")return change(x=>{x.sc.r.splice(v,1)});
+});
+mbox.addEventListener("change",e=>{const t=e.target,f=t.dataset.mf;if(!f||!mc)return;const m=mc.m,sc=m.sc,v=t.value,n=+v;
+ if(f==="name"||f==="note"||f==="div"||f==="a"||f==="b"){m[f]=v.trim();if(f==="name")m.fin=EKM.isFinal(m.name);queueSave();return renderMatch()}
+ if(f==="ir"||f==="iw"||f==="io")return change(x=>{const J=curInn(x);if(f==="ir")J.r=Math.max(0,Math.round(n)||0);if(f==="iw")J.w=Math.min(10,Math.max(0,Math.round(n)||0));
+  if(f==="io"){const mt=/^(\d+)(?:\.(\d))?$/.exec(v.trim());if(mt)J.b=(+mt[1])*6+Math.min(5,+(mt[2]||0));else toast("Overs like 4.2 (4 overs and 2 balls).",1)}});
+ if(f==="bat")return change(x=>{x.sc.bat=v==="b"?"b":"a"});
+ if(f==="ov"||f==="to"||f==="first"||f==="bo")return change(x=>{x.sc[f]=Math.max(1,Math.round(n)||1)});
+ if(f==="unit")return change(x=>{x.sc.unit=v==="m"?"m":"time"});
+ if(f==="rn"||f==="rp"||f==="rv"){const r=sc.r[+t.dataset.i];if(!r)return;r[f==="rn"?"n":f==="rp"?"p":"v"]=v.trim();queueSave();return renderMatch()}
+});
 
 /* ---------- Adjust scores ---------- */
 function adjOptions(){   // same order as the picker: Batch Money Collection, Overall awards, Cheering, other entries, then the days

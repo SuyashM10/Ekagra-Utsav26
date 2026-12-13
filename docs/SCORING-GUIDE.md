@@ -49,6 +49,23 @@ If two people edit the same event, the second **Save** is refused with a message
 If a card shows *“The scoring card for this event has been updated”*, the rules changed since it was saved: check it and **Save**.
 **Clear this event** (bottom, tap twice) deletes everything saved for that event.
 
+## Live match scoreboards (Simhastra sports)
+
+Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoit, Tennis and Dodgeball have **Matches**; Athletics, Swimming and Iron-man/woman have **Races**. (Not for e-sports, the marathon or the indoor games: those are scored on the event's card only. Cheerleading and Battle Dance keep the marks rounds.)
+
+1. Open the event, then **+ Add match** (division, name such as *Semi-final 1* or *Final*, Team A and Team B) or **+ Add race** (e.g. *100 m · Men*). The scorer opens.
+2. The format comes from the rulebook (cricket 6 overs for men, 3 for women, finals 8 and 5; volleyball final best of 3 sets to 15; tennis first to 3 games, final to 4…). Change it under **Match details** if needed. A match named *Final* gets the final's format.
+3. Score with the buttons. **Every tap saves on its own** (“Saved · time” under the status); there is no Save button here. **↶ Undo** takes back the last tap.
+   * **Cricket:** each button is one ball: 0, 1, 2, 3, 4, 6 (byes count, leg byes do not), **Wicket**; **Wide +1** and **No ball +1** add a run but no ball. Choose who bats first under Match details. **Start the 2nd innings** when the first is over. Wrong number? Type it in Runs / Wickets / Overs (overs like 4.2).
+   * **Basketball, Football, Kabaddi, Kho-Kho, Dodgeball:** +1 / +2 / +3 and −1 per team; tap the period (1st half, Q3…). Football: tap **Penalties** for the shoot-out counters.
+   * **Volleyball, Throwball, Tennikoit:** +1 per rally point; a set won (to its points, by 2) starts the next set by itself.
+   * **Tennis:** **Point** per team (0-15-30-40, deciding point at deuce); the 4th point wins the game.
+   * **Races:** **+ Add entry**, choose the team, type the time (12.84 or 1:05.32) or distance in metres; the order is worked out.
+4. Status: the first tap sets the match to **Live now** (it shows on the main site's LIVE tab). When the result is decided (target reached, sets or games won) it turns **Final** by itself; for timed games (basketball, football…) tap **Final** at the end.
+5. **← back** returns to the event. A match's result does not change the standings: enter the event's placings on its scoring card as usual.
+
+On the main site, live matches show on the **LIVE** tab (cricket as *1ST INNINGS 156/4 · Centaurians · 20 Overs … CENTAURIANS WON BY 14 RUNS*), finished ones in **Latest results**, and every match on the event's card in the schedule. With Enigma on, the holder's matches show no score.
+
 ## Overall awards, Batch Money Collection and Cheering
 
 * **Overall awards:** awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.

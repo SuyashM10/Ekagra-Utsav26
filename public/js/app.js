@@ -26,17 +26,20 @@ $("#days").onclick=e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset
 $("#grid").innerHTML=ORDER.map(i=>`<button class="cd ${CATS[i].c}" data-c="${i}"><i><h3>${CATS[i].n.toUpperCase()}</h3></i></button>`).join("");
 $("#pgrid").innerHTML=SP.map((p,i)=>`<button class="cd ${p.c}" data-p="${i}"><i><h3>${p.n}</h3><p>${p.e}</p></i></button>`).join("");
 $("#tgrid").innerHTML=TEAMS.map((m,i)=>`<button class="tt" data-t="${i}" style="--ac:${m.a}"><div class="tl ${m.c}"></div><h3>${m.n.toUpperCase()}</h3></button>`).join("");
-/* Lots tab → JACKPOTS: tapping the bar lists the teams' name banners; tapping a banner opens that team's jackpot events (JP in data.js) */
+/* Lots tab → JACKPOTS: tapping the bar shows the teams' name banners two to a row; tapping a banner opens that team's jackpot events (JP in data.js) under its row */
 const JPO=["Simhastra","Akshara","Kalakrithi","Alankara","Alterverse"];
 const jpBn=m=>m.bn?`<img class="jbn" src="assets/img/teams/${m.bn}" alt="${m.n}" loading="lazy" decoding="async">`:`<span class="jbn jbx">${m.n.toUpperCase()}</span>`;
-const jpTeam=(m,t)=>{const d=JP[m.n]||{},ks=[...JPO,...Object.keys(d).filter(k=>!JPO.includes(k))].filter(k=>d[k]&&d[k].length);
- return `<div class="jt"><button class="jth" aria-expanded="false" aria-controls="jt${t}" aria-label="${m.n} jackpots">${jpBn(m)}<b aria-hidden="true">▾</b></button><div class="jtp" id="jt${t}" hidden>`+(ks.length?ks.map(k=>{const i=CATS.findIndex(c=>c.n===k);
-  return `<div class="jr">${i>=0?th(i):""}<b>${k.toUpperCase()}</b><div class="je">${d[k].map(x=>Array.isArray(x)?`<p><small>${x[0]}</small>${x[1]}</p>`:`<p>${x}</p>`).join("")}</div></div>`}).join(""):`<p class="jtba">To be announced</p>`)+`</div></div>`};
-$("#jpl").innerHTML=TEAMS.map(jpTeam).join("");
+const jpList=m=>{const d=JP[m.n]||{},ks=[...JPO,...Object.keys(d).filter(k=>!JPO.includes(k))].filter(k=>d[k]&&d[k].length);
+ return ks.length?ks.map(k=>{const i=CATS.findIndex(c=>c.n===k);
+  return `<div class="jr">${i>=0?th(i):""}<b>${k.toUpperCase()}</b><div class="je">${d[k].map(x=>Array.isArray(x)?`<p><small>${x[0]}</small>${x[1]}</p>`:`<p>${x}</p>`).join("")}</div></div>`}).join(""):`<p class="jtba">To be announced</p>`};
+let jg="";for(let r=0;r<TEAMS.length;r+=2){const pr=TEAMS.slice(r,r+2);   // a row of two banners, then that row's (hidden) lists, which span the row
+ jg+=pr.map((m,k)=>`<button class="jth" aria-expanded="false" aria-controls="jt${r+k}" aria-label="${m.n} jackpots">${jpBn(m)}</button>`).join("")+
+  pr.map((m,k)=>`<div class="jtp${k?" r":""}" id="jt${r+k}" hidden>${jpList(m)}</div>`).join("")}
+$("#jpl").innerHTML=`<p class="jhn">Tap a batch to see its jackpots</p><div class="jg">${jg}</div>`;
 $("#jp").onclick=e=>{const h=e.target.closest(".jph");if(h){const o=h.getAttribute("aria-expanded")!=="true";h.setAttribute("aria-expanded",String(o));$("#jpl").hidden=!o;return}
  const b=e.target.closest(".jth");if(!b)return;const was=b.getAttribute("aria-expanded")==="true";   // one team open at a time
- document.querySelectorAll("#jpl .jth").forEach(x=>{x.setAttribute("aria-expanded","false");x.nextElementSibling.hidden=true});
- if(!was){b.setAttribute("aria-expanded","true");b.nextElementSibling.hidden=false;setTimeout(()=>b.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}};
+ document.querySelectorAll("#jpl .jth").forEach(x=>{x.setAttribute("aria-expanded","false");document.getElementById(x.getAttribute("aria-controls")).hidden=true});
+ if(!was){const p=document.getElementById(b.getAttribute("aria-controls"));b.setAttribute("aria-expanded","true");p.hidden=false;setTimeout(()=>p.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}};
 /* sheet: card -> options -> list / rulebook */
 let st=[];const paint=()=>{$("#sheet").innerHTML=st[st.length-1]();$("#sheet").scrollTop=0;$("#sh").classList.add("on")};
 const op=(a,i,s,t)=>`<button class="op" data-a="${a}" data-i="${i}" data-s="${s}">${t}<span>›</span></button>`;

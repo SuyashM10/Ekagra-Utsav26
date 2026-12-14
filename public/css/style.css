@@ -391,6 +391,13 @@ header small{color:#cbb698}
 .kmo{display:inline-flex;align-items:center;gap:10px;width:auto;margin:0;padding:6px 14px;border:1px solid rgba(184,146,74,.7);background:rgba(140,16,32,.25);font-family:var(--nu);font-weight:600;font-size:10px;letter-spacing:.16em;color:var(--gold2)}
 /* event details from LIVE: a small card */
 .kbr .lt{padding:6px 4px 7px}.kbr .lt span{font-size:15px}
+/* event card from the schedule: smaller type throughout */
+.kevh h2{font-size:15.5px;letter-spacing:.1em}
+.kev .kcat{font-size:11.5px;margin:-2px 0 4px}
+.kev .lt{padding:6px 4px 7px}.kev .lt b{font-size:9.5px}.kev .lt span{font-size:14.5px}
+.kev .sub{font-size:10px;margin:12px 0 5px}
+.kev .ksr{padding:5px 2px}.kev .ksr b{font-size:13.5px}.kev .ksr small{font-size:10.5px}
+.kev .op{padding:10px 12px;font-size:11.5px}.kev .op span{font-size:16px}
 /* LIVE scoreboards: the teams' name banners, each with its score under it */
 .k3{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:6px 0 0}
 .k3c{display:flex;flex-direction:column;align-items:center;min-width:0}

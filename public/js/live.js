@@ -85,7 +85,7 @@ const LV=(()=>{
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
  function liveSec(e){
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
-  const sub=[EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");
+  const sub=[e.c===4?"":EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");   // no "UTSAV’26" line for festival-wide events
   return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
    (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
@@ -169,7 +169,7 @@ const LV=(()=>{
  const shownE=id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)};
  function evCard(id){const e=meta(id),x=D.ev[id],o=openE.has(id);
   // inside its category a card needs no category line: awards drop the category from their name, Batch Money Collection shows no line
-  const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)?"":[e.cat,e.d&&dshort(e.d)].filter(Boolean).join(" · ");
+  const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)?"":[e.c===4?"":e.cat,e.d&&dshort(e.d)].filter(Boolean).join(" · ");
   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id):""}</div>`}
  /* Cheering: just the team, the points and the day they were given, newest first */
  function cheerTable(ids){
@@ -209,19 +209,19 @@ const LV=(()=>{
  }
 
  /* ---------- event card (from a schedule row) ---------- */
+ /* event card (schedule rows; brief = date, time, venue only). The festival-wide category (UTSAV'26) gets no category line.
+    The full card has no status or results lines: FULL SCORES opens the event's points in the standings */
  function evc(id,brief){
   const e=EK.byId[id],x=X(id);if(!e)return head(4,"Event");
-  if(brief)return head(e.c,esc(nmOf(id)))+`<div class="kbr"><p class="kcat">${esc(EK.cat(e))}</p>`+
+  const kc=e.c===4?"":`<p class="kcat">${esc(EK.cat(e))}</p>`;
+  if(brief)return head(e.c,esc(nmOf(id)))+`<div class="kbr">${kc}`+
    `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long"})}</span></div>`+
    `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
    `<div class="lt"><b>Venue</b><span>${esc((x&&x.venue)||(e.c===5?"Online":"To be announced"))}</span></div></div>`;
-  let h=head(e.c,esc(nmOf(id)))+`<p class="kcat">${esc(EK.cat(e))}</p>`+
+  let h=head(e.c,esc(nmOf(id))).replace('class="sh-h"','class="sh-h kevh"')+`<div class="kev">${kc}`+
    `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`+
    `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
    `<div class="lt"><b>Venue</b><span>${esc((x&&x.venue)||(e.c===5?"Online":"To be announced"))}</span></div>`;
-  if(x&&x.st!=="up")h+=`<div class="lt"><b>Status</b><span>${x.st==="live"?'Live now <i class="kl">LIVE</i>':"Completed"}</span></div>`;
-  if(x&&x.res.length)h+=[...new Set(x.res.map(r=>r.d))].map(d=>`<div class="sub">${x.st==="done"?"RESULT":"PLACINGS SO FAR"}${d?" · "+esc(d).toUpperCase():""}</div>`+x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p).map(r=>`<div class="kr"><span class="kn">${EK.ord(r.p)}</span>${who(r.n)}<strong>${r.pts==null?"":sgn(r.pts)}</strong></div>`).join("")).join("");
-  else if(x&&x.rows.some(r=>r.has))h+=`<div class="sub">SCORES SO FAR</div>`+totals(x);
   const sb=EK.subs(e.n);
   if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&x.sub[s.k],t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
    return `<div class="ksr"><b>${esc(s.k)}</b>${t?`<small>${esc(t)}</small>`:""}</div>`}).join("")).join("");
@@ -230,7 +230,7 @@ const LV=(()=>{
    return `<div class="kmi"><div class="kmh"><b>${esc(mtTitle(m))}</b>${mChip(m)}</div>${m.st==="live"?mBoard(m):m.st==="up"?`<p class="kml">${esc(m.a&&m.b?m.a+" vs "+m.b:"Yet to start")}</p>`:
     `<p class="kml">${esc(EKM.line(m))}</p>${i.text?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:""}`}</div>`}).join("");
   if(x&&(x.res.length||x.lines.length||x.adj.length||x.rows.some(r=>r.has)))h+=`<button class="op" data-go="${id}">FULL SCORES<span>›</span></button>`;
-  return h;
+  return h+`</div>`;
  }
  const openEv=(id,brief)=>{evcFn=()=>evc(id,brief);st=[evcFn];paint()};
  function goTab(v){const b=document.querySelector(`nav button[data-v="${v}"]`);if(b)b.click()}

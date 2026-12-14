@@ -103,7 +103,9 @@ const LV=(()=>{
   if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading live scores…":"Live scores will appear here once the events begin."));
   const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live").map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
   const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
-  el.innerHTML=(live.length?`<div class="klist">${live.map(liveSec).join("")}</div>`:none("Nothing is live right now."))+
+  const secs=[...live.map(e=>({d:e.d,s:start(e,X(e.id)),o:e.o,h:()=>liveSec(e)})),...liveDays().map(x=>({d:x.d,s:dayStart(x),o:-1,h:()=>daySec(x)}))]
+   .sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s||a.o-b.o);   // live events and live days together, earliest first
+  el.innerHTML=(secs.length?`<div class="klist">${secs.map(s=>s.h()).join("")}</div>`:none("Nothing is live right now."))+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
  }
@@ -233,6 +235,22 @@ const LV=(()=>{
  const openEv=(id,brief)=>{evcFn=()=>evc(id,brief);st=[evcFn];paint()};
  function goTab(v){const b=document.querySelector(`nav button[data-v="${v}"]`);if(b)b.click()}
 
+ /* LIVE days (switched on in the scoring site): one section for a whole day of Akshara, Kalakrithi or Alankara, or for Indoor events,
+    Athletics or Esports. Opened, it lists that day's events with their times (no LIVE tag on each); tapping one shows its details */
+ const liveDays=()=>D?EK.days.filter(x=>EK.dayOn(D.ld,x.k)):[];
+ const dayKey=()=>liveDays().map(x=>x.k).join();
+ const dayStart=x=>Math.min(...x.ids.map(id=>start(EK.byId[id],X(id))));
+ function daySec(x){
+  const k="d:"+x.k,o=openL.has(k),tm=id=>(X(id)&&X(id).time)||EK.byId[id].t||"";
+  const row=id=>`<button class="kdi" data-evd="${id}"><span>${esc(nmOf(id))}</span>${tm(id)?`<small>${esc(tm(id))}</small>`:""}<i aria-hidden="true">›</i></button>`;
+  const ath=x.k==="athletics"&&typeof SUB!=="undefined"&&SUB[EK.byId[x.ids[0]].n];
+  const body=ath?ath.map(([h,l])=>(h?`<div class="kdh">${esc(h.toUpperCase())}</div>`:"")+l.map(v=>`<div class="kdi kds"><span>${esc(v)}</span></div>`).join("")).join("")+`<div class="kmf"><button class="kmo" data-evd="${x.ids[0]}">EVENT DETAILS<span>›</span></button></div>`
+   :x.c===2?CATS[2].sec.map((s,i)=>{const l=x.ids.filter(id=>String(EK.byId[id].s)===String(i));return l.length?`<div class="kdh">${esc(s.n.toUpperCase())}</div>`+l.map(row).join(""):""}).join("")
+   :x.ids.map(row).join("");
+  const sub=[f(dt(x.d),{weekday:"short",day:"numeric",month:"short"}),ath?"Track and field events":x.ids.length+" events"].join(" · ");
+  return `<div class="klv kdv${o?" o":""}"><button class="klh" data-lv="${k}" aria-expanded="${o}">${th(x.c)}<div><h3>${esc(x.n+(x.day?" · "+x.day:""))}</h3><p>${esc(sub)}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
+   (o?`<div class="klb kdb">${body}</div>`:"")+`</div>`;
+ }
  /* ---------- clicks ---------- */
  document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");
@@ -252,9 +270,10 @@ const LV=(()=>{
  document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".it[data-id]")){e.preventDefault();openEv(e.target.dataset.id)}});
 
  /* ---------- data ---------- */
+ let lastDK="";
  function render(){
-  renderLive();renderStandings();renderNotes();day();
-  const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&(Object.values(D.ev||{}).some(x=>x.st==="live")||MT().some(m=>m.st==="live"))));
+  lastDK=dayKey();renderLive();renderStandings();renderNotes();day();
+  const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&(Object.values(D.ev||{}).some(x=>x.st==="live")||MT().some(m=>m.st==="live")||liveDays().length)));
   if(evcFn&&st.length===1&&st[0]===evcFn&&$("#sh").classList.contains("on"))paint();   // refresh an open event card
  }
  // teams counted under another team (with:"…" in data.js) get no line of their own, even in events saved before that was set
@@ -270,7 +289,7 @@ const LV=(()=>{
    const j=await r.json(),changed=!D||j.v!==D.v||status!=="ok";
    j.notes=Array.isArray(j.notes)?j.notes:[];j.mt=(Array.isArray(j.mt)?j.mt:[]).filter(m=>m&&EKM.SPORTS[m.sp]);
    Object.values(j.ev||{}).forEach(x=>{x.rows=x.rows||[];x.rounds=x.rounds||[];x.res=x.res||[];x.aw=x.aw||[];x.lines=x.lines||[];x.adj=x.adj||[];x.tp=x.tp||{};x.winner=x.winner||[]});
-   D=dropOut(j);status="ok";if(changed)render()}
+   D=dropOut(j);status="ok";if(changed||dayKey()!==lastDK)render()}   // also when a live day has run out at midnight
   catch(e){if(status!=="ok"){status="off";render()}}
  }
  Promise.resolve().then(()=>{render();load()});   // after LV exists: day() reads LV through app.js

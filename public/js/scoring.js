@@ -20,11 +20,12 @@
    Adjustments (Adjust scores page), stored apart from events: {id, ev: event id or "", n: team, pts, note, at}.
      They count at once, whatever the event's status.
    Settings: { powers: {"POWER NAME": "Team"}, enigma: true | false, hold: [category numbers kept off the main site],
-               hid: [ids of those categories' events, worked out by the scoring site], mode/pts (old records only), rev }
+               hid: [ids of those categories' events, worked out by the scoring site], live: {live-day key: time switched on},
+               mode/pts (old records only), rev }
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=6;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=7;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -89,7 +90,8 @@ function cleanCfg(x){
  const powers={};Object.keys(obj(x.powers)).slice(0,12).forEach(k=>{const n=str(k,40);if(n)powers[n]=str(x.powers[k],60)});
  const hold=[...new Set((Array.isArray(x.hold)?x.hold:[]).map(Number).filter(v=>Number.isInteger(v)&&v>=0&&v<10))].sort();
  const hid=hold.length?[...new Set((Array.isArray(x.hid)?x.hid:[]).map(v=>str(v,40)).filter(v=>/^[a-z][0-9a-z]{1,39}$/.test(v)))].slice(0,600):[];
- return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid};
+ const live={};Object.keys(obj(x.live)).slice(0,30).forEach(k=>{const v=+x.live[k];if(/^[a-z0-9]{1,16}$/.test(k)&&Number.isFinite(v)&&v>0)live[k]=v});
+ return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid,live};
 }
 function cfgOf(c){const o=cleanCfg(c);o.rev=c&&c.rev||0;return o}
 
@@ -188,7 +190,7 @@ function publicView(state,now){
   if(H&&(o.a===H||o.b===H))return Object.assign(o,{sc:null,note:"",h:1});
   if(H&&Array.isArray(o.sc.r))o.sc=Object.assign({},o.sc,{r:o.sc.r.map(x=>x&&x.n===H?{n:H,p:"",v:"",h:1}:x)});
   return o});
- return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt};
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,ld:cfg.live};
 }
 return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanNote,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

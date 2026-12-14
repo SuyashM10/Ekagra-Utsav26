@@ -29,8 +29,17 @@ const EK=(()=>{
    const n=t.replace(/\s*[–-]\s*(men|women)(\s*&\s*women)?\s*$/i,"").replace(/\s*\((men|women)[^)]*\)\s*$/i,"").trim();
    return(both?["Men","Women"]:men?["Men"]:women?["Women"]:[""]).map(d=>({k:d?n+" · "+d:n,n,d}))};
   return s.map(([g,l])=>({g,l:l.flatMap(one)}))};
+ /* LIVE days, switched on in the scoring site: a whole day of Akshara, Kalakrithi or Alankara (Day 1, 2… by date), or a Simhastra
+    group (Indoor events, Athletics, Esports), shown on the LIVE tab as one section listing that day's events. k is saved in the settings. */
+ const days=[];
+ [[2,"Akshara"],[0,"Kalakrithi"],[1,"Alankara"]].forEach(([c,n])=>[...new Set(order.filter(e=>e.c===c).map(e=>e.d))].sort().forEach((d,i)=>
+  days.push({k:"c"+c+"d"+(i+1),n,day:"Day "+(i+1),c,d,ids:order.filter(e=>e.c===c&&e.d===d).map(e=>e.id)})));
+ [["indoor","Indoor events",e=>e.c===3&&e.g==="Indoor"],["athletics","Athletics",e=>e.c===3&&/^athletics$/i.test(e.n)],["esports","Esports",e=>e.c===3&&e.g==="Esports"]].forEach(([k,n,f])=>{
+  const l=order.filter(f);if(l.length)days.push({k,n,day:"",c:3,d:l[0].d,ids:l.map(e=>e.id)})});
+ const ist=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+ const dayOn=(ld,k,now)=>!!(ld&&ld[k]&&ist(ld[k])===ist(now||Date.now()));   // on until switched off, or until the day it was switched on is over (India time)
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
  const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
- return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs};
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs,days,dayOn};
 })();

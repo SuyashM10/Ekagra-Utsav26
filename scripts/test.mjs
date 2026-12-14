@@ -443,3 +443,16 @@ test("Enigma: a points-only event says who has the most points, with the hidden 
   assert.equal(JSON.stringify(v.ev.e2).includes("60"), false);
   assert.equal(EKS.publicView({ ev: st.ev, cfg: {} }).ev.e1.top, undefined);   // only while Enigma is on
 });
+
+test("live days: the days and groups, settings keep them, they go off after the day (India time)", () => {
+  const read = (p) => fs.readFileSync(path.join(root, "public", p), "utf8");
+  const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
+  assert.deepEqual(Array.from(EK.days, (x) => x.k), ["c2d1", "c2d2", "c0d1", "c0d2", "c0d3", "c1d1", "c1d2", "indoor", "athletics", "esports"]);
+  EK.days.forEach((x) => { assert.ok(x.ids.length > 0); x.ids.forEach((id) => assert.equal(EK.byId[id].d, x.d)); });
+  const on = Date.parse("2026-12-30T10:00:00+05:30");
+  assert.equal(EK.dayOn({ c2d1: on }, "c2d1", Date.parse("2026-12-30T23:30:00+05:30")), true);
+  assert.equal(EK.dayOn({ c2d1: on }, "c2d1", Date.parse("2026-12-31T00:10:00+05:30")), false);
+  assert.equal(EK.dayOn({}, "c2d1", on), false);
+  assert.deepEqual(EKS.cleanCfg({ live: { c2d1: on, "BAD KEY": 5, indoor: "x" } }).live, { c2d1: on });
+  assert.deepEqual(EKS.publicView({ cfg: { live: { esports: on } } }).ld, { esports: on });
+});

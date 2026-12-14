@@ -29,7 +29,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
 
-1. **Status:** *Upcoming* → *Live now* → *Completed*. **An event’s points count in the standings only once it is Completed.**
+1. **Status:** *Live now* or *Completed* (a new event has neither: it hasn’t started). Tap *Live now* again to switch it off. **An event’s points count in the standings only once it is Completed.**
 2. **Placings:** choose the team for 1st, 2nd, 3rd… The points next to each place come from the rulebook (e.g. 50/30/20, Rangotsav 100/75/50, sports 50/40/30, साहित्य 30/20/10). Men’s and women’s sports have separate blocks. If you entered marks under *Live scores*, **Fill placings from marks** does it for you.
 3. **Special mentions:** choose the team for each award on the card (Best Starter, Golden Boot, Best Debater…).
 4. **Jackpot** (only on events where the rulebook allows it): tap the teams that placed their jackpot here, and choose who used *Double Dhamaka* or *Fortune’s Flip*. The card works out the points:
@@ -49,6 +49,12 @@ If two people edit the same event, the second **Save** is refused with a message
 If a card shows *“The scoring card for this event has been updated”*, the rules changed since it was saved: check it and **Save**.
 **Clear this event** (bottom, tap twice) deletes everything saved for that event.
 
+## Live days (Akshara, Kalakrithi, Alankara, Indoor events, Athletics, Esports)
+
+When many events run on one day, show the **whole day** as live instead of each event: open **Live days** at the top of the **Scores** tab and tap the day (Akshara Day 1–2, Kalakrithi Day 1–3, Alankara Day 1–2, Indoor events, Athletics, Esports). It turns red and says **LIVE**. On the main site’s LIVE tab it appears as one section, e.g. **Akshara · Day 1** with a LIVE tag; tapped, it lists that day’s events with their times (Akshara grouped by Carré Noir, साहित्य, வாகை சூடவா; Athletics shows its track and field events), with no LIVE tag on each. Tapping an event there shows its date, time and venue.
+
+Tap the day again to switch it off; it also goes off **by itself after the day** it was switched on (India time). Results are still entered event by event and count once each event is **Completed**. A day of a category kept off the main site (Standings tab) can still be shown live: the section lists only the schedule, never results.
+
 ## Match scores (Simhastra team sports)
 
 Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoit, Tennis and Dodgeball have **Matches**: you type the **overall score** of each match. (Not for e-sports, the marathon, athletics, swimming, Iron-man/woman or the indoor games: those are scored on the event's card only. Cheerleading and Battle Dance keep the marks rounds.)
@@ -59,7 +65,7 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
    * **Basketball, Football, Kabaddi, Kho-Kho, Dodgeball:** each team's score. Football: the penalty shoot-out score, only if the match is tied.
    * **Volleyball, Throwball, Tennikoit:** the points of each set (best of 3 in the volleyball and tennikoit finals).
    * **Tennis:** games won by each player.
-3. Set the status (**Upcoming**, **Live now**, **Final**) and tap **Save** (bottom bar). Update the score and save again whenever you like; the website shows the last saved score within about 10 seconds.
+3. Set the status (**Live now** or **Final**; a new match has neither until it starts, and tapping *Live now* again switches it off) and tap **Save** (bottom bar). Update the score and save again whenever you like; the website shows the last saved score within about 10 seconds.
 4. **Match details**: change the name, division, teams or format (set points, best of, games to win), add a note, or delete the match.
 5. A match's result does not change the standings: enter the event's placings on its scoring card as usual.
 

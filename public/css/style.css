@@ -137,6 +137,10 @@ nav button{font-size:9.5px;letter-spacing:.06em}
 .rul{list-style:none;padding:0;margin:0}
 .rul li{position:relative;padding:10px 4px 10px 24px;border-bottom:1px solid #1f1519;font-family:var(--nm);font-size:17px;line-height:1.45;color:#d6c7b4}
 .rul li:before{content:"";position:absolute;left:5px;top:19px;width:7px;height:7px;background:var(--gold);transform:rotate(45deg)}
+/* power sheet: smaller text, and the allotted team as its name banner */
+.rul li{padding:8px 4px 8px 21px;font-size:14.5px;line-height:1.45}.rul li:before{left:4px;top:15px;width:6px;height:6px}
+.rt{font-size:14.5px;line-height:1.45;padding:5px 4px}
+.ta .tab{display:block;width:150px;aspect-ratio:8/3;object-fit:contain;border:1px solid rgba(184,146,74,.45);border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.6)}
 .cta{min-width:min(62vw,250px);padding:14px 20px;font-size:13px;letter-spacing:.22em}
 .ar{margin-left:8px}
 .lt{padding:9px 4px 10px;border-bottom:1px solid #1f1519}
@@ -190,6 +194,7 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .kvs b{font-family:var(--nm);font-weight:400;font-size:15px;line-height:1.2}
 .kvs strong{font-family:var(--nu);font-weight:600;font-size:34px;color:var(--gold2);line-height:1}
 .kvs i{font-style:normal;font-family:Cinzel,serif;font-size:12px;letter-spacing:.2em;color:var(--mut)}
+.kfn span{display:block}.kfn span+span{margin-top:3px}
 .ksub{margin-top:26px}.km{border:1px solid #2a1e21;padding:2px 8px}
 .ksg{display:flex;border:1px solid var(--gold);margin:0 auto 14px;max-width:320px}
 .ksg button{flex:1;padding:11px 0;font-size:12px;letter-spacing:.2em;color:var(--mut);transition:.3s}.ksg button.a{background:var(--crim);color:var(--gold2)}

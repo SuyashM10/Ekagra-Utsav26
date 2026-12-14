@@ -414,3 +414,32 @@ test("individual events (Athletics, Swimming): one per division, results kept an
   const v = EKS.publicView({ ev: { e1: rec }, cfg: { powers: { ENIGMA: "Kyros" }, enigma: true }, adj: [] }, 1);
   assert.deepEqual(plain(v.ev.e1.sub["100m · Men"]), [{ n: "", h: 1 }, { n: "Valerians" }, { n: "" }]);
 });
+
+test("held categories: left out of the public view and its totals until revealed; the full totals keep them", () => {
+  const st = {
+    ev: { e1: ev({ rounds: [round({ A: 10, B: 7, C: 3 })] }), e2: ev({ rounds: [round({ A: 1, B: 9, C: 5 })] }) },
+    cfg: { hold: [1], hid: ["e1"] },
+    adj: [{ n: "A", pts: 5, ev: "e1" }, { n: "C", pts: 4 }],
+    mt: [{ id: "m1", ev: "e1", sp: "cricket", a: "A", b: "B" }, { id: "m2", ev: "e2", sp: "cricket", a: "A", b: "C" }],
+  };
+  const v = EKS.publicView(st);
+  assert.deepEqual(Object.keys(v.ev), ["e2"]);
+  assert.deepEqual(v.teams.map((t) => [t.n, t.total]), [["B", 50], ["C", 34], ["A", 20]]);   // e1 and the adjustment tied to it are left out
+  assert.deepEqual(v.mt.map((m) => m.id), ["m2"]);
+  const all = EKS.overall(st);
+  assert.deepEqual(["A", "B", "C"].map((n) => all[n].total), [75, 80, 54]);
+  const shown = EKS.publicView(Object.assign({}, st, { cfg: { hold: [], hid: ["e1"] } }));   // unticked: everything shows again
+  assert.deepEqual(Object.keys(shown.ev).sort(), ["e1", "e2"]);
+  assert.deepEqual(EKS.cleanCfg({ hold: [1, "1", 3, 99], hid: ["eabc", "bad id"] }).hold, [1, 3]);
+  assert.deepEqual(EKS.cleanCfg({ hold: [], hid: ["eabc"] }).hid, []);
+});
+
+test("Enigma: a points-only event says who has the most points, with the hidden team blanked", () => {
+  const dpEv = (dp) => ({ st: "done", card: EKS.cleanCard({ mode: "direct", div: [] }), dp, teams: [], rounds: [] });
+  const st = { ev: { e1: dpEv({ A: 50, H: 30, B: 20 }), e2: dpEv({ A: 20, H: 60 }) }, cfg: { enigma: true, powers: { ENIGMA: "H" } } };
+  const v = EKS.publicView(st);
+  assert.deepEqual(v.ev.e1.top, ["A"]);
+  assert.deepEqual(v.ev.e2.top, [""]);
+  assert.equal(JSON.stringify(v.ev.e2).includes("60"), false);
+  assert.equal(EKS.publicView({ ev: st.ev, cfg: {} }).ev.e1.top, undefined);   // only while Enigma is on
+});

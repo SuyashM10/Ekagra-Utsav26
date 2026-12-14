@@ -95,10 +95,11 @@ async function start(){
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)};
 $("#adjcta").onclick=()=>showTab("adjust");
 function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
- ["scores","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=!(t==="scores"&&!pk.open||t==="match");if(t==="scores"&&cur)setDirty(dirty);$("#adjcta").classList.toggle("on",t==="adjust");
+ ["scores","stand","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=!(t==="scores"&&!pk.open||t==="match");if(t==="scores"&&cur)setDirty(dirty);$("#adjcta").classList.toggle("on",t==="adjust");
  if(t==="powers"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
  if(t==="adjust")renderAdjust();
  if(t==="notes")renderNotices();
+ if(t==="stand"){holdDraft=null;renderStand();refresh().then(()=>{if(tab==="stand")renderStand()}).catch(e=>{if(!e.silent)toast(e.message,1)})}   // show at once, then with everyone's latest saves
  if(t==="match")renderMatch();
  scrollTo({top:0});
 }
@@ -312,7 +313,8 @@ async function save(){
  try{const j=await api("POST",{action:"saveEvent",id:cur.id,rec:cur.rec,rev:cur.rev});
   if(j.status===409){conflictRec=j.rec||null;renderEvent();setDirty(true);return toast("Not saved: someone else changed this event. Choose what to keep.",1)}
   S.ev[cur.id]=j.rec;cur.rev=j.rec.rev;cur.rec=clone(j.rec);delete cur.rec.rev;delete cur.rec.at;prepare(cur.id,cur.rec);cur.changed=false;
-  setDirty(false);renderPicker();renderEvent();toast("Saved. The website shows it within about 10 seconds.");
+  setDirty(false);renderPicker();renderEvent();const hc=heldCat(cur.id);
+  toast(hc?`Saved. ${hc} is kept off the main site: it counts in Standings here and shows on the website when you reveal it.`:"Saved. The website shows it within about 10 seconds.");
  }catch(e){if(!e.silent){toast(e.message,1);setDirty(true)}}
  finally{saving=false;$("#save").disabled=false}
 }
@@ -522,6 +524,50 @@ $("#t-notes").addEventListener("click",async e=>{
   try{await api("POST",{action:"delNote",nid:id});S.notes=S.notes.filter(x=>x.id!==id);renderNotices(true);toast("Notice deleted.")}catch(err){if(!err.silent)toast(err.message,1)}
  }
 });
+
+/* ---------- standings: everything saved here (also what the main site hides), and categories kept off the main site ---------- */
+const HOLDC=[3,0,2,1,5];   // Simhastra, Kalakrithi, Akshara, Alankara, Alterverse
+let holdDraft=null,openSt="";
+const holdIds=h=>[...EK.ev.filter(e=>h.has(e.c)).map(e=>e.id),...RULES.AWARDS.filter(a=>h.has(a.c)).map(a=>a.id)];
+function heldCat(id){const c=EKS.cfgOf(S.cfg);if(!c.hid.includes(id))return"";const m=meta(id);return CATS[m.c]?CATS[m.c].n:"This category"}
+const host=n=>{const t=TEAMS.find(x=>x.n===n);return t&&t.with||n};   // marks of a team counted under another (Invincibles → SOS)
+function renderStand(){
+ const cfg=EKS.cfgOf(S.cfg),H=EKS.hiddenTeam(cfg),held=new Set(cfg.hid),hold=holdDraft||(holdDraft=new Set(cfg.hold));
+ const all=EKS.overall(S),T={};TN.forEach(n=>T[n]={n,total:0,ev:{}});
+ Object.values(all).forEach(t=>{const n=host(t.n);if(!T[n])T[n]={n,total:0,ev:{}};T[n].total=Math.round((T[n].total+t.total)*100)/100;
+  t.ev.forEach(e=>{T[n].ev[e.id]=Math.round(((T[n].ev[e.id]||0)+e.pts)*100)/100})});
+ const pub={};EKS.publicView(S).teams.forEach(t=>pub[host(t.n)]=t.h?null:Math.round(((pub[host(t.n)]||0)+t.total)*100)/100);
+ const rows=Object.values(T).sort((a,b)=>b.total-a.total||TN.indexOf(a.n)-TN.indexOf(b.n));rows.forEach((r,i)=>r.rank=i&&rows[i-1].total===r.total?rows[i-1].rank:i+1);
+ const evName=id=>{if(!id)return["Adjustments",""];const m=meta(id);return[m.title||m.name,m.cat]};
+ const pts=v=>(v>0?"+":"")+EK.fmt(v);
+ const heldNames=cfg.hold.map(c=>CATS[c].n);
+ $("#t-stand").innerHTML=`<div class="card"><h3>Overall standings</h3>
+  <p class="hint">Every completed event and adjustment saved here, including what the main site doesn’t show. Tap a batch to see where its points came from.</p>
+  ${H||heldNames.length?`<div class="sth">${H?`<p><b>Enigma is on:</b> the main site hides ${esc(H)}${/s$/i.test(H)?"’":"’s"} points.</p>`:""}${heldNames.length?`<p><b>Kept off the main site:</b> ${esc(heldNames.join(", "))}.</p>`:""}</div>`:""}
+  <div class="stl">${rows.map(r=>{const o=openSt===r.n,ids=Object.keys(r.ev).filter(k=>r.ev[k]).sort((a,b)=>r.ev[b]-r.ev[a]),p=r.n in pub?pub[r.n]:0,diff=p===null?"Main site: hidden (Enigma)":p!==undefined&&p!==r.total?"Main site: "+EK.fmt(p)+" pts":"";
+   return `<div class="str${o?" o":""}"><button class="sthd" data-st="${esc(r.n)}" aria-expanded="${o}"><span class="srk">${r.rank}</span><span class="snm">${esc(r.n)}${diff?`<small>${diff}</small>`:""}</span><b class="stt">${EK.fmt(r.total)}<small>pts</small></b><i class="cv" aria-hidden="true"></i></button>`+
+    (o?`<div class="stb">${ids.length?ids.map(id=>{const [a,c]=evName(id);return `<div class="ste"><div>${esc(a)}${held.has(id)?'<span class="tag">Off main site</span>':""}<small>${esc(c)}</small></div><b class="${r.ev[id]<0?"neg":"pos"}">${pts(r.ev[id])}</b></div>`}).join(""):`<p class="hint">No points yet.</p>`}</div>`:"")+`</div>`}).join("")}</div>
+  <button class="btn" data-sa="ref">Refresh</button></div>
+ <div class="card"><h3>Keep off the main site</h3>
+  <p class="hint">Results in a ticked category are saved and counted in the standings above, but the main site shows nothing of them (no LIVE, results or points) until you untick it and save. Use it to keep Alankara a surprise, then reveal everything at once.</p>
+  ${HOLDC.map(c=>`<label class="chk"><input type="checkbox" data-hold="${c}" ${hold.has(c)?"checked":""}> ${esc(CATS[c].n)}${cfg.hold.includes(c)?' <span class="tag">Kept off now</span>':""}</label>`).join("")}
+  <button class="btn pri" data-sa="hold">Save</button></div>`;
+}
+{const el=$("#t-stand");
+ el.addEventListener("change",e=>{const t=e.target;if(t.dataset.hold===undefined)return;const c=+t.dataset.hold;t.checked?holdDraft.add(c):holdDraft.delete(c)});
+ el.addEventListener("click",async e=>{
+  const h=e.target.closest("[data-st]");if(h){openSt=openSt===h.dataset.st?"":h.dataset.st;return renderStand()}
+  const b=e.target.closest("[data-sa]");if(!b)return;
+  if(b.dataset.sa==="ref"){try{await refresh();renderStand();toast("Standings updated.")}catch(err){if(!err.silent)toast(err.message,1)}return}
+  const hold=[...holdDraft].sort(),cfg=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0,hold,hid:holdIds(new Set(hold))}),was=EKS.cfgOf(S.cfg).hold;
+  b.disabled=true;
+  try{const j=await api("POST",{action:"saveConfig",cfg,rev:cfg.rev});
+   if(j.status===409){S.cfg=j.cfg||{};holdDraft=null;renderStand();return toast("Someone else changed the settings just now. They are reloaded: tick again and save.",1)}
+   S.cfg=j.cfg;holdDraft=null;renderStand();
+   const shown=was.filter(c=>!hold.includes(c)).map(c=>CATS[c].n);
+   toast(shown.length?`Saved. ${shown.join(", ")} now show${shown.length===1?"s":""} on the main site within about 10 seconds.`:hold.length?`Saved. ${hold.map(c=>CATS[c].n).join(", ")} stay${hold.length===1?"s":""} off the main site.`:"Saved.")}
+  catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}});
+}
 
 /* ---------- superpowers ---------- */
 function renderPowers(){const c=cfgDraft;

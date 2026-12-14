@@ -126,25 +126,31 @@ const LV=(()=>{
  }
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
  /* STANDINGS · Events card: only the points from this event. Each team shows its placing, and any special mention,
-    jackpot or adjustment, as a note under its name (the separate result and marks lists said the same thing again) */
+    jackpot or adjustment, as a note under its name (the separate result and marks lists said the same thing again).
+    While Enigma is on (D.hidden), every card shows just the teams and their points: no placings or notes (a gap in the
+    placings would point at the hidden team) and no line for the hidden team at all */
+ const enig=()=>!!(D&&D.hidden);
  function pointsOnly(x,id){
   const tot=Object.assign({},x.tp),pos=positions(x,id),note={},add=(n,t)=>(note[n]=note[n]||[]).push(t);
   x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct")add(l.n,l.label+" "+sgn(l.pts))});
   x.adj.forEach(a=>{tot[a.n]=(tot[a.n]||0)+a.pts;add(a.n,(a.note||"Adjustment")+" "+sgn(a.pts))});
   const names=Object.keys(tot).filter(n=>tot[n]||note[n]).sort((a,b)=>tot[b]-tot[a]);
-  const hid=x.res.some(r=>!r.n)||x.aw.some(a=>!a.n);
+  const hid=!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n));
   if(!names.length&&!hid)return none(x.st==="live"?"Live now: the scores are on the LIVE tab.":"No points yet.");
   return `<div class="sub">POINTS FROM THIS ${x.award?"AWARD":"EVENT"}</div><div class="km">`+
-   names.map(n=>{const t=[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`}).join("")+
+   names.map(n=>{const t=enig()?"":[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`}).join("")+
    (hid?`<div class="kr kpt"><span class="kn"></span><div class="kpn"><b>${lockI} Hidden</b><small>Enigma: scorecard hidden</small></div><strong></strong></div>`:"")+`</div>`+
    (x.st==="done"||x.award?"":`<p class="hn">Points count in the standings once the event is completed.</p>`);
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
- /* the winner under a closed card; points entries (Batch Money Collection…) show nothing until opened */
+ /* the winner under a closed card; points entries (Batch Money Collection…) show nothing until opened.
+    An event the Enigma team won shows no winner line at all */
  function winLine(x,id){
   let w=x.res.filter(r=>r.p===1).map(r=>[r.d,r.n]);
   if(!w.length&&EK.byId[id]){const p=positions(x,id);w=Object.keys(p).filter(n=>p[n][0]==="1st").map(n=>["",n])}
+  if(!w.length&&EK.byId[id]&&enig()&&Array.isArray(x.top))w=x.top.map(n=>["",n]);
   if(!w.length&&x.award&&x.aw.length===1)w=[["",x.aw[0].n]];
+  if(w.some(([,n])=>!n))return"";
   return w.length?`<div class="kw"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+who(n)).join("")}</div>`:"";
  }
  /* STANDINGS · Events: one section per category, opened one at a time (the list of every event was too long to scroll) */

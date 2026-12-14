@@ -86,6 +86,12 @@ Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the te
 * Use them for anything the cards don’t cover: penalties (walkovers, misconduct, participants short: −3 each in Imperium Royale, −2 each in Battle Dance), corrections, one-off points.
 * The list below the form shows every adjustment and the net per team. **×** then **✓?** deletes one.
 
+## Standings (scoring site)
+
+**Standings** tab: the true overall standings from everything saved here (completed events and adjustments), **including what the main site doesn’t show**: the Enigma holder’s points and any category kept off the main site. Where the main site shows a different total, it is written under the team (*Main site: 120 pts* or *Main site: hidden (Enigma)*). Tap a team to see the points from each event; events kept off the main site are tagged *Off main site*. It updates when you open the tab; **Refresh** picks up what others saved since.
+
+**Keep off the main site:** tick a category (Simhastra, Kalakrithi, Akshara, Alankara, Alterverse) and tap **Save**. Its results are still entered and saved as usual and count in this Standings tab, but the main site shows **nothing** of them: no LIVE, no results, no points in its totals. Saving an event in a held category says so in the message. To **reveal**, untick it and **Save**: everything appears on the main site within about 10 seconds. (Use it for Alankara’s two days.)
+
 ## Notice board
 
 **Notices** tab: type the notice (up to 280 characters; line breaks are kept), tick **Important** to highlight it in red, and tap **Post notice**. It shows at the top of the main site’s schedule page within about 10 seconds, newest first, with its day and time. The site shows the **5 newest**; older ones stay in the list here (● marks those on the site). **×** then **✓?** deletes one.
@@ -95,6 +101,8 @@ Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the te
 **Powers** tab: choose the team that holds each power and tap **Save superpowers**.
 
 **Enigma:** tick *Enigma is active* to hide the holder’s scorecard. While it is on, the main site shows that team as *Hidden*: no placings, points, mentions, jackpots, adjustments or total, and it is listed last in the standings. The numbers are removed before they leave the server, so they cannot be found in the page either. The scoring site still shows everything. Untick it when the power ends: everything reappears.
+
+While Enigma is on, **Standings › Events** on the main site also shows each event’s points as just **team and points**: no placings, mentions or jackpots (a gap in the placings would point at the hidden team), and no line at all for the hidden team. An event the hidden team **won** shows no *Winner* line; other events still show their winner.
 
 ## Good to know
 

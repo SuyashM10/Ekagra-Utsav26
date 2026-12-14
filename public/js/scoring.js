@@ -19,11 +19,12 @@
 
    Adjustments (Adjust scores page), stored apart from events: {id, ev: event id or "", n: team, pts, note, at}.
      They count at once, whatever the event's status.
-   Settings: { powers: {"POWER NAME": "Team"}, enigma: true | false, mode/pts (old records only), rev }
+   Settings: { powers: {"POWER NAME": "Team"}, enigma: true | false, hold: [category numbers kept off the main site],
+               hid: [ids of those categories' events, worked out by the scoring site], mode/pts (old records only), rev }
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=5;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=6;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -86,7 +87,9 @@ function cleanCfg(x){
  x=obj(x);
  const pts=(Array.isArray(x.pts)?x.pts:DEF_PTS).slice(0,16).map(v=>{const n=cleanNum(v);return n===null?0:n});
  const powers={};Object.keys(obj(x.powers)).slice(0,12).forEach(k=>{const n=str(k,40);if(n)powers[n]=str(x.powers[k],60)});
- return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma};
+ const hold=[...new Set((Array.isArray(x.hold)?x.hold:[]).map(Number).filter(v=>Number.isInteger(v)&&v>=0&&v<10))].sort();
+ const hid=hold.length?[...new Set((Array.isArray(x.hid)?x.hid:[]).map(v=>str(v,40)).filter(v=>/^[a-z][0-9a-z]{1,39}$/.test(v)))].slice(0,600):[];
+ return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid};
 }
 function cfgOf(c){const o=cleanCfg(c);o.rev=c&&c.rev||0;return o}
 
@@ -136,28 +139,29 @@ function computeEvent(rec,cfg){
  return{rows,lines,tp,res,aw,winner,done:rec.st==="done"||!!rec.award};
 }
 
-/* ---------- whole tournament: completed events + all adjustments ---------- */
-function overall(state){
+/* ---------- whole tournament: completed events + all adjustments (skip: ids left out, with the adjustments tied to them) ---------- */
+function overall(state,skip){
  const cfg=cfgOf(state&&state.cfg),T={},evs=obj(state&&state.ev);
  const add=n=>T[n]||(T[n]={n,total:0,ev:[]});
  const entry=(t,id)=>{let e=t.ev.find(x=>x.id===id);if(!e){e={id,pts:0,lines:[]};t.ev.push(e)}return e};
  Object.keys(evs).forEach(id=>{
-  const rec=evs[id];if(!rec)return;const r=computeEvent(rec,cfg);if(!r.done)return;
+  const rec=evs[id];if(!rec||skip&&skip.has(id))return;const r=computeEvent(rec,cfg);if(!r.done)return;
   r.lines.forEach(l=>{const t=add(l.n),e=entry(t,id);e.pts=r2(e.pts+l.pts);e.lines.push({label:l.label,pts:l.pts});t.total=r2(t.total+l.pts)});
  });
  (Array.isArray(state&&state.adj)?state.adj:[]).forEach(a=>{
-  if(!a||!a.n||!num(a.pts))return;const t=add(a.n),e=entry(t,a.ev||"");
+  if(!a||!a.n||!num(a.pts)||skip&&a.ev&&skip.has(a.ev))return;const t=add(a.n),e=entry(t,a.ev||"");
   e.pts=r2(e.pts+a.pts);e.lines.push({label:"Adjustment"+(a.note?": "+a.note:""),pts:a.pts,adj:1});t.total=r2(t.total+a.pts);
  });
  return T;
 }
 
-/* ---------- what the public site may see (Enigma: the holder's numbers are removed, not just hidden) ---------- */
+/* ---------- what the public site may see (Enigma: the holder's numbers are removed, not just hidden;
+   held categories (hold/hid in the settings): their events, matches and points are left out until they are revealed) ---------- */
 function hiddenTeam(cfg){cfg=cfgOf(cfg);return cfg.enigma?(cfg.powers.ENIGMA||""):""}
 function publicView(state,now){
- state=state||{};const cfg=cfgOf(state.cfg),H=hiddenTeam(cfg),ev={},adj=Array.isArray(state.adj)?state.adj:[];
+ state=state||{};const cfg=cfgOf(state.cfg),H=hiddenTeam(cfg),ev={},adj=Array.isArray(state.adj)?state.adj:[],HELD=new Set(cfg.hid);
  Object.keys(obj(state.ev)).forEach(id=>{
-  const rec=state.ev[id];if(!rec)return;
+  const rec=state.ev[id];if(!rec||HELD.has(id))return;
   const r=computeEvent(rec,cfg),shown=r.rows.filter(x=>x.n!==H),hid=r.rows.filter(x=>x.n===H),tp={};
   Object.keys(r.tp).forEach(n=>{if(n!==H)tp[n]=r.tp[n]});
   ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
@@ -172,13 +176,14 @@ function publicView(state,now){
    aw:r.aw.map(x=>x.n===H?{name:x.name,n:"",pts:null}:x),
    lines:r.lines.filter(l=>l.n!==H).map(l=>({n:l.n,label:l.label,pts:l.pts,kind:l.kind})),tp,
    winner:r.winner.map(n=>n===H?"":n),
+   ...(H&&!r.res.length?{top:(m=>m>0?Object.keys(r.tp).filter(n=>r.tp[n]===m).map(n=>n===H?"":n):[])(Math.max(0,...Object.values(r.tp)))}:{}),   // Enigma on, points-only event: who has the most points ("" = the hidden team), so the site can name a winner without working it out from partial points
    adj:adj.filter(a=>a&&a.ev===id&&a.n!==H).map(a=>({n:a.n,pts:a.pts,note:a.note||""}))};
  });
- const all=overall(state),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);
+ const all=overall(state,HELD),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);
  if(H)teams.push({n:H,h:1});
  const notes=(Array.isArray(state.notes)?state.notes:[]).filter(n=>n&&n.text).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,5).map(n=>({at:n.at||0,text:n.text,imp:!!n.imp}));   // the 5 newest
  /* match scoreboards (sports.js): with Enigma on, a match of the hidden team carries no score at all (the other side's score would give it away) */
- const mt=(Array.isArray(state.mt)?state.mt:[]).filter(m=>m&&m.id&&m.ev).map(m=>{
+ const mt=(Array.isArray(state.mt)?state.mt:[]).filter(m=>m&&m.id&&m.ev&&!HELD.has(m.ev)).map(m=>{
   const o={id:m.id,ev:m.ev,sp:m.sp,name:m.name||"",div:m.div||"",fin:!!m.fin,st:m.st||"up",a:m.a||"",b:m.b||"",note:m.note||"",sc:m.sc||{},at:m.at||0,c:m.c||0};
   if(H&&(o.a===H||o.b===H))return Object.assign(o,{sc:null,note:"",h:1});
   if(H&&Array.isArray(o.sc.r))o.sc=Object.assign({},o.sc,{r:o.sc.r.map(x=>x&&x.n===H?{n:H,p:"",v:"",h:1}:x)});

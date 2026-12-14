@@ -457,8 +457,8 @@ const LOTS={
 // Simhastra items are ["Boys" or "Girls", "Event"]; other items are just the event name. Teams in TEAMS but not here show “To be announced”.
 const JP={
  "Gregorians":{"Simhastra":[["Boys","Cricket"],["Girls","Basketball"]],"Akshara":["கருத்துக் கச்சேரி"],"Kalakrithi":["Monochrome Muse"],"Alankara":["Ace the Mic"],"Alterverse":["Unhinged Adzap"]},
- "Centaurians":{"Simhastra":[["Boys","Tennis (Singles)"],["Girls","Badminton (Singles)"]],"Akshara":["செந்தமிழ்ச் செல்வன்"],"Kalakrithi":["Fame & Frame"],"Alankara":["Kavya Nritta"]},
- "Zephyrians":{"Simhastra":[["Boys","Throwball"],["Girls","Pickleball"]],"Akshara":["கவியருவி"],"Kalakrithi":["Monochrome Muse"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Recruitment Reel","Short Film Trailer"]},
+ "Centaurians":{"Simhastra":[["Boys","Tennis (Singles)"],["Girls","Badminton (Singles)"]],"Akshara":["செந்தமிழ்ச் செல்வன்"],"Kalakrithi":["Fame & Frame"],"Alankara":["Kavya Nritta"],"Alterverse":["Short Film Trailer"]},
+ "Zephyrians":{"Simhastra":[["Boys","Throwball"],["Girls","Pickleball"]],"Akshara":["கவியருவி"],"Kalakrithi":["Monochrome Muse"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Recruitment Reel"]},
  "Kyros":{"Simhastra":[["Boys","Table Tennis (Doubles)"],["Girls","Football"]],"Akshara":["Out of the Deck"],"Kalakrithi":["Petal Palette"],"Alankara":["Miss Fit"],"Alterverse":["Glamoura"]},
  "Valerians":{"Simhastra":[["Boys","Badminton (Singles)"],["Girls","Kho-Kho"]],"Akshara":["The Devil’s Advocate"],"Kalakrithi":["Relics of Power"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Dance Reel"]}
 };

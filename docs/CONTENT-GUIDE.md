@@ -101,7 +101,7 @@ const LOTS={
 
 ### Jackpots
 
-The **JACKPOTS** dropdown at the top of the Lots tab lists every team’s jackpot events. Edit `JP` in `data.js`:
+The **JACKPOTS** dropdown at the top of the Lots tab lists the teams’ name banners (`bn` in `TEAMS`; a team without one gets its name in a banner-shaped box). Tapping a banner opens that team’s jackpot events. Edit `JP` in `data.js`:
 
 ```js
 const JP={
@@ -111,7 +111,7 @@ const JP={
  }
 };
 ```
-* Categories always show in the order Simhastra, Akshara, Kalakrithi, Alankara, Alterverse, whatever order you write them in; a category can hold more than one event (Zephyrians have two Alterverse jackpots).
+* Categories always show in the order Simhastra, Akshara, Kalakrithi, Alankara, Alterverse, whatever order you write them in; a category can hold more than one event: list them all in that category.
 * A team in `TEAMS` with no `JP` entry shows “To be announced”. Team and category names must match `TEAMS` and `CATS` exactly (the validator checks this).
 
 ## Replacing or adding images

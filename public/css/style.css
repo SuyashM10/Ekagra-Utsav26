@@ -241,18 +241,20 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .jph b{font-size:13px;letter-spacing:0;transition:transform .3s}
 .jph:hover,.jph:focus-visible{box-shadow:0 0 30px rgba(192,24,42,.65),inset 0 0 0 3px rgba(7,4,5,.85),inset 0 0 0 4px rgba(184,146,74,.6);outline:0}
 .jph[aria-expanded=true]{color:#fff4dc}.jph[aria-expanded=true] b{transform:rotate(180deg)}
-.jpl{border:1px solid rgba(184,146,74,.5);border-top:0;background:#0a0607;padding:10px 10px 4px;animation:fi .35s}
+.jpl{border:1px solid rgba(184,146,74,.5);border-top:0;background:#0a0607;padding:8px 10px 12px;animation:fi .35s}
 .jpl[hidden]{display:none}
-.jt{margin-bottom:8px}
-/* one row per team: its name banner, centred, with an arrow; the open team is lit like the other dropdowns */
-.jth{position:relative;display:flex;align-items:center;justify-content:center;width:100%;padding:7px 34px;border:1px solid #2a1e21;background:radial-gradient(ellipse at 50% 50%,rgba(140,16,32,.22),transparent 70%),#0c0708;transition:.3s}
-.jth b{position:absolute;right:12px;top:50%;margin-top:-9px;font-size:14px;line-height:18px;color:var(--gold);transition:transform .3s}
-.jth:hover,.jth:focus-visible{border-color:var(--gold);outline:0}
-.jth[aria-expanded=true]{border-color:var(--gold2);background:radial-gradient(ellipse at 50% 50%,rgba(192,24,42,.4),rgba(140,16,32,.12) 75%),#0c0708;box-shadow:0 0 18px rgba(192,24,42,.4)}
-.jth[aria-expanded=true] b{transform:rotate(180deg);color:var(--gold2)}
-.jbn{display:block;width:min(100%,216px);aspect-ratio:8/3;object-fit:cover;border:1px solid rgba(184,146,74,.45);border-radius:3px;box-shadow:0 3px 12px rgba(0,0,0,.6)}
-.jbx{display:flex;align-items:center;justify-content:center;padding:0 8px;background:linear-gradient(180deg,#24161a,#0f0809);font-family:Cinzel,serif;font-weight:700;font-size:17px;letter-spacing:.14em;color:var(--gold2);text-align:center}
-.jtp{padding:6px 6px 4px;border:1px solid #2a1e21;border-top:0;background:#080506;animation:fi .35s}
+.jhn{text-align:center;font-style:italic;font-size:15px;color:var(--mut);margin:0 0 9px}
+/* the banners two to a row (whole image, 8:3, never cropped); a team's list opens under its row, with a notch pointing at its banner */
+.jg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jth{display:block;width:100%;padding:0;border:0;background:none}
+.jth:focus-visible{outline:0}
+.jbn{display:block;width:100%;max-width:200px;margin:0 auto;aspect-ratio:8/3;object-fit:contain;background:#0c0708;border:1px solid rgba(184,146,74,.45);border-radius:3px;box-shadow:0 3px 10px rgba(0,0,0,.6);transition:border-color .3s,box-shadow .3s}
+.jth:hover .jbn,.jth:focus-visible .jbn{border-color:var(--gold2)}
+.jth[aria-expanded=true] .jbn{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),0 0 16px rgba(192,24,42,.75)}
+.jbx{display:flex;align-items:center;justify-content:center;padding:0 6px;background:linear-gradient(180deg,#24161a,#0f0809);font-family:Cinzel,serif;font-weight:700;font-size:13px;letter-spacing:.1em;color:var(--gold2);text-align:center}
+.jtp{grid-column:1/-1;position:relative;margin-top:1px;padding:7px 8px 5px;border:1px solid var(--gold2);background:#0e0709;box-shadow:0 0 16px rgba(192,24,42,.3);animation:fi .35s}
+.jtp::before{content:"";position:absolute;top:-7px;left:calc(25% - 9px);width:12px;height:12px;background:#0e0709;border-left:1px solid var(--gold2);border-top:1px solid var(--gold2);transform:rotate(45deg)}
+.jtp.r::before{left:calc(75% - 3px)}
 .jtp[hidden]{display:none}
 .jr{display:flex;align-items:flex-start;gap:10px;padding:4px 0 4px 3px}
 .jr .th{width:26px;height:26px}

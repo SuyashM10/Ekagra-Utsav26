@@ -56,12 +56,6 @@ const LV=(()=>{
   if(!lr.length||x.rounds.length>1)h+=`<div class="sub">${lr.length?"EVENT TOTAL":"SCORES"}</div>`+totals(x);
   return h;
  }
- function upNext(){
-  const today=new Date().toLocaleDateString("en-CA"),next=EK.order.find(e=>e.d>=today);if(!next)return"";
-  const list=EK.order.filter(e=>e.d===next.d&&!(X(e.id)&&X(e.id).st!=="up")).slice(0,6);if(!list.length)return"";
-  return `<div class="sub ksub">${next.d===today?"LATER TODAY":"UP NEXT · "+f(dt(next.d),{weekday:"short",day:"numeric",month:"short"}).toUpperCase()}</div>`+
-   list.map(e=>{const x=X(e.id),t=(x&&x.time)||e.t;return `<div class="it" data-id="${e.id}" role="button" tabindex="0">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(EK.cat(e))}${x&&x.venue?" · "+esc(x.venue):""}</p></div>${t?`<div class="tm">${esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
- }
  /* ---------- match scores (sports.js), typed in the scoring site ---------- */
  const MT=()=>D&&Array.isArray(D.mt)?D.mt:[];
  const liveM=id=>MT().some(m=>m.ev===id&&m.st==="live");
@@ -109,7 +103,7 @@ const LV=(()=>{
   if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading live scores…":"Live scores will appear here once the events begin."));
   const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live").map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
   const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
-  el.innerHTML=(live.length?`<div class="klist">${live.map(liveSec).join("")}</div>`:none("Nothing is live right now.")+upNext())+
+  el.innerHTML=(live.length?`<div class="klist">${live.map(liveSec).join("")}</div>`:none("Nothing is live right now."))+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
  }
@@ -128,7 +122,7 @@ const LV=(()=>{
    if(x.h)return `<div class="kt"><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
    const o=openT.has(x.n);
    return `<div class="kt${o?" o":""}"><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}</span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
-   `<p class="hn">Event points count once the event is completed. Tap a team to see where its points came from.</p>`;
+   `<p class="hn kfn"><span>Event points count once the event is completed.</span><span>Tap a team to see where its points came from.</span></p>`;
  }
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
  /* STANDINGS · Events card: only the points from this event. Each team shows its placing, and any special mention,

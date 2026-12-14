@@ -18,7 +18,7 @@ This project was exported from a Claude Artifact. It is a faithful, lossless spl
 | **Notice board** | Top of the schedule page: the 5 newest notices posted in the scoring site’s *Notices* tab. |
 | **EVENTS tab** | Six cards: Simhastra, Kalakrithi, Akshara, Alankara, Alterverse, Imperium Royale. Each opens a panel with **LIST OF EVENTS** and **RULEBOOK** (opens the category’s Canva rulebook); **Imperium Royale** offers only **RULEBOOK**. Akshara (the Literature category) first asks for a section (Carré Noir / साहित्य / வாகை சூடவா), each with its own list and rulebook. Alterverse lists show a *Submission date* column. |
 | **POWERS tab** (heading: SUPERPOWERS) | Six power cards (Yin Yang, Fortune’s Flip, Chaos Decree, Enigma, Double Dhamaka, Plot Twist). Tapping one shows the power, the team it is allotted to (set in the scoring site, else `team` in `data.js`), its rules and an example. |
-| **LOTS tab** | The eight teams as equal-sized medallions (seniority order). Tapping a team opens a sheet with one dropdown title per group (Kalakrithi, Alankara, Alterverse, Simhastra). Tapping a title highlights it and opens that group’s lots (one open at a time); tapping it again closes it. Each group has its own accent colour (`GC` in `app.js`). |
+| **LOTS tab** | A **JACKPOTS** dropdown under the title lists each team’s jackpot events by category (`JP` in `data.js`; teams without jackpots show “To be announced”). Below it, the eight teams as equal-sized medallions (seniority order). Tapping a team opens a sheet with one dropdown title per group (Kalakrithi, Alankara, Alterverse, Simhastra). Tapping a title highlights it and opens that group’s lots (one open at a time); tapping it again closes it. Each group has its own accent colour (`GC` in `app.js`). |
 | **Long-press zoom** | Holding any card on Events or Superpowers for ~0.5 s pops it to the centre of the screen. Tap anywhere to close. |
 | **Instagram** | Icon in the header on every screen, a “Follow @ekagra.26” card at the bottom of the Events tab, and a link on the intro screen. |
 
@@ -74,7 +74,7 @@ ekagra-utsav26/
 
 ### How the code is organised
 
-`public/js/data.js` – content only: `CATS`, `TEAMS`, `SP` (superpowers), `LOTS`, `ORDER`, and the schedule sources `S0`, `L`, `AV`.
+`public/js/data.js` – content only: `CATS`, `TEAMS`, `SP` (superpowers), `LOTS`, `JP` (jackpots), `ORDER`, and the schedule sources `S0`, `L`, `AV`.
 
 `public/js/app.js` – in order:
 1. **Row model** – `S0`, `L`, `AV` are merged into one list `R` of rows `{id, n, c, s, g, d, t}` (event id, name, category, section, group, date, time). `S` = rows grouped by date. `G(i, j)` builds the grouped list for a card/section. `nice()` (from `core.js`) tidies ALL-CAPS names.

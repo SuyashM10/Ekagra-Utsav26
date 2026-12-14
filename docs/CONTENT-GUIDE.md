@@ -99,6 +99,21 @@ const LOTS={
 * The note is shown in small grey text under the theme (shared lots, props, songs, artists).
 * The Lots tab shows event names exactly as written here, which are not generated from the schedule rows. Keep them consistent with `data.js` schedule names if an event is renamed.
 
+### Jackpots
+
+The **JACKPOTS** dropdown at the top of the Lots tab lists every team’s jackpot events. Edit `JP` in `data.js`:
+
+```js
+const JP={
+ "Kyros":{
+  "Simhastra":[["Boys","Table Tennis (Doubles)"],["Girls","Football"]],   // ["Boys" or "Girls", event]
+  "Akshara":["Out of the Deck"], "Kalakrithi":["Petal Palette"], "Alankara":["Miss Fit"], "Alterverse":["Glamoura"]   // event names
+ }
+};
+```
+* Categories always show in the order Simhastra, Akshara, Kalakrithi, Alankara, Alterverse, whatever order you write them in; a category can hold more than one event (Zephyrians have two Alterverse jackpots).
+* A team in `TEAMS` with no `JP` entry shows “To be announced”. Team and category names must match `TEAMS` and `CATS` exactly (the validator checks this).
+
 ## Replacing or adding images
 
 * **Card art** (`assets/img/symbols`, `powers`): portrait 5:7, e.g. 640×896 WebP. Replace the file with the *same filename* and it updates everywhere (card, zoom, schedule badge).

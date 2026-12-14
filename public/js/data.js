@@ -453,6 +453,15 @@ const LOTS={
   ]
  }
 };
+// Jackpots (Lots tab → JACKPOTS dropdown): JP["Team name"]={"Category":[...]}. Categories always show in the order Simhastra, Akshara, Kalakrithi, Alankara, Alterverse.
+// Simhastra items are ["Boys" or "Girls", "Event"]; other items are just the event name. Teams in TEAMS but not here show “To be announced”.
+const JP={
+ "Gregorians":{"Simhastra":[["Boys","Cricket"],["Girls","Basketball"]],"Akshara":["கருத்துக் கச்சேரி"],"Kalakrithi":["Monochrome Muse"],"Alankara":["Ace the Mic"],"Alterverse":["Unhinged Adzap"]},
+ "Centaurians":{"Simhastra":[["Boys","Tennis (Singles)"],["Girls","Badminton (Singles)"]],"Akshara":["செந்தமிழ்ச் செல்வன்"],"Kalakrithi":["Fame & Frame"],"Alankara":["Kavya Nritta"]},
+ "Zephyrians":{"Simhastra":[["Boys","Throwball"],["Girls","Pickleball"]],"Akshara":["கவியருவி"],"Kalakrithi":["Monochrome Muse"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Recruitment Reel","Short Film Trailer"]},
+ "Kyros":{"Simhastra":[["Boys","Table Tennis (Doubles)"],["Girls","Football"]],"Akshara":["Out of the Deck"],"Kalakrithi":["Petal Palette"],"Alankara":["Miss Fit"],"Alterverse":["Glamoura"]},
+ "Valerians":{"Simhastra":[["Boys","Badminton (Singles)"],["Girls","Kho-Kho"]],"Akshara":["The Devil’s Advocate"],"Kalakrithi":["Relics of Power"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Dance Reel"]}
+};
 const ORDER=[6,3,0,2,1,5];            // order of cards on the Events tab (6 = Imperium Royale, first)
 const O=n=>[n,3,"Outdoor"],I=n=>[n,3,"Indoor"],Q=n=>[n,3,"Esports"];
 // Simhastra + festival-wide items: [date YYYY-MM-DD, [[name, category (3 Simhastra, 4 festival-wide), group], ...]]

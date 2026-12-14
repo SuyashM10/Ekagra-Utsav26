@@ -89,13 +89,34 @@ async function start(){
  try{await refresh()}catch(e){if(!e.silent)toast(e.message,1);return}
  openEvent(defaultEvent());showTab("scores");
 }
+/* ---------- live days: one switch shows a whole day of Akshara, Kalakrithi or Alankara (or Indoor events, Athletics, Esports) as LIVE on the main site ---------- */
+let ldOpen=null,ldBusy=false;
+const ldName=x=>x.n+(x.day?" · "+x.day:"");
+function renderDays(){
+ const live=EKS.cfgOf(S.cfg).live,on=EK.days.filter(x=>EK.dayOn(live,x.k)),td=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+ if(ldOpen===null)ldOpen=on.length>0||EK.days.some(x=>x.d===td);
+ $("#ldays").innerHTML=`<div class="card ldc"><button class="ldh" data-ldo aria-expanded="${ldOpen}"><span><b>Live days</b><small>${on.length?esc(on.map(ldName).join(", "))+(on.length===1?" is":" are")+" live on the website":"Show a whole day as live on the website"}</small></span><i class="cv" aria-hidden="true"></i></button>`+
+  (ldOpen?`<p class="hint">Turn a day on when it starts: the LIVE tab shows it as one section listing that day’s events. It goes off when you turn it off, or by itself after the day. Results are still entered event by event below.</p>
+  <div class="ldg">${EK.days.map(x=>{const o=EK.dayOn(live,x.k);return `<button class="ldb${o?" on":""}" data-ld="${x.k}" aria-pressed="${o}"><span>${esc(x.n)}<small>${x.day?esc(x.day)+" · ":""}${new Date(x.d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}${x.d===td?" · today":""}</small></span><i>${o?"LIVE":"OFF"}</i></button>`}).join("")}</div>`:"")+`</div>`;
+}
+$("#ldays").addEventListener("click",async e=>{
+ if(e.target.closest("[data-ldo]")){ldOpen=!ldOpen;return renderDays()}
+ const b=e.target.closest("[data-ld]");if(!b||ldBusy)return;
+ const k=b.dataset.ld,x=EK.days.find(d=>d.k===k),on=!EK.dayOn(EKS.cfgOf(S.cfg).live,k);
+ const send=()=>{const c=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});Object.keys(c.live).forEach(q=>{if(!EK.dayOn(c.live,q))delete c.live[q]});   // drop days that have run out
+  if(on)c.live[k]=Date.now();else delete c.live[k];return api("POST",{action:"saveConfig",cfg:c,rev:c.rev})};
+ ldBusy=true;b.disabled=true;
+ try{let j=await send();if(j.status===409){S.cfg=j.cfg||{};j=await send()}   // someone saved the settings just now: apply the switch to theirs
+  if(j.status===409)throw new Error("The settings are being changed right now. Tap it again.");
+  S.cfg=j.cfg;toast(on?`${ldName(x)} is live on the website within about 10 seconds.`:`${ldName(x)} is no longer live.`)}
+ catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;renderDays()}});
 {const k=store.get("ek-admin-key");if(k){KEY=k;$("#le").textContent="Opening…";api("POST",{action:"check"}).then(()=>{$("#le").textContent="";start()}).catch(e=>{if(!e.silent)$("#le").textContent=e.message})}}
 
 /* ---------- tabs (Adjust scores opens from the top-bar button) ---------- */
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)};
 $("#adjcta").onclick=()=>showTab("adjust");
 function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
- ["scores","stand","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#bar").hidden=!(t==="scores"&&!pk.open||t==="match");if(t==="scores"&&cur)setDirty(dirty);$("#adjcta").classList.toggle("on",t==="adjust");
+ ["scores","stand","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);if(t==="scores")renderDays();$("#bar").hidden=!(t==="scores"&&!pk.open||t==="match");if(t==="scores"&&cur)setDirty(dirty);$("#adjcta").classList.toggle("on",t==="adjust");
  if(t==="powers"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
  if(t==="adjust")renderAdjust();
  if(t==="notes")renderNotices();
@@ -173,7 +194,7 @@ addEventListener("beforeunload",e=>{if(dirty||(mc&&mc.dirty)){e.preventDefault()
 /* ---------- event editor ---------- */
 const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
-const HINT={up:"Not started yet.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
+const HINT={up:"Not started: tap Live now when it starts, or Completed when its results are final.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
 function renderEvent(){
  const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":X?"entry":"event";
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
@@ -181,7 +202,7 @@ function renderEvent(){
  $("#ed").innerHTML=banner+`
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
-  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["up","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div><p class="hint">${HINT[r.st]}</p>`}</div>
+  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div><p class="hint">${HINT[r.st]}</p>`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
@@ -264,7 +285,7 @@ function act(a,el){
  if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
  if(a==="cmine"){cur.rev=conflictRec?conflictRec.rev:0;conflictRec=undefined;renderEvent();return save()}
  if(a==="clear"){if(!clearArm){clearArm=setTimeout(()=>{clearArm=0;if(cur)renderEvent()},5000);return renderEvent()}clearTimeout(clearArm);clearArm=0;return clearEvent()}
- if(a==="st"){r.st=el.dataset.v;if(r.st==="done")r.rounds.forEach(x=>x.live=false)}
+ if(a==="st"){const v=el.dataset.v;r.st=v==="live"&&r.st==="live"?"up":v;if(r.st!=="live")r.rounds.forEach(x=>x.live=false)}   // tapping Live now again switches it off
  else if(a==="team"){if(hasTeam(n)){r.teams=r.teams.filter(t=>t.n!==n);r.rounds.forEach(x=>{if(x.sc)delete x.sc[n];if(Array.isArray(x.who))x.who=x.who.filter(w=>w!==n)});delete r.place[n]}
   else{r.teams.push({n,time:""});r.teams.sort((a,b)=>TN.indexOf(a.n)-TN.indexOf(b.n))}}
  else if(a==="addr")r.rounds.push({name:"Round "+(r.rounds.length+1),time:"",live:false,who:null,sc:{}});
@@ -340,7 +361,7 @@ setInterval(async()=>{if(!KEY||document.hidden||saving)return;if(tab==="scores"&
 const spOf=id=>{const e=EK.byId[id];return e&&e.c===3?EKM.sportOf(e.n):""};
 const STAGES=["Match 1","Match 2","Match 3","Quarter-final 1","Quarter-final 2","Quarter-final 3","Quarter-final 4","Semi-final 1","Semi-final 2","3rd place match","Final"];
 const mtitle=m=>[m.div,m.name].filter(Boolean).join(" · ")||"Match";
-const mchip=st=>`<i class="mst ${st}">${st==="live"?"LIVE":st==="done"?"FINAL":"UPCOMING"}</i>`;
+const mchip=st=>st==="live"||st==="done"?`<i class="mst ${st}">${st==="live"?"LIVE":"FINAL"}</i>`:"";
 function divOpts(id){const S_=EKM.SPORTS[spOf(id)];return S_.divs||((cur&&cur.id===id&&cur.rec.card)?cur.rec.card.div:RULES.cardFor(EK.byId[id]).div)||[]}
 function matchesHTML(id){
  const l=S.mt.filter(m=>m.ev===id),D=divOpts(id);
@@ -403,13 +424,13 @@ function detailsHTML(m){
   <label>Note on the result <small>(optional)</small><input data-mf="note" value="${esc(m.note)}" maxlength="120" placeholder="e.g. Won in a super over"></label>
   <button class="btn warn" data-m="mdel">${mtDel?"Tap again to delete this match":"Delete this match"}</button></details>`;
 }
-const MHINT={up:"Not started. Set it to Live now when it starts: it then shows on the LIVE tab.",live:"On the LIVE tab of the website. Update the score whenever you like.",done:"Final: shown with the event’s results."};
+const MHINT={up:"Not started: tap Live now when it starts (it then shows on the LIVE tab), or Final when it is over.",live:"On the LIVE tab of the website. Update the score whenever you like.",done:"Final: shown with the event’s results."};
 function renderMatch(){
  const box=$("#t-match");if(!mc){box.innerHTML="";return}
  const m=mc.m,e=EK.byId[m.ev];
  box.innerHTML=`<div class="card mh"><button class="back" data-m="back">← ${esc(e?nm(e):"Back")}</button>
   <div class="mhd"><h2>${esc(mtitle(m))}</h2><p>${esc(m.a||"Team A")} <i>vs</i> ${esc(m.b||"Team B")}</p></div>
-  <div class="seg" role="group" aria-label="Match status">${[["up","Upcoming"],["live","Live now"],["done","Final"]].map(([v,t])=>`<button data-m="st" data-v="${v}" class="${m.st===v?"on "+v:""}" aria-pressed="${m.st===v}">${t}</button>`).join("")}</div>
+  <div class="seg" role="group" aria-label="Match status">${[["live","Live now"],["done","Final"]].map(([v,t])=>`<button data-m="st" data-v="${v}" class="${m.st===v?"on "+v:""}" aria-pressed="${m.st===v}">${t}</button>`).join("")}</div>
   <p class="hint">${MHINT[m.st]}</p></div>
  <div class="card"><h3>Score</h3>${scoreHTML(m)}<p class="mtx res" id="mt-prev">${esc(EKM.info(m).text||"")}</p>
   <p class="hint">Type the overall score as it stands and tap <b>Save</b>.</p></div>
@@ -421,7 +442,7 @@ mbox.addEventListener("toggle",e=>{if(e.target.id==="mdet"&&mc)mc.det=e.target.o
 mbox.addEventListener("click",async e=>{
  const b=e.target.closest("[data-m]");if(!b||!mc||b.disabled)return;const a=b.dataset.m;
  if(a==="back")return leaveMatch();
- if(a==="st"){mc.m.st=b.dataset.v;mDirty(true);return renderMatch()}
+ if(a==="st"){const v=b.dataset.v;mc.m.st=v==="live"&&mc.m.st==="live"?"up":v;mDirty(true);return renderMatch()}   // tapping Live now again switches it off
  if(a==="mdel"){if(!mtDel){mtDel=setTimeout(()=>{mtDel=0;if(mc)renderMatch()},5000);return renderMatch()}
   clearTimeout(mtDel);mtDel=0;
   try{const j=await api("POST",{action:"delMatch",mid:mc.id,rev:mc.rev});if(j.status===409&&j.m){Object.assign(mc,{m:clone(j.m),rev:j.m.rev,dirty:false});renderMatch();return toast("Someone else changed this match just now: check it, then delete again.",1)}

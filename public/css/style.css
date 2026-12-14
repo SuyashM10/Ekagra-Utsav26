@@ -345,6 +345,14 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .klh>div:not(.th){flex:1;min-width:0}.klh h3{font-family:var(--nm);font-weight:400;font-size:15px;line-height:1.25;color:var(--tx)}
 .klh p{font-family:var(--nu);font-size:11px;letter-spacing:.05em;color:var(--mut);margin-top:1px}.klh .kl{flex:none;margin-left:6px}
 .klv.o>.klh .kar{transform:rotate(180deg)}
+/* a live day: its events and times */
+.kdb{padding:0 10px 6px}
+.kdh{margin:10px 0 1px;font-family:var(--nu);font-weight:600;font-size:10px;letter-spacing:.16em;color:var(--gold)}
+.kdi{display:flex;align-items:baseline;gap:10px;width:100%;padding:7px 2px;border-bottom:1px solid #1f1519;text-align:left}.kdi:last-child{border-bottom:0}
+.kdi span{flex:1;min-width:0;font-family:var(--nm);font-size:14.5px;line-height:1.3;color:var(--tx)}
+.kdi small{flex:none;font-family:var(--nu);font-size:11px;letter-spacing:.03em;color:var(--gold2)}
+.kdi i{flex:none;font-style:normal;font-size:14px;color:var(--gold)}
+.kds span{font-size:14px;color:#d6c7b4}
 .klb{padding:0 10px 8px;border-top:1px solid #2a1e21;animation:fi .3s}
 .klb .kmi{padding:8px 0 6px}.kmo{display:flex;justify-content:space-between;width:100%;margin-top:6px;padding:8px 2px 2px;border-top:1px solid #1f1519;font-family:var(--nu);font-weight:600;font-size:10.5px;letter-spacing:.16em;color:var(--gold)}
 .k2{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:6px;padding:8px 0 2px}

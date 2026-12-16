@@ -101,7 +101,7 @@ const LOTS={
 
 ### Jackpots
 
-The **JACKPOTS** dropdown at the top of the Lots tab shows the teams’ name banners two to a row, in `TEAMS` order (`bn` in `TEAMS`; a team without one gets its name in a banner-shaped box). Tapping a banner opens that team’s jackpot events under its row. Edit `JP` in `data.js`:
+The **JACKPOTS** dropdown at the top of the Lots tab shows the teams’ name banners two to a row, in the order of `JPROWS` in `data.js` (each inner list is one row) (`bn` in `TEAMS`; a team without one gets its name in a banner-shaped box). Tapping a banner opens that team’s jackpot events under its row. Edit `JP` in `data.js`:
 
 ```js
 const JP={

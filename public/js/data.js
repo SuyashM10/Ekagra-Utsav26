@@ -462,6 +462,8 @@ const JP={
  "Kyros":{"Simhastra":[["Boys","Table Tennis (Doubles)"],["Girls","Football"]],"Akshara":["Out of the Deck"],"Kalakrithi":["Petal Palette"],"Alankara":["Miss Fit"],"Alterverse":["Glamoura"]},
  "Valerians":{"Simhastra":[["Boys","Badminton (Singles)"],["Girls","Kho-Kho"]],"Akshara":["The Devil’s Advocate"],"Kalakrithi":["Relics of Power"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Dance Reel"]}
 };
+// The JACKPOTS banners, two to a row, in this order (a team left out here goes at the end)
+const JPROWS=[["Gregorians","Centaurians"],["Zephyrians","Kyros"],["Valerians","Super Giants of Saveetha"],["Azcardians","Invincibles"]];
 const ORDER=[6,3,0,2,1,5];            // order of cards on the Events tab (6 = Imperium Royale, first)
 const O=n=>[n,3,"Outdoor"],I=n=>[n,3,"Indoor"],Q=n=>[n,3,"Esports"];
 // Simhastra + festival-wide items: [date YYYY-MM-DD, [[name, category (3 Simhastra, 4 festival-wide), group], ...]]

@@ -32,7 +32,8 @@ const jpBn=m=>m.bn?`<img class="jbn" src="assets/img/teams/${m.bn}" alt="${m.n}"
 const jpList=m=>{const d=JP[m.n]||{},ks=[...JPO,...Object.keys(d).filter(k=>!JPO.includes(k))].filter(k=>d[k]&&d[k].length);
  return ks.length?ks.map(k=>{const i=CATS.findIndex(c=>c.n===k);
   return `<div class="jr">${i>=0?th(i):""}<b>${k.toUpperCase()}</b><div class="je">${d[k].map(x=>Array.isArray(x)?`<p><small>${x[0]}</small>${x[1]}</p>`:`<p>${x}</p>`).join("")}</div></div>`}).join(""):`<p class="jtba">To be announced</p>`};
-let jg="";for(let r=0;r<TEAMS.length;r+=2){const pr=TEAMS.slice(r,r+2);   // a row of two banners, then that row's (hidden) lists, which span the row
+const jpT=[...JPROWS.flat().map(n=>TEAMS.find(t=>t.n===n)).filter(Boolean),...TEAMS.filter(t=>!JPROWS.flat().includes(t.n))];   // banner order: JPROWS in data.js
+let jg="";for(let r=0;r<jpT.length;r+=2){const pr=jpT.slice(r,r+2);   // a row of two banners, then that row's (hidden) lists, which span the row
  jg+=pr.map((m,k)=>`<button class="jth" aria-expanded="false" aria-controls="jt${r+k}" aria-label="${m.n} jackpots">${jpBn(m)}</button>`).join("")+
   pr.map((m,k)=>`<div class="jtp${k?" r":""}" id="jt${r+k}" hidden>${jpList(m)}</div>`).join("")}
 $("#jpl").innerHTML=`<p class="jhn">Tap a batch to see its jackpots</p><div class="jg">${jg}</div>`;

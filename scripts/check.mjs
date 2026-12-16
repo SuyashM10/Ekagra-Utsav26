@@ -22,7 +22,7 @@ const missing = refs.filter((r) => !fs.existsSync(path.join(pub, r)));
 missing.length ? missing.forEach((r) => bad('missing file: ' + r)) : ok(refs.length + ' local file references resolve');
 
 // 2. data.js loads and has the expected shape
-const D = vm.runInNewContext(dataSrc + ';({CATS,TEAMS,SP,LOTS,S0,L,AV,ORDER,SUB,JP})');
+const D = vm.runInNewContext(dataSrc + ';({CATS,TEAMS,SP,LOTS,S0,L,AV,ORDER,SUB,JP,JPROWS})');
 const iso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00'));
 const nCat = D.CATS.length;
 D.ORDER.forEach((i) => (i >= 0 && i < nCat) ? 0 : bad('ORDER has unknown category ' + i));
@@ -40,6 +40,7 @@ D.SP.forEach((p) => (!p.team || D.TEAMS.some((t) => t.n === p.team)) || bad('Sup
 Object.values(D.LOTS).forEach((g) => Object.entries(g).forEach(([k, l]) => l.forEach((e) => (Array.isArray(e) && e.length >= 2 && e.length <= 3 && e.every((x) => typeof x === 'string' && x)) || bad('LOTS entry in "' + k + '" must be [event, theme, optional note]: ' + JSON.stringify(e)))));
 Object.keys(D.LOTS).forEach((k) => D.TEAMS.some((t) => t.n === k) || bad('LOTS has unknown team "' + k + '"'));
 Object.keys(D.JP).forEach((k) => D.TEAMS.some((t) => t.n === k) || bad('JP (jackpots) has unknown team "' + k + '"'));
+D.JPROWS.flat().forEach((k, i, a) => { D.TEAMS.some((t) => t.n === k) || bad('JPROWS has unknown team "' + k + '"'); a.indexOf(k) === i || bad('JPROWS lists "' + k + '" twice'); });
 Object.entries(D.JP).forEach(([k, g]) => Object.entries(g).forEach(([c, l]) => { D.CATS.some((x) => x.n === c) || bad('JP "' + k + '" has unknown category "' + c + '"');
   l.forEach((e) => (c === 'Simhastra' ? Array.isArray(e) && e.length === 2 && ['Boys', 'Girls'].includes(e[0]) && typeof e[1] === 'string' && e[1] : typeof e === 'string' && e) || bad('JP "' + k + '" › ' + c + ': bad item ' + JSON.stringify(e))); }));
 D.TEAMS.forEach((t) => !t.bn || fs.existsSync(path.join(pub, 'assets/img/teams', t.bn)) || bad('Team "' + t.n + '" banner not found: assets/img/teams/' + t.bn));

@@ -460,7 +460,8 @@ const JP={
  "Centaurians":{"Simhastra":[["Boys","Tennis (Singles)"],["Girls","Badminton (Singles)"]],"Akshara":["செந்தமிழ்ச் செல்வன்"],"Kalakrithi":["Fame & Frame"],"Alankara":["Kavya Nritta"],"Alterverse":["Short Film Trailer"]},
  "Zephyrians":{"Simhastra":[["Boys","Throwball"],["Girls","Pickleball"]],"Akshara":["கவியருவி"],"Kalakrithi":["Monochrome Muse"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Recruitment Reel"]},
  "Kyros":{"Simhastra":[["Boys","Table Tennis (Doubles)"],["Girls","Football"]],"Akshara":["Out of the Deck"],"Kalakrithi":["Petal Palette"],"Alankara":["Miss Fit"],"Alterverse":["Glamoura"]},
- "Valerians":{"Simhastra":[["Boys","Badminton (Singles)"],["Girls","Kho-Kho"]],"Akshara":["The Devil’s Advocate"],"Kalakrithi":["Relics of Power"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Dance Reel"]}
+ "Valerians":{"Simhastra":[["Boys","Badminton (Singles)"],["Girls","Kho-Kho"]],"Akshara":["The Devil’s Advocate"],"Kalakrithi":["Relics of Power"],"Alankara":["Aattam Paattam Kondattam"],"Alterverse":["Dance Reel"]},
+ "Super Giants of Saveetha":{"Simhastra":[["Boys","Volleyball"],["Girls","Basketball"]],"Akshara":["கண்ணில் படும்… கருத்தில் பிடி!"],"Kalakrithi":["Cooking Palette"],"Alankara":["Vilambara Idaivelli"]}
 };
 // The JACKPOTS banners, two to a row, in this order (a team left out here goes at the end)
 const JPROWS=[["Gregorians","Centaurians"],["Zephyrians","Kyros"],["Valerians","Super Giants of Saveetha"],["Azcardians","Invincibles"]];

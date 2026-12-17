@@ -15,7 +15,7 @@
    To change a rule: edit it here and open a pull request. Events already saved pick up the new card the next time
    someone opens and saves them in the scoring site. */
 const RULES=(()=>{
- const P={gen:[50,30,20],sport:[50,40,30],hindi:[30,20,10],k70:[70,50,30],k100:[100,75,50],pof:[100,70,40],alk100:[100,70,50],
+ const P={gen:[50,30,20],sport:[50,30],sport3:[50,30,20],hindi:[30,20,10],k70:[70,50,30],k100:[100,75,50],pof:[100,70,40],alk100:[100,70,50],
   tam100:[100,50,20],debate:[70,50],imperium:[70,50,30],marathon:[50,40,30,20,20,20,20,10,10,10]};
  const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9ऀ-ॿ஀-௿]+/g," ").trim();
  const aw=list=>list.map(([n,pts],i)=>({k:"a"+(i+1),n,pts}));
@@ -55,12 +55,14 @@ const RULES=(()=>{
   if(n===norm("கருத்துக் கச்சேரி – இறுதிச்சுற்று")||n===norm("தெருக்கூத்து"))return card({pts:P.tam100,src:src+" · Points system"});
   return card({src:src+" · Points system (general)"});
  }
- function simhastra(n,raw){
+ function simhastra(n,raw,g){
   const src="Simhastra rulebook";
   const jp=!NOJP_SPORTS.includes(n);
   if(n==="marathon")return card({mode:"marathon",pts:P.marathon,div:["Boys","Girls"],jp:false,src:src+" · Marathon",
    note:"A batch can hold several places. Also: 30 bonus points to the batch with the most finishers within 30 minutes, and points equal to each batch’s attendance percentage."});
-  const o={pts:P.sport,jp,src:src+" (sports: 1st 50, 2nd 40, 3rd 30)"};
+  // organisers’ update (Dec 2026): sports give 1st 50 and 2nd 30; indoor games, cheerleading, swimming and athletics give 50 / 30 / 20
+  const three=g==="Indoor"||["cheerleading","swimming","athletics"].includes(n);
+  const o={pts:three?P.sport3:P.sport,jp,src:"Simhastra · organisers’ update (Dec 2026): "+(three?"1st 50, 2nd 30, 3rd 20":"1st 50, 2nd 30")};
   if(/\(m\/w\)/i.test(raw))o.div=MW;
   if(n==="iron man woman")o.div=["Iron-man","Iron-woman"];
   if(n==="athletics"||n==="swimming"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
@@ -86,7 +88,7 @@ const RULES=(()=>{
   if(e.c===0)return kalakrithi(n);
   if(e.c===1)return alankara(n);
   if(e.c===2)return e.s===0?carre(n):e.s===1?card({pts:P.hindi,jp:false,src:"साहित्य: 30 / 20 / 10 for every event (organisers’ update)",note:"No jackpot: jackpots are for English or Tamil literature."}):tamil(n);
-  if(e.c===3)return simhastra(n,e.n);
+  if(e.c===3)return simhastra(n,e.n,e.g);
   if(e.c===4)return utsav(n);
   if(e.c===5)return card({src:"Alterverse rulebook"});
   return card({});

@@ -30,7 +30,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
 
 1. **Status:** *Live now* or *Completed* (a new event has neither: it hasn’t started). Tap *Live now* again to switch it off. **An event’s points count in the standings only once it is Completed.**
-2. **Placings:** choose the team for 1st, 2nd, 3rd… The points next to each place come from the rulebook (e.g. 50/30/20, Rangotsav 100/75/50, sports 50/40/30, साहित्य 30/20/10). Men’s and women’s sports have separate blocks. If you entered marks under *Live scores*, **Fill placings from marks** does it for you.
+2. **Placings:** choose the team for 1st, 2nd, 3rd… The points next to each place come from the rulebook (e.g. 50/30/20, Rangotsav 100/75/50, sports 50/30 (indoor games, cheerleading, swimming and athletics 50/30/20), साहित्य 30/20/10). Men’s and women’s sports have separate blocks. If you entered marks under *Live scores*, **Fill placings from marks** does it for you.
 3. **Special mentions:** choose the team for each award on the card (Best Starter, Golden Boot, Best Debater…).
 4. **Jackpot** (only on events where the rulebook allows it): tap the teams that placed their jackpot here, and choose who used *Double Dhamaka* or *Fortune’s Flip*. The card works out the points:
    * the winner, if it placed a jackpot here: **+50**, or **+100** with Double Dhamaka;

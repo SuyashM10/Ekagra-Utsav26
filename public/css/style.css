@@ -240,12 +240,19 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .nb li.imp small b{font-weight:600;color:#ff8a8a}
 .nbe{padding:9px 0 8px;text-align:center;font-style:italic;font-size:16px;color:var(--mut)}
 /* lots · jackpots dropdown (same highlighted frame as the notice board) */
-#jp{max-width:560px;margin:0 auto 12px}
-.jph{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 14px;border:1px solid var(--gold2);background:linear-gradient(160deg,rgba(140,16,32,.45),rgba(12,7,8,.94) 58%);box-shadow:0 0 24px rgba(192,24,42,.45),inset 0 0 0 3px rgba(7,4,5,.85),inset 0 0 0 4px rgba(184,146,74,.45);color:var(--gold2);font-weight:700;font-size:15px;letter-spacing:.32em;transition:.3s}
-.jph svg{flex:none;width:17px;height:17px;fill:none;stroke:var(--gold2);stroke-width:1.6;stroke-linejoin:round}
-.jph b{font-size:13px;letter-spacing:0;transition:transform .3s}
-.jph:hover,.jph:focus-visible{box-shadow:0 0 30px rgba(192,24,42,.65),inset 0 0 0 3px rgba(7,4,5,.85),inset 0 0 0 4px rgba(184,146,74,.6);outline:0}
-.jph[aria-expanded=true]{color:#fff4dc}.jph[aria-expanded=true] b{transform:rotate(180deg)}
+#jp{max-width:560px;margin:4px auto 16px}
+.jph{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:64px;padding:14px 46px;border:2px solid #e9c77e;background:radial-gradient(120% 140% at 50% 0%,rgba(200,40,40,.55),rgba(90,10,22,.75) 45%,rgba(14,6,8,.96) 100%);box-shadow:0 0 26px rgba(255,110,40,.5),inset 0 0 0 4px rgba(7,4,5,.8),inset 0 0 0 5px rgba(233,199,126,.6),inset 0 0 26px rgba(255,140,60,.25);color:#f3d79c;font-weight:900;font-size:19px;letter-spacing:.3em;animation:jglow 2.4s ease-in-out infinite;transition:.3s}
+.jph span{margin-right:-.3em;background:linear-gradient(180deg,#fff3d6 15%,#f0c56a 55%,#d38b33 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(255,150,60,.55))}
+.jph:after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,228,170,.38),transparent);animation:sw 3.2s ease-in-out infinite;pointer-events:none}
+.jph svg{flex:none;width:21px;height:21px;fill:#f0c56a;stroke:#fff0c8;stroke-width:1;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,170,70,.9));animation:jtw 2.4s ease-in-out infinite}
+.jph svg+span+svg{animation-delay:1.2s}
+.jph b{position:absolute;right:16px;top:50%;margin-top:-13px;width:26px;height:26px;display:grid;place-items:center;border:1px solid rgba(233,199,126,.7);border-radius:50%;font-size:12px;letter-spacing:0;color:#f3d79c;transition:transform .3s}
+.jph:hover,.jph:focus-visible{box-shadow:0 0 38px rgba(255,120,40,.75),inset 0 0 0 4px rgba(7,4,5,.8),inset 0 0 0 5px rgba(233,199,126,.8),inset 0 0 30px rgba(255,140,60,.35);outline:0}
+.jph[aria-expanded=true]{animation:none;box-shadow:0 0 22px rgba(255,110,40,.45),inset 0 0 0 4px rgba(7,4,5,.8),inset 0 0 0 5px rgba(233,199,126,.6)}.jph[aria-expanded=true] b{transform:rotate(180deg)}
+@keyframes jglow{50%{box-shadow:0 0 44px rgba(255,120,40,.85),0 0 0 1px rgba(255,214,140,.35),inset 0 0 0 4px rgba(7,4,5,.8),inset 0 0 0 5px rgba(233,199,126,.85),inset 0 0 34px rgba(255,150,60,.4)}}
+@keyframes jtw{50%{transform:scale(1.2) rotate(18deg)}}
+@media (max-width:370px){.jph{font-size:16px;gap:9px;padding:14px 42px}.jph svg{width:18px;height:18px}.jph b{right:12px}}
+@media (prefers-reduced-motion:reduce){.jph,.jph:after,.jph svg{animation:none!important}}
 .jpl{border:1px solid rgba(184,146,74,.5);border-top:0;background:#0a0607;padding:8px 10px 12px;animation:fi .35s}
 .jpl[hidden]{display:none}
 .jhn{text-align:center;font-style:italic;font-size:15px;color:var(--mut);margin:0 0 9px}

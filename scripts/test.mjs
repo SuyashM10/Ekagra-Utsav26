@@ -213,11 +213,13 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   assert.equal(cardOf("கருத்துக் கச்சேரி").mode, "none");
   assert.deepEqual(cardOf("கருத்துக் கச்சேரி – இறுதிச்சுற்று").pts, [100, 50, 20]);
   assert.deepEqual(cardOf("Cricket (M/W)").div, ["Men", "Women"]);
-  assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 40, 30]);
+  assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 30]);
+  for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "Iron-man/woman", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
+  for (const n of ["Chess", "Carrom", "Table Tennis", "Badminton", "Pickleball", "Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
   assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n).join(), "Golden Glove,Golden Boot");
   assert.equal(cardOf("Chess").jp, false);
   assert.equal(cardOf("Marathon").mode, "marathon");
-  assert.equal(cardOf("Marathon").pts.length, 10);
+  assert.deepEqual(cardOf("Marathon").pts, [50, 40, 30, 20, 20, 20, 20, 10, 10, 10]);
   assert.deepEqual(cardOf("Dance Reel").pts, [50, 30, 20]);
   assert.equal(cardOf("Banner Reveal").mode, "direct");
   assert.deepEqual(cardOf("Supergame").pts, [70, 50, 30]);
@@ -229,14 +231,14 @@ const withCard = (card, o) => EKS.cleanEvent(Object.assign({ st: "done", card },
 test("cards: placings per division, special mentions and jackpots", () => {
   const card = cardOf("Cricket (M/W)");
   const rec = withCard(card, {
-    res: { Men: ["Kyros", "Valerians", "Zephyrians"], Women: ["Valerians", "Kyros"] },
+    res: { Men: ["Kyros", "Valerians"], Women: ["Valerians", "Kyros"] },
     aw: { a1: "Gregorians" },
     jp: { Men: { t: ["Kyros", "Valerians"], dd: "Kyros" }, Women: { t: ["Zephyrians"] } },
   });
   const r = EKS.computeEvent(rec, {});
-  assert.equal(r.tp.Kyros, 50 + 40 + 100);          // 1st men, 2nd women, own jackpot doubled (other jackpot on the event is ignored)
-  assert.equal(r.tp.Valerians, 40 + 50 + 50);       // 2nd men, 1st women, Zephyrians' lost jackpot goes to the women's winner
-  assert.equal(r.tp.Zephyrians, 30);
+  assert.equal(r.tp.Kyros, 50 + 30 + 100);          // 1st men, 2nd women, own jackpot doubled (other jackpot on the event is ignored)
+  assert.equal(r.tp.Valerians, 30 + 50 + 50);       // 2nd men, 1st women, Zephyrians' lost jackpot goes to the women's winner
+  assert.ok(!r.tp.Zephyrians);                     // sports place only 1st and 2nd
   assert.equal(r.tp.Gregorians, 20);                // special award
   assert.deepEqual(r.winner, ["Kyros", "Valerians"]);
   const ff = EKS.computeEvent(withCard(card, { res: { Men: ["Kyros"] }, jp: { Men: { t: ["Valerians"], ff: "Valerians" } } }), {});

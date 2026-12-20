@@ -162,7 +162,7 @@ const LV=(()=>{
   const names=Object.keys(tot).filter(n=>tot[n]||note[n]).sort((a,b)=>tot[b]-tot[a]);
   const hid=!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n));
   if(!names.length&&!hid&&!awl.length)return none(x.st==="live"?"Live now: the scores are on the LIVE tab.":"No points yet.");
-  return (names.length||hid?`<div class="sub">POINTS FROM THIS ${x.award?"AWARD":"EVENT"}</div><div class="km">`+
+  return (names.length||hid?`<div class="sub">POINTS</div><div class="km">`+
    names.map(n=>{const t=enig()?"":[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`}).join("")+
    (hid?`<div class="kr kpt"><span class="kn"></span><div class="kpn"><b>${lockI} Hidden</b><small>Enigma: scorecard hidden</small></div><strong></strong></div>`:"")+`</div>`:"")+
    (awl.length?`<div class="sub ksp">SPECIAL AWARD${awl.length>1?"S":""}</div><div class="km">`+awl.map(l=>`<div class="kr kpt">${logo(l.n,"sm")}<div class="kpn"><b>${esc(l.n)}</b><small>${esc(l.label)}</small></div><strong>${sgn(l.pts)}<small>PTS</small></strong></div>`).join("")+`</div>`:"")+
@@ -179,8 +179,6 @@ const LV=(()=>{
   if(w.some(([,n])=>!n))return"";
   return w.length?`<div class="kw"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+who(n)).join("")}</div>`:"";
  }
- /* STANDINGS · Events: one section per category, opened one at a time (the list of every event was too long to scroll) */
- const SECS=[["cheer","Cheering",-1],["ace","Ace of the Day",-2],["sur","Surprise Event",-3],["ir",CATS[6].n,6],["c3",CATS[3].n,3],["c0",CATS[0].n,0],["s2",CATS[2].sec[2].n,2],["s0",CATS[2].sec[0].n,2],["s1",CATS[2].sec[1].n,2],["c5",CATS[5].n,5],["c1",CATS[1].n,1],["other","Other points",4]];
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
  /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, then the other UTSAV’26 events (Banner Reveal…).
     The Marathon is a Simhastra event and sits with the other sports */
@@ -205,14 +203,25 @@ const LV=(()=>{
   return `<div class="kct"><div class="kcr kchd"><span class="kcd">DATE</span><span>TEAM</span><span>POINTS</span></div>`+
    rows.map(r=>`<div class="kcr"><span class="kcd">${r.d?f(dt(r.d),{day:"numeric",month:"short"}).toUpperCase():"–"}</span>${logo(r.n,"sm")}<b>${esc(r.n)}</b><strong>${sgn(r.p)}</strong></div>`).join("")+`</div>`;
  }
+ /* STANDINGS · Events: Cheering and Surprise Event as sections on top, then the other categories as cards, three to a row;
+    tapping a card opens its results in a panel under its row (one at a time), pointing at the card */
+ const GRID=[["ace","Ace of the Day","a7",""],["ir",CATS[6].n,"a4",""],["c3",CATS[3].n,"a3",""],["c0",CATS[0].n,"a0",""],["s2",CATS[2].sec[2].n,"a2","Tamil literature"],["s0",CATS[2].sec[0].n,"a2","English literature"],["s1",CATS[2].sec[1].n,"a2","Hindi literature"],["c5",CATS[5].n,"a5",""],["c1",CATS[1].n,"a1",""]];
  function eventsView(){
   const by={},w={live:0,done:1,up:2};Object.keys(D.ev||{}).filter(shownE).forEach(id=>{const k=secOf(id);(by[k]=by[k]||[]).push(id)});
-  return SECS.filter(([k])=>k!=="other"||by.other).map(([k,n,c])=>{
-   const l=(by[k]||[]).sort(k==="ir"?(a,b)=>irRank(a)-irRank(b)||chrono(a,b):(a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
-   const o=openK===k,lv=l.filter(id=>D.ev[id].st==="live").length;
-   const sub=!l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="ace"||k==="sur"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"");
-   return `<div class="kg${o?" o":""}${k==="cheer"||k==="ace"||k==="sur"?" hl":""}" id="kg-${k}"><button class="kgh" data-k="${k}" aria-expanded="${o}">${c<0?`<div class="th ${k==="ace"?"aace":k==="sur"?"asur":"ach"}"></div>`:th(c)}<div><h3>${esc(n).toUpperCase()}</h3><p>${sub}</p></div>${lv?'<i class="kl">LIVE</i>':""}<b class="kar" aria-hidden="true">▾</b></button>`+
-    (o?`<div class="kgb">${k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="sur"?cheerTable(l,"No Surprise Event points yet."):l.length?l.map(evCard).join(""):none("No results yet.")}</div>`:"")+`</div>`}).join("")+
+  const list=k=>(by[k]||[]).sort(k==="ir"?(a,b)=>irRank(a)-irRank(b)||chrono(a,b):(a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
+  const subOf=(k,l)=>{const lv=l.filter(id=>D.ev[id].st==="live").length;return !l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="ace"||k==="sur"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"")};
+  const body=(k,l)=>k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="sur"?cheerTable(l,"No Surprise Event points yet."):l.length?l.map(evCard).join(""):none("No results yet.");
+  const sec=([k,n,c])=>{const l=list(k),o=openK===k,lv=l.filter(id=>D.ev[id].st==="live").length;
+   return `<div class="kg${o?" o":""}${k==="cheer"||k==="sur"?" hl":""}" id="kg-${k}"><button class="kgh" data-k="${k}" aria-expanded="${o}">${c<0?`<div class="th ${k==="sur"?"asur":"ach"}"></div>`:th(c)}<div><h3>${esc(n).toUpperCase()}</h3><p>${subOf(k,l)}</p></div>${lv?'<i class="kl">LIVE</i>':""}<b class="kar" aria-hidden="true">▾</b></button>`+
+    (o?`<div class="kgb">${body(k,l)}</div>`:"")+`</div>`};
+  let cards="";
+  for(let r=0;r<GRID.length;r+=3){const row=GRID.slice(r,r+3);
+   cards+=row.map(([k,n,art,tag])=>{const l=list(k),o=openK===k,lv=l.filter(id=>D.ev[id].st==="live").length;
+    return `<button class="cd ${art} kcc" id="kc-${k}" data-k="${k}" aria-expanded="${o}" aria-controls="kp-${k}">${lv?'<b class="kl">LIVE</b>':""}<i><h3>${esc(n).toUpperCase()}</h3>${tag?`<p>${tag}</p>`:""}</i></button>`}).join("");
+   const at=row.findIndex(([k])=>k===openK);
+   if(at>=0){const [k,n]=row[at],l=list(k);cards+=`<div class="kcp p${at}" id="kp-${k}" role="region" aria-label="${esc(n)}"><div class="kcpt"><h3>${esc(n).toUpperCase()}</h3><p>${subOf(k,l)}</p></div>${body(k,l)}</div>`}
+  }
+  return [["cheer","Cheering",-1],["sur","Surprise Event",-3]].map(sec).join("")+`<div class="kcg">${cards}</div>`+(by.other?sec(["other","Other points",4]):"")+
    `<p class="hn">Tap a category to see its results, newest first.</p>`;
  }
  function renderStandings(){
@@ -287,7 +296,7 @@ const LV=(()=>{
   const it=e.target.closest("#day .it[data-id],#lv .it[data-id]");if(it)return openEv(it.dataset.id);
   const ev=e.target.closest("#lv [data-ev]");if(ev){const id=ev.dataset.ev;if(EK.byId[id])return openEv(id);mode="events";openE.add(id);openK=secOf(id);goTab("standings");renderStandings();return void setTimeout(()=>{const k=document.getElementById("k-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const t=e.target.closest("#sgv [data-t]");if(t){openT.has(t.dataset.t)?openT.delete(t.dataset.t):openT.add(t.dataset.t);return renderStandings()}
-  const k=e.target.closest("#sgv [data-k]");if(k){openK=openK===k.dataset.k?"":k.dataset.k;renderStandings();const g=openK&&document.getElementById("kg-"+openK);if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
+  const k=e.target.closest("#sgv [data-k]");if(k){openK=openK===k.dataset.k?"":k.dataset.k;renderStandings();const g=openK&&(document.getElementById("kg-"+openK)||document.getElementById("kc-"+openK));if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
   const evd=e.target.closest("#lv [data-evd]");if(evd)return openEv(evd.dataset.evd,1);
   const lv=e.target.closest("#lv [data-lv]");if(lv){const id=lv.dataset.lv;openL.has(id)?openL.delete(id):openL.add(id);return renderLive()}
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}

@@ -58,8 +58,8 @@ const RULES=(()=>{
  function simhastra(n,raw,g){
   const src="Simhastra rulebook";
   const jp=!NOJP_SPORTS.includes(n);
-  if(n==="marathon")return card({mode:"marathon",pts:P.marathon,div:["Boys","Girls"],jp:false,src:src+" · Marathon",
-   note:"A batch can hold several places. Also: 30 bonus points to the batch with the most finishers within 30 minutes, and points equal to each batch’s attendance percentage."});
+  // organisers’ update (Dec 2026): the Marathon is scored as one final score per batch, typed in (no top-10 placings)
+  if(n==="marathon")return card({mode:"direct",pts:[],jp:false,src:"Simhastra · organisers’ update (Dec 2026): Marathon final scores",note:"Type each batch’s final Marathon score."});
   // organisers’ update (Dec 2026): sports give 1st 50 and 2nd 30; indoor games, cheerleading, swimming and athletics give 50 / 30 / 20
   const three=g==="Indoor"||["cheerleading","swimming","athletics"].includes(n);
   const o={pts:three?P.sport3:P.sport,jp,src:"Simhastra · organisers’ update (Dec 2026): "+(three?"1st 50, 2nd 30, 3rd 20":"1st 50, 2nd 30")};

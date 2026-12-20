@@ -1,5 +1,5 @@
 /* EKAGRA UTSAV’26 - scoring site (/admin).
-   Scores tab: pick an event (Batch Money Collection, Overall awards, Cheering, or a day, then its event) and its scoring card loads (rules.js: placings, special mentions, jackpot, marathon, direct points),
+   Scores tab: pick an event (Batch Money Collection, Overall awards, Cheering, Ace of the Day, or a day, then its event) and its scoring card loads (rules.js: placings, special mentions, jackpot, marathon, direct points),
    plus optional live scores (teams, rounds, marks) for the LIVE tab. Save writes to /api/admin; the public site shows it within ~10 s.
    Adjust scores (button in the top bar): manual +/- points for any team, tied to an event or general; they count at once.
    Superpowers tab: who holds each power, and Enigma on/off. Notices tab: the notice board on the main site's schedule page.
@@ -18,16 +18,18 @@ const sgn=v=>(v>0?"+":"")+EK.fmt(v);
 const today=()=>new Date().toLocaleDateString("en-CA");
 const DAYS=[...new Set(EK.order.map(e=>e.d))];   // festival days that have events, in order
 const dparts=d=>{const x=new Date(d+"T00:00:00"),f=o=>x.toLocaleDateString("en-IN",o);return{wd:f({weekday:"short"}).toUpperCase(),day:f({day:"numeric"}),mon:f({month:"short"}).toUpperCase(),long:f({weekday:"long"}),full:f({day:"numeric",month:"long"}),dm:f({day:"numeric",month:"short"})}};
-/* fixed points entries, typed by hand: Batch Money Collection (no date) and Cheering (one per festival day).
+/* fixed points entries, typed by hand: Batch Money Collection (no date), Cheering and Ace of the Day (one per festival day).
    Entries saved earlier with "+ New points entry" are recognised by name (and date) and keep their own id. */
 const SLOTS=[{id:"xbmcelysium",g:"bmc",name:"Batch Money Collection ~ Elysium’26",m:/elysium/i,date:""},
  {id:"xbmcekagra",g:"bmc",name:"Batch Money Collection ~ Ekagra’26",m:/ekagra/i,date:""},
- ...DAYS.map(d=>({id:"xcheer"+d.replace(/-/g,""),g:"cheer",name:"Cheering ("+dparts(d).dm+")",date:d}))];
+ ...DAYS.map(d=>({id:"xcheer"+d.replace(/-/g,""),g:"cheer",name:"Cheering ("+dparts(d).dm+")",date:d})),
+ ...DAYS.map(d=>({id:"xace"+d.replace(/-/g,""),g:"ace",name:"Ace of the Day ("+dparts(d).dm+")",date:d}))];
 const SLOTID=new Set(SLOTS.map(x=>x.id));
-const SLHINT={bmc:"No date or time. Type each team’s points: they count in the standings as soon as they are saved.",cheer:"Cheering points for this day, typed by hand. They count in the standings as soon as they are saved."};
+const SLHINT={bmc:"No date or time. Type each team’s points: they count in the standings as soon as they are saved.",cheer:"Cheering points for this day, typed by hand. They count in the standings as soon as they are saved.",ace:"Ace of the Day points for this day, typed by hand. They count in the standings as soon as they are saved."};
+const SLNAME={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day"};
 function slotMap(){   // slot → id it is saved under; id → slot; saved entries that are not a slot
  const of={},back={},taken=new Set(),xs=Object.keys(S.ev).filter(k=>isX(k)&&!SLOTID.has(k));
- const fits=(sl,r)=>{const n=r.name||"";return sl.g==="bmc"?/batch\s*money/i.test(n)&&sl.m.test(n):/^cheer/i.test(n)&&r.date===sl.date};
+ const fits=(sl,r)=>{const n=r.name||"";return sl.g==="bmc"?/batch\s*money/i.test(n)&&sl.m.test(n):sl.g==="ace"?/^ace of the day/i.test(n)&&r.date===sl.date:/^cheer/i.test(n)&&r.date===sl.date};
  SLOTS.forEach(sl=>{const k=S.ev[sl.id]?sl.id:xs.find(o=>!taken.has(o)&&fits(sl,S.ev[o]))||sl.id;taken.add(k);of[sl.id]=k;back[k]=sl});
  return{of,back,other:xs.filter(k=>!taken.has(k))};
 }
@@ -36,7 +38,7 @@ const teamOpts=(v,blank)=>`<option value="">${blank||"—"}</option>`+TN.map(n=>
 const meta=(id,rec)=>{
  const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};
  const a=RULES.awardById[id];if(a)return{name:a.name,cat:CATS[a.c].n+" · Overall awards",d:"",t:"",c:a.c};
- const sl=slotOf(id);if(sl)return sl.g==="bmc"?{name:sl.name,cat:"Batch Money Collection",d:"",t:"",c:4}:{name:sl.name,title:"Cheering",cat:dlong(sl.date),d:"",t:"",c:4};
+ const sl=slotOf(id);if(sl)return sl.g==="bmc"?{name:sl.name,cat:"Batch Money Collection",d:"",t:"",c:4}:{name:sl.name,title:SLNAME[sl.g],cat:dlong(sl.date),d:"",t:"",c:4};
  rec=rec||S.ev[id]||{};return{name:rec.name||"Points entry",cat:"Other points (not on the schedule)",d:rec.date||"",t:"",c:4};
 };
 const freshCard=id=>clone(isX(id)?RULES.directCard():isA(id)?RULES.awardById[id].card:RULES.cardFor(EK.byId[id]));
@@ -125,30 +127,32 @@ function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b
  scrollTo({top:0});
 }
 
-/* ---------- event picker: Batch Money Collection, Overall awards, Cheering, then the days; one section opens at a time ---------- */
+/* ---------- event picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, then the days; one section opens at a time ---------- */
 const pk={open:false,g:""};
 const stOf=id=>{const r=S.ev[id];return!r?"":r.award?"done":r.st==="live"?"live":r.st==="done"?"done":"saved"};
 const MK={live:["●","Live"],done:["✓","Completed"],saved:["◦","Saved"]};
 const mk=id=>{const v=MK[stOf(id)];return v?`<i class="pm ${stOf(id)}" title="${v[1]}" aria-label="${v[1]}">${v[0]}</i>`:`<i class="pm"></i>`};
 const ICON={bmc:'<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM5.5 7.5l9-3.5 1.4 3.5M16 13.5h2"/>',
  aw:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
- cheer:'<path d="M4 10v4h3l6 4.5v-13L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',other:'<path d="M12 5v14M5 12h14"/>'};
+ cheer:'<path d="M4 10v4h3l6 4.5v-13L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+ ace:'<path d="M12 3.5C9.6 7 5 9.4 5 13.2a3.4 3.4 0 0 0 5.9 2.3L10 20.5h4l-.9-5a3.4 3.4 0 0 0 5.9-2.3c0-3.8-4.6-6.2-7-9.7z"/>',other:'<path d="M12 5v14M5 12h14"/>'};
 const dchip=d=>{const p=dparts(d);return `<span class="dc${d===today()?" now":""}" aria-hidden="true"><small>${p.wd}</small><b>${p.day}</b><small>${p.mon}</small></span>`};
 const ichip=k=>`<span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
 function info(id){   // what the closed picker shows for the open event
  const e=EK.byId[id];if(e)return{chip:dchip(e.d),title:nm(e),sub:EK.cat(e)+(e.t?" · "+EK.t12(e.t):"")};
  const a=RULES.awardById[id];if(a){const[c,w]=a.name.split(" · ");return{chip:ichip("aw"),title:c,sub:"Overall awards · "+(w||"")}}
- const sl=slotOf(id);if(sl){const p=sl.date&&dparts(sl.date);return sl.g==="bmc"?{chip:ichip("bmc"),title:sl.name,sub:"No date · points by hand"}:{chip:dchip(sl.date),title:"Cheering",sub:p.long+", "+p.full}}
+ const sl=slotOf(id);if(sl){const p=sl.date&&dparts(sl.date);return sl.g==="bmc"?{chip:ichip("bmc"),title:sl.name,sub:"No date · points by hand"}:{chip:dchip(sl.date),title:SLNAME[sl.g],sub:p.long+", "+p.full}}
  const r=S.ev[id]||(cur&&cur.id===id?cur.rec:{});return{chip:r.date?dchip(r.date):ichip("other"),title:r.name||"Points entry",sub:"Other points"+(r.date?" · "+dparts(r.date).full:"")};
 }
 function panelHTML(){
  const M=slotMap(),cid=cur&&cur.id,cd=cur&&EK.byId[cid]?EK.byId[cid].d:"";
  const row=(id,chip,title,sub)=>`<button class="pe${id===cid?" on":""}" data-pick="${esc(id)}">${chip}<span class="pn"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${mk(id)}</button>`;
  const sec=(g,chip,title,sub,body,cls)=>{const o=pk.g===g;return `<div class="pg${o?" open":""}${cls||""}"><button class="ph" data-g="${esc(g)}" aria-expanded="${o}">${chip}<span class="pn"><b>${title}</b><small>${sub}</small></span><i class="cv" aria-hidden="true"></i></button>${o?`<div class="pb">${body()}</div>`:""}</div>`};
- const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),n=(k,one,many)=>k+" "+(k===1?one:many);
+ const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),n=(k,one,many)=>k+" "+(k===1?one:many);
  let h=sec("bmc",ichip("bmc"),"Batch Money Collection","2 entries · no date · points by hand",()=>bm.map(x=>row(M.of[x.id],"",x.name,"Points by hand")).join(""));
  h+=sec("aw",ichip("aw"),"Overall awards",n(RULES.AWARDS.length,"category","categories")+" · counted at once",()=>RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return row(a.id,"",c,w||"")}).join(""));
  h+=sec("cheer",ichip("cheer"),"Cheering","Points by hand, day by day",()=>ch.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
+ h+=sec("ace",ichip("ace"),"Ace of the Day","Points by hand, day by day",()=>ac.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
  if(M.other.length)h+=sec("other",ichip("other"),"Other points",n(M.other.length,"entry","entries")+" saved earlier",()=>M.other.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):"",r.name||"Points entry",r.date?dparts(r.date).full:"")}).join(""));
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
@@ -198,7 +202,7 @@ const HINT={up:"Not started: tap Live now when it starts, or Completed when its 
 function renderEvent(){
  const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":X?"entry":"event";
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
-  cur.changed?`<div class="banner">${SL?`This entry now sits under <b>${SL.g==="bmc"?"Batch Money Collection":"Cheering"}</b>${SL.g==="bmc"?", with its new name and no date":""}. Check the points and tap <b>Save</b>: the totals do not change.`:"The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it."}</div>`:"";
+  cur.changed?`<div class="banner">${SL?`This entry now sits under <b>${SLNAME[SL.g]}</b>${SL.g==="bmc"?", with its new name and no date":""}. Check the points and tap <b>Save</b>: the totals do not change.`:"The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it."}</div>`:"";
  $("#ed").innerHTML=banner+`
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
@@ -471,11 +475,12 @@ mbox.addEventListener("change",e=>{const t=e.target,f=t.dataset.mf;if(!f||!mc||t
  mDirty(true);renderMatch()});
 
 /* ---------- Adjust scores ---------- */
-function adjOptions(){   // same order as the picker: Batch Money Collection, Overall awards, Cheering, other entries, then the days
+function adjOptions(){   // same order as the picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, other entries, then the days
  const M=slotMap(),o=(id,t)=>`<option value="${esc(id)}">${esc(t)}</option>`,g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  return `<optgroup label="Batch Money Collection">${SLOTS.filter(x=>x.g==="bmc").map(x=>o(M.of[x.id],x.name)).join("")}</optgroup>`+
   `<optgroup label="Overall awards">${RULES.AWARDS.map(a=>o(a.id,a.name)).join("")}</optgroup>`+
   `<optgroup label="Cheering">${SLOTS.filter(x=>x.g==="cheer").map(x=>o(M.of[x.id],"Cheering — "+dlabel(x.date))).join("")}</optgroup>`+
+  `<optgroup label="Ace of the Day">${SLOTS.filter(x=>x.g==="ace").map(x=>o(M.of[x.id],"Ace of the Day — "+dlabel(x.date))).join("")}</optgroup>`+
   (M.other.length?`<optgroup label="Other points">${M.other.map(id=>o(id,S.ev[id].name||"Points entry")).join("")}</optgroup>`:"")+
   DAYS.map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>o(e.id,nm(e)+" — "+EK.cat(e))).join("")}</optgroup>`).join("");
 }

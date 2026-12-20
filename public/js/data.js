@@ -16,30 +16,6 @@ const CATS=[                          // rb = Canva rulebook link for that categ
 const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)",bn:"banner-gregorians.webp"},{n:"Centaurians",c:"t1",a:"rgba(201,138,61,.28)",bn:"banner-centaurians.webp"},{n:"Zephyrians",c:"t2",a:"rgba(214,63,181,.28)",bn:"banner-zephyrians.webp"},{n:"Kyros",c:"t3",a:"rgba(61,125,214,.3)",bn:"banner-kyros.webp"},{n:"Valerians",c:"t4",a:"rgba(194,58,30,.3)",bn:"banner-valerians.webp"},{n:"Azcardians",c:"t5",a:"rgba(200,30,30,.26)",bn:"banner-azcardians.webp"},{n:"Super Giants of Saveetha",c:"t6",a:"rgba(224,184,74,.25)",sh:"SOS",bn:"banner-super-giants-of-saveetha.webp"},{n:"Invincibles",c:"t7",a:"rgba(230,230,230,.2)",bn:"banner-invincibles.webp",with:"Super Giants of Saveetha"}];
 // Superpowers. team = name of the team that holds it (exactly as in TEAMS), rules = description text. Fill these in later.
 const SP=[
- {n:"YIN YANG",e:"Change the Fixture",c:"s0",team:"",rules:[
-  "This power allows a team to request a change in the existing fixture or match-up of a specific event.",
-  "The team may propose swapping its assigned opponent or match position with another eligible team.",
-  "The requested change is subject to fixture feasibility and approval by the organising committee.",
-  "The power can only be activated before the commencement of the respective event.",
-  "Once the revised fixture is approved, it becomes final and cannot be changed again using the same power."]},
- {n:"FORTUNE’S FLIP",e:"Shift the Jackpot",c:"s1",team:"",rules:[
-  "This power allows a team to save and relocate its jackpot if it loses the event on which it was initially placed.",
-  "If the team loses the event, its jackpot points will not be transferred to the opposing team. Instead, the team can shift the jackpot to one upcoming event of its choice.",
-  "The jackpot can be shifted only once and must be placed on an upcoming event.",
-  "This power can be used only once per team."],
-  ex:"If a team places its jackpot on Event 3 and loses, it can move the jackpot to Event 5 and attempt to win it there instead."},
- {n:"CHAOS DECREE",e:"Mend the Rules",c:"s2",team:"",rules:[
-  "This power allows a team to propose one modification to an existing rule of a specific event.",
-  "The proposed modification must be clearly stated and submitted to the organising committee before the event begins.",
-  "The modification must not alter the fundamental objective of the event or compromise fairness and safety.",
-  "The organising committee reserves the right to approve, reject or modify the proposed change.",
-  "Once approved, the revised rule will apply to the specified event."]},
- {n:"ENIGMA",e:"Hide your Scorecard",c:"s3",team:"",rules:[
-  "This power allows a team to conceal its scorecard from all competing teams.",
-  "The team’s scores and accumulated points will remain confidential throughout the period of activation.",
-  "The organising committee will retain access to the actual scores for verification and record-keeping.",
-  "The concealed scorecard will not be disclosed to other teams until the power expires or is officially revoked.",
-  "This power does not alter, withhold or affect the actual points awarded to the team."]},
  {n:"DOUBLE DHAMAKA",e:"Double the Jackpot",c:"s4",team:"",rules:[
   "When a team activates this power on a specific event, the jackpot points awarded for winning that event will be doubled.",
   "This power must be used in combination with the Jackpot power.",
@@ -52,7 +28,31 @@ const SP=[
   "Teams will have 24 hours (1 day) from the time of lot selection to exercise this power and complete the theme exchange.",
   "Once the exchange is decided, the new theme allocation must be immediately communicated to the organising batch for confirmation.",
   "Once executed and communicated, the theme exchange is final and cannot be reversed."],
-  ex:"If your team is assigned Mythology and another team gets Cyberpunk, you can exchange your themes."}];
+  ex:"If your team is assigned Mythology and another team gets Cyberpunk, you can exchange your themes."},
+ {n:"CHAOS DECREE",e:"Mend the Rules",c:"s2",team:"",rules:[
+  "This power allows a team to propose one modification to an existing rule of a specific event.",
+  "The proposed modification must be clearly stated and submitted to the organising committee before the event begins.",
+  "The modification must not alter the fundamental objective of the event or compromise fairness and safety.",
+  "The organising committee reserves the right to approve, reject or modify the proposed change.",
+  "Once approved, the revised rule will apply to the specified event."]},
+ {n:"FORTUNE’S FLIP",e:"Shift the Jackpot",c:"s1",team:"",rules:[
+  "This power allows a team to save and relocate its jackpot if it loses the event on which it was initially placed.",
+  "If the team loses the event, its jackpot points will not be transferred to the opposing team. Instead, the team can shift the jackpot to one upcoming event of its choice.",
+  "The jackpot can be shifted only once and must be placed on an upcoming event.",
+  "This power can be used only once per team."],
+  ex:"If a team places its jackpot on Event 3 and loses, it can move the jackpot to Event 5 and attempt to win it there instead."},
+ {n:"YIN YANG",e:"Change the Fixture",c:"s0",team:"",rules:[
+  "This power allows a team to request a change in the existing fixture or match-up of a specific event.",
+  "The team may propose swapping its assigned opponent or match position with another eligible team.",
+  "The requested change is subject to fixture feasibility and approval by the organising committee.",
+  "The power can only be activated before the commencement of the respective event.",
+  "Once the revised fixture is approved, it becomes final and cannot be changed again using the same power."]},
+ {n:"ENIGMA",e:"Hide your Scorecard",c:"s3",team:"",rules:[
+  "This power allows a team to conceal its scorecard from all competing teams.",
+  "The team’s scores and accumulated points will remain confidential throughout the period of activation.",
+  "The organising committee will retain access to the actual scores for verification and record-keeping.",
+  "The concealed scorecard will not be disclosed to other teams until the power expires or is officially revoked.",
+  "This power does not alter, withhold or affect the actual points awarded to the team."]}];
 // Lots per team: LOTS["Team name"]={"Group":[["Event name","Theme","optional note"], ...], ...}  (groups show in the order written; team name must match TEAMS)
 const LOTS={
  "Gregorians":{

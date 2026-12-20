@@ -294,6 +294,8 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 /* cheering emblem */
 .ach{background-image:url(../assets/img/symbols/symbol-cheering.webp);background-color:#0c0708;background-size:100%;background-position:center;background-repeat:no-repeat}
 .th.ach{background-size:100%;background-position:center}
+.aace{background-image:url(../assets/img/symbols/symbol-ace-of-the-day.webp);background-color:#0c0708;background-size:cover;background-position:center;background-repeat:no-repeat}
+.th.aace{background-size:cover;background-position:center}
 /* standings · events: points from this event, with each team's placing and notes */
 .kpn{flex:1;min-width:0}.kpn b{display:block}.kpn small{display:block;margin-top:2px;font-family:var(--nu);font-size:11.5px;letter-spacing:.04em;line-height:1.35;color:var(--mut)}
 .kpt strong{align-self:center}

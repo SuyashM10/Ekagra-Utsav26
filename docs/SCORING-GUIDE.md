@@ -25,6 +25,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 | **Batch Money Collection** | *Batch Money Collection ~ Elysium’26* and *~ Ekagra’26*: no date or time, points typed by hand. |
 | **Overall awards** | One line per category with an overall award (Carré Noir, வாகை சூடவா, Alankara, Simhastra). |
 | **Cheering** | One line per festival day: type that day’s cheering points by hand. |
+| **Ace of the Day** | One line per festival day, like Cheering: type that day’s Ace of the Day points by hand. |
 | **The days** (date in a box, today in red) | Tap a day to see its events, then tap the event. |
 
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
@@ -36,7 +37,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
    * the winner, if it placed a jackpot here: **+50**, or **+100** with Double Dhamaka;
    * otherwise a losing team’s jackpot gives **+50 to the winner** (never doubled), unless that team used Fortune’s Flip: then record its jackpot on the event it moves it to;
    * several jackpots on one event still give a single jackpot.
-5. **Marathon:** boys’ and girls’ top 10 (one batch can hold several places), the batch with the most finishers within 30 minutes (+30), and each batch’s attendance % (points = the percentage).
+5. **Marathon:** type each batch’s **final Marathon score** (organisers’ update, Dec 2026; no top-10 placings). On the main site it shows simply as *Marathon*.
 6. **Points** (events with no points table, e.g. Banner Reveal, and points entries): type each team’s points.
 7. **Points from this event** shows exactly what each team gets, line by line, as you fill in the card.
 8. Tap **Save** (bottom bar). “Unsaved changes” in the bar means it is not on the website yet.
@@ -78,10 +79,10 @@ Athletics and Swimming have an **Individual events** card under the scoring card
 * These are **results only**: they show on the event's card in the schedule, but give no points. Athletics and Swimming points still come from the placings (Men, Women) on the scoring card above.
 * The list comes from `SUB` in `public/js/data.js` (the same list shown under the event in the schedule and on the Events tab). Field events are held for men and women separately.
 
-## Overall awards, Batch Money Collection and Cheering
+## Overall awards, Batch Money Collection, Cheering and Ace of the Day
 
 * **Overall awards:** awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.
-* **Batch Money Collection** and **Cheering:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
+* **Batch Money Collection**, **Cheering** and **Ace of the Day:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
 * The entries made earlier with *+ New points entry* (Batch Money Collection for Elysium’26 / EKAGRA’26, Cheering 10 Dec) were moved into these sections with their points. Open each once and tap **Save** to give it its new name. Any other entry made that way shows under **Other points**. For one-off points, use **Adjust scores**.
 
 ## Adjust scores

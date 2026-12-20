@@ -7,7 +7,7 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 | Main site | What it shows |
 |---|---|
 | **LIVE** tab | One section per live event (an event marked *Live now*, or with a match marked *Live now*), earliest start first, with a LIVE tag. Events tagged *Upcoming* in the scoring site follow, with an UPCOMING tag; tapping one opens its event card. Tapping it shows its matches, newest on top, each as the two teams’ name banners with their scores under them, *VS* between (men’s matches tinted blue, women’s pink; banners: `bn` in data.js, files in `assets/img/teams`), or the live rounds for events scored with marks, and an *Event details* button (date, time, venue). Then the overall standings and the latest results. A red dot on the tab means something is live. |
-| **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see its events: name, date and placing, plus any special mention, jackpot or adjustment. **Events:** one section per category, opened by a tap: Cheering (team, points and date), Ace of the Day (team, points and date), Imperium Royale (Batch Money Collection ~ Elysium’26, ~ Ekagra’26, Supergame, then Banner Reveal), Simhastra (including the Marathon), Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara. Each event shows its winner and the points per team, with each team’s placing, special mentions, jackpot and adjustments noted under its name. |
+| **STANDINGS** tab | **Teams:** teams ranked by tournament points; tap a team to see its events: name, date and placing, plus any special mention, jackpot or adjustment. **Events:** one section per category, opened by a tap: Cheering (team, points and date), Ace of the Day (team, points and date), Surprise Event (team, points and date), Imperium Royale (Batch Money Collection ~ Elysium’26, ~ Ekagra’26, Supergame, then Banner Reveal), Simhastra (including the Marathon), Kalakrithi, வாகை சூடவா, Carré Noir, साहित्य, Alterverse, Alankara. Each event shows its winner and the points per team, with each team’s placing, special mentions, jackpot and adjustments noted under its name. |
 | **Schedule** | The **Notice board** at the top shows the 5 newest notices. Tapping an event opens its card: date, time, venue, status and the placings so far. Live events get a LIVE badge. |
 | **Powers** tab | “Allotted to” shows the team chosen in the scoring site. |
 
@@ -26,6 +26,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 | **Overall awards** | One line per category with an overall award (Carré Noir, வாகை சூடவா, Alankara, Simhastra). |
 | **Cheering** | One line per festival day: type that day’s cheering points by hand. |
 | **Ace of the Day** | One line per festival day, like Cheering: type that day’s Ace of the Day points by hand. |
+| **Surprise Event** | One line per festival day, like Cheering: type that day’s Surprise Event points by hand. |
 | **The days** (date in a box, today in red) | Tap a day to see its events, then tap the event. |
 
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
@@ -79,10 +80,10 @@ Athletics and Swimming have an **Individual events** card under the scoring card
 * These are **results only**: they show on the event's card in the schedule, but give no points. Athletics and Swimming points still come from the placings (Men, Women) on the scoring card above.
 * The list comes from `SUB` in `public/js/data.js` (the same list shown under the event in the schedule and on the Events tab). Field events are held for men and women separately.
 
-## Overall awards, Batch Money Collection, Cheering and Ace of the Day
+## Overall awards, Batch Money Collection, Cheering, Ace of the Day and Surprise Event
 
 * **Overall awards:** awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.
-* **Batch Money Collection**, **Cheering** and **Ace of the Day:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
+* **Batch Money Collection**, **Cheering**, **Ace of the Day** and **Surprise Event:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
 * The entries made earlier with *+ New points entry* (Batch Money Collection for Elysium’26 / EKAGRA’26, Cheering 10 Dec) were moved into these sections with their points. Open each once and tap **Save** to give it its new name. Any other entry made that way shows under **Other points**. For one-off points, use **Adjust scores**.
 
 ## Adjust scores

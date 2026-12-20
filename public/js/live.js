@@ -71,12 +71,17 @@ const LV=(()=>{
   if(i.hidden)return `<p class="kmr kmx">${lockI} Score hidden (Enigma)</p>`;
   let A,B;   // [score, small line]
   if(K==="cricket"){const f=t=>{const k=i.inn.findIndex(x=>x.t===t),x=i.inn[k];return x.done||x.on||x.r||x.w||x.ov!=="0"?[x.r+"/"+x.w,x.ov+" ov"]:["–",k?"yet to bat":""]};A=f("a");B=f("b")}
-  else if(i.sides){const u=K==="sets"&&m.sc.bo>1?"sets":"";A=[i.sides[0].main,u];B=[i.sides[1].main,u]}
+  else if(i.sides){const u=v=>K==="sets"&&m.sc.bo>1?(v==="1"?"set":"sets"):"";A=[i.sides[0].main,u(i.sides[0].main)];B=[i.sides[1].main,u(i.sides[1].main)]}
   else return"";
   const side=(t,x)=>`<div class="k3c">${banner(m[t]||"")}<div class="k3s"><strong>${esc(x[0])}</strong>${x[1]?`<small>${esc(x[1])}</small>`:""}</div></div>`;
-  const extra=[i.pens?"PENALTIES "+i.pens:"",K==="sets"&&m.sc.bo>1&&m.st!=="done"&&i.sets.length>1?i.sets.slice(0,-1).map((x,j)=>"SET "+(j+1)+" "+x[0]+"–"+x[1]).join(" · "):""].filter(Boolean).join(" · ");
-  const res=i.text&&!(K==="cricket"&&/ batting · /.test(i.text))&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";   // overs already show beside the score
-  return `<div class="k3">${side("a",A)}<i>VS</i>${side("b",B)}</div>`+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
+  const extra=i.pens?"PENALTIES "+i.pens:"";
+  /* a match played over several sets (volleyball final…): every set's score, the one being played marked NOW, and the result in sets */
+  const multi=K==="sets"&&m.sc.bo>1&&i.sets&&i.sets.length;
+  const sets=multi?`<div class="kset">${i.sets.map((x,j)=>{const now=m.st==="live"&&j===i.sets.length-1&&EKM.setWin(x,m.sc.to)<0,w=x[0]>x[1]?0:x[1]>x[0]?1:-1;
+   return `<span class="${now?"now":""}"><small>SET ${j+1}${now?" · NOW":""}</small><b><em class="${w===0&&!now?"w":""}">${x[0]}</em> – <em class="${w===1&&!now?"w":""}">${x[1]}</em></b></span>`}).join("")}</div>`:"";
+  const res=multi&&i.win?`${i.win==="a"?ms.a:ms.b} won ${m.fin?"the final ":""}${Math.max(...i.setsWon)}–${Math.min(...i.setsWon)} in sets`
+   :i.text&&!(K==="cricket"&&/ batting · /.test(i.text))&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";   // overs already show beside the score
+  return `<div class="k3">${side("a",A)}<i>VS</i>${side("b",B)}</div>`+sets+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
  }
  /* a match in a LIVE section: no LIVE tag (the section has it); men's matches tinted blue, women's pink */
  const gcl=m=>{const d=m.div||"";return/women|girl|iron-woman/i.test(d)?" gw":/\bmen\b|boys|iron-man/i.test(d)?" gm":""};

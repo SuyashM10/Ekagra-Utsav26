@@ -64,7 +64,7 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
 2. Type the score as it stands:
    * **Cricket:** who bats first, then runs, wickets and overs (like 5.3) for each innings. The result is worked out: *need 15 runs from 17 balls*, *won by 14 runs*, *won by 7 wickets*. Overs per innings come from the rulebook (men 6, final 8; women 3, final 5).
    * **Basketball, Football, Kabaddi, Kho-Kho, Dodgeball:** each team's score. Football: the penalty shoot-out score, only if the match is tied.
-   * **Volleyball, Throwball, Tennikoit:** the points of each set (best of 3 in the volleyball and tennikoit finals).
+   * **Volleyball, Throwball, Tennikoit:** the points of each set (best of 3 in the volleyball and tennikoit finals). On the main site’s LIVE tab a match of several sets shows the sets won, every set’s score (the one being played marked *NOW*) and, once won, *… won the final 2–1 in sets*.
    * **Tennis:** games won by each player.
 3. Set the status (**Live now** or **Final**; a new match has neither until it starts, and tapping *Live now* again switches it off) and tap **Save** (bottom bar). Update the score and save again whenever you like; the website shows the last saved score within about 10 seconds.
 4. **Match details**: change the name, division, teams or format (set points, best of, games to win), add a note, or delete the match.

@@ -218,8 +218,8 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   for (const n of ["Chess", "Carrom", "Table Tennis", "Badminton", "Pickleball", "Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
   assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n).join(), "Golden Glove,Golden Boot");
   assert.equal(cardOf("Chess").jp, false);
-  assert.equal(cardOf("Marathon").mode, "marathon");
-  assert.deepEqual(cardOf("Marathon").pts, [50, 40, 30, 20, 20, 20, 20, 10, 10, 10]);
+  assert.equal(cardOf("Marathon").mode, "direct");           // organisers’ update: one final score per batch
+  assert.equal(cardOf("Marathon").div.length, 0);
   assert.deepEqual(cardOf("Dance Reel").pts, [50, 30, 20]);
   assert.equal(cardOf("Banner Reveal").mode, "direct");
   assert.deepEqual(cardOf("Supergame").pts, [70, 50, 30]);
@@ -250,7 +250,9 @@ test("cards: placings per division, special mentions and jackpots", () => {
 });
 
 test("cards: marathon, direct points, none, award cards", () => {
-  const m = EKS.computeEvent(withCard(cardOf("Marathon"), {
+  const mar = Object.assign(plain(cardOf("Marathon")), { mode: "marathon", pts: [50, 40, 30, 20, 20, 20, 20, 10, 10, 10], div: ["Boys", "Girls"] });   // the top-10 engine stays for saved records
+  assert.deepEqual(EKS.computeEvent(withCard(cardOf("Marathon"), { dp: { Kyros: 120, Valerians: 95 } }), {}).tp, { Kyros: 120, Valerians: 95 });
+  const m = EKS.computeEvent(withCard(mar, {
     res: { Boys: ["Kyros", "Kyros", "Valerians", "Kyros", "", "", "", "Valerians"], Girls: ["Valerians"] },
     mx: { b30: "Kyros", att: { Kyros: 82.5, Valerians: 140 } } }), {});
   assert.equal(m.tp.Kyros, 50 + 40 + 20 + 30 + 82.5);

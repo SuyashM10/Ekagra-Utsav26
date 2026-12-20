@@ -570,13 +570,15 @@ function renderStand(){
  const rows=Object.values(T).sort((a,b)=>b.total-a.total||TN.indexOf(a.n)-TN.indexOf(b.n));rows.forEach((r,i)=>r.rank=i&&rows[i-1].total===r.total?rows[i-1].rank:i+1);
  const evName=id=>{if(!id)return["Adjustments",""];const m=meta(id);return[m.title||m.name,m.cat]};
  const pts=v=>(v>0?"+":"")+EK.fmt(v);
+ /* when the points were added: the time the event was marked Completed (else its last save); for adjustments, the latest one */
+ const when=(id,n)=>id?((S.ev[id]||{}).dn||(S.ev[id]||{}).at||0):Math.max(0,...S.adj.filter(a=>host(a.n)===n).map(a=>a.at||0));
  const heldNames=cfg.hold.map(c=>CATS[c].n);
  $("#t-stand").innerHTML=`<div class="card"><h3>Overall standings</h3>
-  <p class="hint">Every completed event and adjustment saved here, including what the main site doesn’t show. Tap a batch to see where its points came from.</p>
+  <p class="hint">Every completed event and adjustment saved here, including what the main site doesn’t show. Tap a batch to see where its points came from, the most recently added first.</p>
   ${H||heldNames.length?`<div class="sth">${H?`<p><b>Enigma is on:</b> the main site hides ${esc(H)}${/s$/i.test(H)?"’":"’s"} points.</p>`:""}${heldNames.length?`<p><b>Kept off the main site:</b> ${esc(heldNames.join(", "))}.</p>`:""}</div>`:""}
-  <div class="stl">${rows.map(r=>{const o=openSt===r.n,ids=Object.keys(r.ev).filter(k=>r.ev[k]).sort((a,b)=>r.ev[b]-r.ev[a]),p=r.n in pub?pub[r.n]:0,diff=p===null?"Main site: hidden (Enigma)":p!==undefined&&p!==r.total?"Main site: "+EK.fmt(p)+" pts":"";
+  <div class="stl">${rows.map(r=>{const o=openSt===r.n,ids=Object.keys(r.ev).filter(k=>r.ev[k]).sort((a,b)=>when(b,r.n)-when(a,r.n)),p=r.n in pub?pub[r.n]:0,diff=p===null?"Main site: hidden (Enigma)":p!==undefined&&p!==r.total?"Main site: "+EK.fmt(p)+" pts":"";
    return `<div class="str${o?" o":""}"><button class="sthd" data-st="${esc(r.n)}" aria-expanded="${o}"><span class="srk">${r.rank}</span><span class="snm">${esc(r.n)}${diff?`<small>${diff}</small>`:""}</span><b class="stt">${EK.fmt(r.total)}<small>pts</small></b><i class="cv" aria-hidden="true"></i></button>`+
-    (o?`<div class="stb">${ids.length?ids.map(id=>{const [a,c]=evName(id);return `<div class="ste"><div>${esc(a)}${held.has(id)?'<span class="tag">Off main site</span>':""}<small>${esc(c)}</small></div><b class="${r.ev[id]<0?"neg":"pos"}">${pts(r.ev[id])}</b></div>`}).join(""):`<p class="hint">No points yet.</p>`}</div>`:"")+`</div>`}).join("")}</div>
+    (o?`<div class="stb">${ids.length?ids.map(id=>{const [a,c]=evName(id),t=when(id,r.n);return `<div class="ste"><div>${esc(a)}${held.has(id)?'<span class="tag">Off main site</span>':""}<small>${esc([c,t?"added "+tlabel(t):""].filter(Boolean).join(" · "))}</small></div><b class="${r.ev[id]<0?"neg":"pos"}">${pts(r.ev[id])}</b></div>`}).join(""):`<p class="hint">No points yet.</p>`}</div>`:"")+`</div>`}).join("")}</div>
   <button class="btn" data-sa="ref">Refresh</button></div>
  <div class="card"><h3>Keep off the main site</h3>
   <p class="hint">Results in a ticked category are saved and counted in the standings above, but the main site shows nothing of them (no LIVE, results or points) until you untick it and save. Use it to keep Alankara a surprise, then reveal everything at once.</p>

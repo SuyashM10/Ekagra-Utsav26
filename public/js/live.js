@@ -159,14 +159,15 @@ const LV=(()=>{
  /* STANDINGS · Events: one section per category, opened one at a time (the list of every event was too long to scroll) */
  const SECS=[["cheer","Cheering",-1],["ace","Ace of the Day",-2],["ir",CATS[6].n,6],["c3",CATS[3].n,3],["c0",CATS[0].n,0],["s2",CATS[2].sec[2].n,2],["s0",CATS[2].sec[0].n,2],["s1",CATS[2].sec[1].n,2],["c5",CATS[5].n,5],["c1",CATS[1].n,1],["other","Other points",4]];
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
- /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, the Marathon, then the other UTSAV’26 events (Banner Reveal…) */
+ /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, then the other UTSAV’26 events (Banner Reveal…).
+    The Marathon is a Simhastra event and sits with the other sports */
  function secOf(id){
-  const e=EK.byId[id];if(e)return e.c===4||e.c===6||isMar(e)?"ir":e.c===2?"s"+e.s:"c"+e.c;
+  const e=EK.byId[id];if(e)return e.c===4||e.c===6?"ir":e.c===2?"s"+e.s:"c"+e.c;
   const x=X(id);if(!x)return"other";
   if(x.award){if(x.cat===2){const i=CATS[2].sec.findIndex(s=>(x.name||"").startsWith(s.n));return i<0?"other":"s"+i}return CATS[x.cat]&&x.cat!==4?"c"+x.cat:"other"}
   const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":"other";
  }
- const irRank=id=>{const e=EK.byId[id],x=X(id);if(e)return/^supergame/i.test(e.n)?3:isMar(e)?4:5;const n=x&&x.name||"";return/elysium/i.test(n)?0:/ekagra/i.test(n)?1:2};
+ const irRank=id=>{const e=EK.byId[id],x=X(id);if(e)return/^supergame/i.test(e.n)?3:5;const n=x&&x.name||"";return/elysium/i.test(n)?0:/ekagra/i.test(n)?1:2};
  const shownE=id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)};
  function evCard(id){const e=meta(id),x=D.ev[id],o=openE.has(id);
   // inside its category a card needs no category line: awards drop the category from their name, Batch Money Collection shows no line

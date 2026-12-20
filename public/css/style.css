@@ -8,7 +8,7 @@ h1,h2,h3,button,.cz{font-family:Cinzel,"Times New Roman",serif}
 button{cursor:pointer;color:inherit;background:none;border:0}
 .a0{background-image:url(../assets/img/symbols/symbol-kalakrithi-heart.webp)}.a1{background-image:url(../assets/img/symbols/symbol-alankara-diamond.webp)}
 .a2{background-image:url(../assets/img/symbols/symbol-literature-quadra.webp)}.a3{background-image:url(../assets/img/symbols/symbol-simhastra-club.webp)}
-.a4{background-image:url(../assets/img/symbols/symbol-spade-main.webp)}.a5{background-image:url(../assets/img/symbols/symbol-alterverse-jack.webp)}
+.a4{background-image:url(../assets/img/symbols/symbol-spade-main.webp)}.a5{background-image:url(../assets/img/symbols/symbol-alterverse-jack.webp)}.a7{background-image:url(../assets/img/symbols/symbol-ace-card.webp)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 /* intro */
 #intro{position:fixed;inset:0;z-index:40;background:var(--bg) url(../assets/img/home/home-splash.webp) center/cover no-repeat;transition:transform 1.4s cubic-bezier(.7,0,.2,1),opacity 1.4s,filter 1.4s}
@@ -278,6 +278,19 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .jtp::before{content:"";position:absolute;top:-7px;left:calc(25% - 9px);width:12px;height:12px;background:#0e0709;border-left:1px solid var(--gold2);border-top:1px solid var(--gold2);transform:rotate(45deg)}
 .jtp.r::before{left:calc(75% - 3px)}
 .jtp[hidden]{display:none}
+/* STANDINGS · Events: category cards, three to a row; the tapped card's results open in a panel under its row */
+.kcg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:4px}
+.kcc{scroll-margin-top:84px}.kcc i{padding:24px 6px 7px}.kcc h3{font-size:10.5px;letter-spacing:.06em;line-height:1.25}.kcc p{font-size:9.5px!important;letter-spacing:.03em!important;margin-top:2px}
+.kcc[aria-expanded=true]{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),0 0 18px rgba(192,24,42,.75)}
+.kcc>.kl{position:absolute;top:6px;right:6px;margin:0;font-size:8.5px;padding:1px 5px}
+.kcp{grid-column:1/-1;position:relative;margin-top:2px;padding:10px 10px 6px;border:1px solid var(--gold2);background:#0e0709;box-shadow:0 0 16px rgba(192,24,42,.3);animation:fi .35s}
+.kcp::before{content:"";position:absolute;top:-7px;left:calc(16.67% - 6px);width:12px;height:12px;background:#0e0709;border-left:1px solid var(--gold2);border-top:1px solid var(--gold2);transform:rotate(45deg)}
+.kcp.p1::before{left:calc(50% - 6px)}.kcp.p2::before{left:calc(83.33% - 6px)}
+.kcpt{padding:0 2px 8px;margin-bottom:6px;border-bottom:1px solid #2a1e21}.kcpt h3{font-size:13px;letter-spacing:.12em;color:var(--gold2)}.kcpt p{font-family:var(--nu);font-size:11px;letter-spacing:.05em;color:var(--mut);margin-top:2px}
+/* a little smaller inside the panel */
+.kcp .kc{margin-bottom:6px;padding:9px}.kcp .kch{gap:8px}.kcp .kch .th{width:28px;height:28px}.kcp .kch h3{font-size:13.5px}.kcp .kch p{font-size:10.5px}
+.kcp .kr{padding:5px 2px;gap:7px}.kcp .kr .tl.sm{width:24px}.kcp .kr b{font-size:13.5px}.kcp .kr strong{font-size:13.5px}.kcp .kpn small{font-size:10.5px}
+.kcp .kw{margin-top:6px;padding-top:6px}.kcp .kw b{font-size:14px}.kcp .kw .tl.sm{width:24px}.kcp .kw span{font-size:10px}.kcp .sub{font-size:10px}
 .jr{display:flex;align-items:flex-start;gap:10px;padding:4px 0 4px 3px}
 .jr .th{width:26px;height:26px}
 .jr>b{flex:none;width:88px;padding-top:6px;font-family:var(--nu);font-weight:600;font-size:10.5px;letter-spacing:.14em;color:#a8927c}

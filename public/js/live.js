@@ -6,13 +6,13 @@ const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
  let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();let pinL="";   // pinL = the event whose matches were asked for from its schedule card: shown on the LIVE tab even when nothing in it is live   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
  const X=id=>D&&D.ev&&D.ev[id]||null;
- const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day"};   // points entries typed in the scoring site
+ const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",sur:"Surprise Event"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
-  if(!(x&&x.custom)&&!/^x(bmc|cheer|ace)/.test(id))return null;
-  const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"||g==="ace"?id.replace(/^x[a-z]+/,"").replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
+  if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|sur)/.test(id))return null;
+  const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"||g==="ace"||g==="sur"?id.replace(/^x[a-z]+/,"").replace(/(\d{4})(\d\d)(\d\d)/,"$1-$2-$3"):"";
   return{name:x&&x.name||XN[g]||"Points",cat:XN[g]||"Other points",c:4,d,o:-1}};
  const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
  const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.d||"").localeCompare(B.d||"")||A.o-B.o};
@@ -20,7 +20,7 @@ const LV=(()=>{
  const logo=(n,c)=>`<div class="tl ${TI[n]!==undefined?TEAMS[TI[n]].c:"kx"} ${c||""}"></div>`;
  const lockI=`<svg class="klk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
  const sgn=v=>(v>0?"+":"")+fmt(v);
- const artOf=id=>{const g=/^x/.test(id)&&EK.xgrp(id,X(id));return g==="cheer"?"ach":g==="ace"?"aace":CATS[(meta(id)||{c:4}).c].c};   // cheering and Ace of the Day have their own emblems
+ const artOf=id=>{const g=/^x/.test(id)&&EK.xgrp(id,X(id));return g==="cheer"?"ach":g==="ace"?"aace":g==="sur"?"asur":CATS[(meta(id)||{c:4}).c].c};   // cheering, Ace of the Day and Surprise Event have their own emblems
  const thA=id=>`<div class="th ${artOf(id)}"></div>`;
  /* the placing(s) each team got in an event: from its placings, or for an event scored in points (e.g. Banner Reveal) from the points */
  function positions(x,id,pl){   // pl: write "2nd place" instead of "2nd"
@@ -137,7 +137,7 @@ const LV=(()=>{
    const awl=ev&&done?ev.lines.filter(l=>l.n===x.n&&l.kind==="award"):[],pts=Math.round((v.pts-awl.reduce((s,l)=>s+l.pts,0))*100)/100;   // special awards get their own entry
    const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
     :(v.lines||[]).map(l=>[l.label.replace(/^Adjustment: /,""),l.pts]);
-   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
+   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":artOf(v.id)==="asur"?"Surprise Event":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
    return main+awl.map(l=>`<div class="ke kesp">${thA(v.id)}<div class="ken"><span>Special Award</span><small>${esc(e.name+(/^special award$/i.test(l.label)?"":" · "+l.label))}</small></div><strong>${sgn(l.pts)}</strong></div>`).join("")}).join("");
  }
  function teamsView(){
@@ -180,7 +180,7 @@ const LV=(()=>{
   return w.length?`<div class="kw"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+who(n)).join("")}</div>`:"";
  }
  /* STANDINGS · Events: one section per category, opened one at a time (the list of every event was too long to scroll) */
- const SECS=[["cheer","Cheering",-1],["ace","Ace of the Day",-2],["ir",CATS[6].n,6],["c3",CATS[3].n,3],["c0",CATS[0].n,0],["s2",CATS[2].sec[2].n,2],["s0",CATS[2].sec[0].n,2],["s1",CATS[2].sec[1].n,2],["c5",CATS[5].n,5],["c1",CATS[1].n,1],["other","Other points",4]];
+ const SECS=[["cheer","Cheering",-1],["ace","Ace of the Day",-2],["sur","Surprise Event",-3],["ir",CATS[6].n,6],["c3",CATS[3].n,3],["c0",CATS[0].n,0],["s2",CATS[2].sec[2].n,2],["s0",CATS[2].sec[0].n,2],["s1",CATS[2].sec[1].n,2],["c5",CATS[5].n,5],["c1",CATS[1].n,1],["other","Other points",4]];
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
  /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, then the other UTSAV’26 events (Banner Reveal…).
     The Marathon is a Simhastra event and sits with the other sports */
@@ -188,7 +188,7 @@ const LV=(()=>{
   const e=EK.byId[id];if(e)return e.c===4||e.c===6?"ir":e.c===2?"s"+e.s:"c"+e.c;
   const x=X(id);if(!x)return"other";
   if(x.award){if(x.cat===2){const i=CATS[2].sec.findIndex(s=>(x.name||"").startsWith(s.n));return i<0?"other":"s"+i}return CATS[x.cat]&&x.cat!==4?"c"+x.cat:"other"}
-  const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":"other";
+  const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":g==="sur"?"sur":"other";
  }
  const irRank=id=>{const e=EK.byId[id],x=X(id);if(e)return/^supergame/i.test(e.n)?3:5;const n=x&&x.name||"";return/elysium/i.test(n)?0:/ekagra/i.test(n)?1:2};
  const shownE=id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)};
@@ -210,9 +210,9 @@ const LV=(()=>{
   return SECS.filter(([k])=>k!=="other"||by.other).map(([k,n,c])=>{
    const l=(by[k]||[]).sort(k==="ir"?(a,b)=>irRank(a)-irRank(b)||chrono(a,b):(a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
    const o=openK===k,lv=l.filter(id=>D.ev[id].st==="live").length;
-   const sub=!l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="ace"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"");
-   return `<div class="kg${o?" o":""}${k==="cheer"||k==="ace"?" hl":""}" id="kg-${k}"><button class="kgh" data-k="${k}" aria-expanded="${o}">${c<0?`<div class="th ${k==="ace"?"aace":"ach"}"></div>`:th(c)}<div><h3>${esc(n).toUpperCase()}</h3><p>${sub}</p></div>${lv?'<i class="kl">LIVE</i>':""}<b class="kar" aria-hidden="true">▾</b></button>`+
-    (o?`<div class="kgb">${k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):l.length?l.map(evCard).join(""):none("No results yet.")}</div>`:"")+`</div>`}).join("")+
+   const sub=!l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="ace"||k==="sur"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"");
+   return `<div class="kg${o?" o":""}${k==="cheer"||k==="ace"||k==="sur"?" hl":""}" id="kg-${k}"><button class="kgh" data-k="${k}" aria-expanded="${o}">${c<0?`<div class="th ${k==="ace"?"aace":k==="sur"?"asur":"ach"}"></div>`:th(c)}<div><h3>${esc(n).toUpperCase()}</h3><p>${sub}</p></div>${lv?'<i class="kl">LIVE</i>':""}<b class="kar" aria-hidden="true">▾</b></button>`+
+    (o?`<div class="kgb">${k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="sur"?cheerTable(l,"No Surprise Event points yet."):l.length?l.map(evCard).join(""):none("No results yet.")}</div>`:"")+`</div>`}).join("")+
    `<p class="hn">Tap a category to see its results, newest first.</p>`;
  }
  function renderStandings(){

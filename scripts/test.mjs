@@ -485,3 +485,10 @@ test("Completed: the completion time is kept only for completed events, and the 
   assert.equal(v.ev.e2.nolv, true);
   assert.equal(v.ev.e3.dn, undefined);
 });
+
+test("Surprise Event entries are their own group, like Cheering and Ace of the Day", () => {
+  const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
+  assert.equal(EK.xgrp("xsur20261220", {}), "sur");
+  assert.equal(EK.xgrp("x9", { name: "Surprise Event (20 Dec)" }), "sur");
+  assert.equal(EK.xgrp("xace20261220", {}), "ace");
+});

@@ -21,8 +21,8 @@ const EK=(()=>{
   return w.split("-").map(p=>{const c=p.replace(/[^A-Z]/g,"");if(KEEP.includes(c))return p;const l=p.toLowerCase();return(i&&SM.includes(l))?l:l.replace(/[a-z]/,x=>x.toUpperCase())}).join("-")}).join(" ");
  const OUT=new Set(TEAMS.filter(t=>t.with).map(t=>t.n));   // teams whose marks are counted under another team (with:"…" in data.js): no line of their own in scores
  /* points entries typed in the scoring site (id "x…"): "bmc" = Batch Money Collection (no date), "cheer" = cheering for one day
-    (id xcheerYYYYMMDD), "ace" = Ace of the Day for one day (id xaceYYYYMMDD), "" = any other entry. Entries saved before these had fixed ids are recognised by name. */
- const xgrp=(id,x)=>{const n=x&&x.name||"";return/^xbmc/.test(id)||/batch\s*money/i.test(n)?"bmc":/^xcheer/.test(id)||/^cheer/i.test(n)?"cheer":/^xace/.test(id)||/^ace of the day/i.test(n)?"ace":""};
+    (id xcheerYYYYMMDD), "ace" = Ace of the Day for one day (id xaceYYYYMMDD), "sur" = Surprise Event for one day (id xsurYYYYMMDD), "" = any other entry. Entries saved before these had fixed ids are recognised by name. */
+ const xgrp=(id,x)=>{const n=x&&x.name||"";return/^xbmc/.test(id)||/batch\s*money/i.test(n)?"bmc":/^xcheer/.test(id)||/^cheer/i.test(n)?"cheer":/^xace/.test(id)||/^ace of the day/i.test(n)?"ace":/^xsur/.test(id)||/^surprise event/i.test(n)?"sur":""};
  /* events inside an event (SUB in data.js), one per division: [{g:heading, l:[{k:"100m · Men", n:"100m", d:"Men"}]}] */
  const subs=n=>{const s=typeof SUB!=="undefined"&&SUB[n];if(!s)return null;
   const one=x=>{const t=x.replace(/\s+/g," ").trim(),both=/men(’s|'s)?\s*&\s*women/i.test(t),men=!both&&/\bmen\b/i.test(t.replace(/women/ig,"")),women=!both&&/women/i.test(t);

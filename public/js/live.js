@@ -139,9 +139,9 @@ const LV=(()=>{
  }
  function teamsView(){
   return table().map(x=>{
-   if(x.h)return `<div class="kt"><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
-   const o=openT.has(x.n);
-   return `<div class="kt${o?" o":""}"><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}</span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
+   if(x.h)return `<div class="kt"${(TEAMS.find(t=>t.n===x.n)||{}).rc?` style="--tc:${TEAMS.find(t=>t.n===x.n).rc}"`:""}><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
+   const o=openT.has(x.n),rc=(TEAMS.find(t=>t.n===x.n)||{}).rc;
+   return `<div class="kt${o?" o":""}"${rc?` style="--tc:${rc}"`:""}><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}</span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
    `<p class="hn kfn"><span>Event points count once the event is completed.</span><span>Tap a team to see where its points came from.</span></p>`;
  }
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;

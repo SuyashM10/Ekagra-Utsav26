@@ -279,6 +279,13 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .lh{text-align:center;color:var(--mut);font-style:italic;font-size:17px;margin:0 0 12px}
 /* standings · events by category */
 .kg{margin-bottom:10px;border:1px solid #2a1e21;background:#0a0607}.kg.o{border-color:var(--gold)}
+/* Cheering and Ace of the Day: a warm gold tint and glow, a step above the category sections */
+.kg.hl{border-color:rgba(224,184,114,.55);background:linear-gradient(100deg,rgba(170,86,22,.40),rgba(130,18,30,.20) 55%,#0a0607);box-shadow:0 0 16px rgba(230,140,60,.2)}
+.kg.hl.o{border-color:var(--gold2)}
+.kg.hl>.kgh h3{color:#f3d79c;text-shadow:0 0 10px rgba(255,170,80,.35)}
+.kg.hl>.kgh p{color:#b9a58c}
+.kg.hl>.kgh .th{box-shadow:0 0 10px rgba(255,170,80,.45)}
+.kg.hl+.kg:not(.hl){margin-top:16px}
 .kgh{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;text-align:left;scroll-margin-top:70px}
 .kg.o>.kgh{background:linear-gradient(90deg,rgba(140,16,32,.38),transparent);border-bottom:1px solid #2a1e21}
 .kgh>div:not(.th){flex:1;min-width:0}.kgh .kl{flex:none;margin-left:6px}

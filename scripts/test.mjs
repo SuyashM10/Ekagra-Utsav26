@@ -232,14 +232,16 @@ test("cards: placings per division, special mentions and jackpots", () => {
   const card = cardOf("Cricket (M/W)");
   const rec = withCard(card, {
     res: { Men: ["Kyros", "Valerians"], Women: ["Valerians", "Kyros"] },
-    aw: { a1: "Gregorians" },
+    aw: { a1: "Gregorians", a2: "Centaurians" },
     jp: { Men: { t: ["Kyros", "Valerians"], dd: "Kyros" }, Women: { t: ["Zephyrians"] } },
   });
   const r = EKS.computeEvent(rec, {});
   assert.equal(r.tp.Kyros, 50 + 30 + 100);          // 1st men, 2nd women, own jackpot doubled (other jackpot on the event is ignored)
   assert.equal(r.tp.Valerians, 30 + 50 + 50);       // 2nd men, 1st women, Zephyrians' lost jackpot goes to the women's winner
   assert.ok(!r.tp.Zephyrians);                     // sports place only 1st and 2nd
-  assert.equal(r.tp.Gregorians, 20);                // special award
+  assert.equal(r.tp.Gregorians, 20);                // Best Player (Men)
+  assert.equal(r.tp.Centaurians, 20);               // Best Player (Women)
+  assert.deepEqual(card.aw.map(a => a.n), ["Best Player (Men)", "Best Player (Women)"]);
   assert.deepEqual(r.winner, ["Kyros", "Valerians"]);
   const ff = EKS.computeEvent(withCard(card, { res: { Men: ["Kyros"] }, jp: { Men: { t: ["Valerians"], ff: "Valerians" } } }), {});
   assert.equal(ff.tp.Kyros, 50);                    // Fortune's Flip: no transfer

@@ -90,6 +90,11 @@ const LV=(()=>{
   return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
    (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
+ /* an event tagged Upcoming in the scoring site: its name, when and where, and the tag; tapping it opens the event card */
+ function upRow(e){
+  const x=X(e.id),sub=[e.c===4?"":EK.cat(e),dshort(e.d),(x&&x.time)||e.t,(x&&x.venue)||""].filter(Boolean).join(" · ");
+  return `<div class="klv"><button class="klh" data-evd="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}</p></div><i class="kd ku">UPCOMING</i><i class="ka" aria-hidden="true">›</i></button></div>`;
+ }
  function latest(){
   const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).map(id=>({id,at:D.ev[id].at}))
    .concat(MT().filter(m=>m.st==="done"&&EK.byId[m.ev]).map(m=>({m,id:m.ev,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,4);
@@ -106,7 +111,8 @@ const LV=(()=>{
   const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
   const secs=[...live.map(e=>({d:e.d,s:start(e,X(e.id)),o:e.o,h:()=>liveSec(e)})),...liveDays().map(x=>({d:x.d,s:dayStart(x),o:-1,h:()=>daySec(x)}))]
    .sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s||a.o-b.o);   // live events and live days together, earliest first
-  el.innerHTML=(secs.length?`<div class="klist">${secs.map(s=>s.h()).join("")}</div>`:none("Nothing is live right now."))+
+  const soon=EK.order.filter(e=>!ids.has(e.id)&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
+  el.innerHTML=(secs.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
  }

@@ -460,3 +460,13 @@ test("live days: the days and groups, settings keep them, they go off after the 
   assert.deepEqual(EKS.cleanCfg({ live: { c2d1: on, "BAD KEY": 5, indoor: "x" } }).live, { c2d1: on });
   assert.deepEqual(EKS.publicView({ cfg: { live: { esports: on } } }).ld, { esports: on });
 });
+
+test("Upcoming tag: kept only while the event has not started, and shown in the public view", () => {
+  assert.equal(EKS.cleanEvent({ st: "up", soon: true }).soon, true);
+  assert.equal(EKS.cleanEvent({ st: "live", soon: true }).soon, undefined);
+  assert.equal(EKS.cleanEvent({ st: "done", soon: true }).soon, undefined);
+  const v = EKS.publicView({ ev: { e1: { st: "up", soon: true }, e2: { st: "live", soon: true }, e3: { st: "up" } } });
+  assert.equal(v.ev.e1.soon, true);
+  assert.equal(v.ev.e2.soon, undefined);
+  assert.equal(v.ev.e3.soon, undefined);
+});

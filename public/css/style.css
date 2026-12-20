@@ -203,7 +203,10 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .ksub{margin-top:26px}.km{border:1px solid #2a1e21;padding:2px 8px}
 .ksg{display:flex;border:1px solid var(--gold);margin:0 auto 14px;max-width:320px}
 .ksg button{flex:1;padding:11px 0;font-size:12px;letter-spacing:.2em;color:var(--mut);transition:.3s}.ksg button.a{background:var(--crim);color:var(--gold2)}
-.kt{border:1px solid #2a1e21;margin-bottom:8px;background:#0a0607}.kt.o{border-color:var(--gold)}
+.kt{border:1px solid #2a1e21;margin-bottom:8px;background:#0a0607}
+/* each batch's row is tinted in its colour (rc in data.js): a soft wash from the left and a thin border; the opened list below stays plain */
+.kt[style*="--tc"]{border-color:rgba(var(--tc),.5)}
+.kt[style*="--tc"]>.kth{background:linear-gradient(90deg,rgba(var(--tc),.26),rgba(var(--tc),.08) 55%,transparent 85%)}.kt.o{border-color:var(--gold)}
 .kth{display:flex;align-items:center;gap:10px;width:100%;padding:10px;text-align:left}
 .ktn{flex:1;min-width:0;font-family:var(--nm);font-size:18px;color:var(--tx);line-height:1.2}
 .ktn small{display:block;font-family:var(--nu);font-size:11.5px;letter-spacing:.06em;color:var(--mut);margin-top:3px}

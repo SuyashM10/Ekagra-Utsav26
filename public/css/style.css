@@ -215,6 +215,8 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .ke{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #1f1519}.ke .th{width:30px;height:30px}
 .ken{flex:1;min-width:0}.ken span{display:block;font-family:var(--nm);font-size:16px;line-height:1.25}
 .ken small{display:block;font-family:var(--nu);font-size:12px;color:var(--mut);letter-spacing:.04em}
+.ke.kesp .ken span{color:var(--gold2)}.ke.kesp .ken small{color:#cbb894}
+.sub.ksp{margin-top:14px}
 .ken em,.kbo em{display:block;font-style:normal;font-family:var(--nu);font-size:12px;color:#d9b77a;margin-top:2px}
 .ke strong{flex:none;font-family:var(--nu);font-weight:600;font-size:16px;color:var(--gold2)}
 .kw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #1f1519}

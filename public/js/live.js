@@ -133,9 +133,11 @@ const LV=(()=>{
   if(!x.ev.length)return none("No points yet.");
   return x.ev.filter(v=>meta(v.id)).sort((a,b)=>chrono(a.id,b.id)).map(v=>{const e=meta(v.id),ev=X(v.id),done=ev&&(ev.st==="done"||ev.award);
    const sub=EK.byId[v.id]&&isMar(EK.byId[v.id])?"":[e.d&&dshort(e.d),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");   // the Marathon shows just its name
-   const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
+   const awl=ev&&done?ev.lines.filter(l=>l.n===x.n&&l.kind==="award"):[],pts=Math.round((v.pts-awl.reduce((s,l)=>s+l.pts,0))*100)/100;   // special awards get their own entry
+   const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
     :(v.lines||[]).map(l=>[l.label.replace(/^Adjustment: /,""),l.pts]);
-   return `<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(v.pts)}</strong></div>`}).join("");
+   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
+   return main+awl.map(l=>`<div class="ke kesp">${thA(v.id)}<div class="ken"><span>Special Award</span><small>${esc(e.name+(/^special award$/i.test(l.label)?"":" · "+l.label))}</small></div><strong>${sgn(l.pts)}</strong></div>`).join("")}).join("");
  }
  function teamsView(){
   return table().map(x=>{
@@ -152,14 +154,17 @@ const LV=(()=>{
  const enig=()=>!!(D&&D.hidden);
  function pointsOnly(x,id){
   const tot=Object.assign({},x.tp),pos=positions(x,id),note={},add=(n,t)=>(note[n]=note[n]||[]).push(t);
-  x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct")add(l.n,l.label+" "+sgn(l.pts))});
+  const awl=enig()?[]:x.lines.filter(l=>l.kind==="award");   // special awards: their own list under the placings (while Enigma is on they stay in the team's points)
+  awl.forEach(l=>{tot[l.n]=Math.round(((tot[l.n]||0)-l.pts)*100)/100});
+  x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct"&&(l.kind!=="award"||enig()))add(l.n,l.label+" "+sgn(l.pts))});
   x.adj.forEach(a=>{tot[a.n]=(tot[a.n]||0)+a.pts;add(a.n,(a.note||"Adjustment")+" "+sgn(a.pts))});
   const names=Object.keys(tot).filter(n=>tot[n]||note[n]).sort((a,b)=>tot[b]-tot[a]);
   const hid=!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n));
-  if(!names.length&&!hid)return none(x.st==="live"?"Live now: the scores are on the LIVE tab.":"No points yet.");
-  return `<div class="sub">POINTS FROM THIS ${x.award?"AWARD":"EVENT"}</div><div class="km">`+
+  if(!names.length&&!hid&&!awl.length)return none(x.st==="live"?"Live now: the scores are on the LIVE tab.":"No points yet.");
+  return (names.length||hid?`<div class="sub">POINTS FROM THIS ${x.award?"AWARD":"EVENT"}</div><div class="km">`+
    names.map(n=>{const t=enig()?"":[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`}).join("")+
-   (hid?`<div class="kr kpt"><span class="kn"></span><div class="kpn"><b>${lockI} Hidden</b><small>Enigma: scorecard hidden</small></div><strong></strong></div>`:"")+`</div>`+
+   (hid?`<div class="kr kpt"><span class="kn"></span><div class="kpn"><b>${lockI} Hidden</b><small>Enigma: scorecard hidden</small></div><strong></strong></div>`:"")+`</div>`:"")+
+   (awl.length?`<div class="sub ksp">SPECIAL AWARD${awl.length>1?"S":""}</div><div class="km">`+awl.map(l=>`<div class="kr kpt">${logo(l.n,"sm")}<div class="kpn"><b>${esc(l.n)}</b><small>${esc(l.label)}</small></div><strong>${sgn(l.pts)}<small>PTS</small></strong></div>`).join("")+`</div>`:"")+
    (x.st==="done"||x.award?"":`<p class="hn">Points count in the standings once the event is completed.</p>`);
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";

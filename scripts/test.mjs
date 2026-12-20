@@ -472,3 +472,14 @@ test("Upcoming tag: kept only while the event has not started, and shown in the 
   assert.equal(v.ev.e2.soon, undefined);
   assert.equal(v.ev.e3.soon, undefined);
 });
+
+test("Completed: the completion time is kept only for completed events, and the public view carries it", () => {
+  assert.equal(EKS.cleanEvent({ st: "done", dn: 1766200000000 }).dn, 1766200000000);
+  assert.equal(EKS.cleanEvent({ st: "live", dn: 1766200000000 }).dn, undefined);
+  assert.equal(EKS.cleanEvent({ st: "done", dn: 5, nolv: true }).nolv, true);
+  const v = EKS.publicView({ ev: { e1: { st: "done", dn: 1766200000000 }, e2: { st: "done", at: 1766100000000, nolv: true }, e3: { st: "live" } } });
+  assert.equal(v.ev.e1.dn, 1766200000000);
+  assert.equal(v.ev.e2.dn, 1766100000000);   // saved before dn existed: its last save
+  assert.equal(v.ev.e2.nolv, true);
+  assert.equal(v.ev.e3.dn, undefined);
+});

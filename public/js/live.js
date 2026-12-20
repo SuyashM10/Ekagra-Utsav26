@@ -91,11 +91,11 @@ const LV=(()=>{
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
  function liveSec(e){
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
-  const on=n>0||(x&&x.st==="live"),fin=!on&&(x&&x.st==="done"||ms.length&&MT().filter(m=>m.ev===e.id).every(m=>m.st==="done"));
-  const tag=on?`<i class="kl">LIVE</i>`:fin?`<i class="kd kfin">FINAL</i>`:"";
+  const done=!!(x&&x.st==="done"),on=!done&&(n>0||(x&&x.st==="live")),fin=!on&&!done&&ms.length&&MT().filter(m=>m.ev===e.id).every(m=>m.st==="done");
+  const tag=done?`<i class="kd kdone">COMPLETED</i>`:on?`<i class="kl">LIVE</i>`:fin?`<i class="kd kfin">FINAL</i>`:"";   // marked Completed in the scoring site: no LIVE tag any more
   const sub=[e.c===4?"":EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");   // no "UTSAV’26" line for festival-wide events
   return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div>${tag}<b class="kar" aria-hidden="true">▾</b></button>`+
-   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
+   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):done?pointsOnly(x,e.id):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
  /* an event tagged Upcoming in the scoring site: its name, when and where, and the tag; tapping it opens the event card */
  function upRow(e){
@@ -120,8 +120,10 @@ const LV=(()=>{
   const secs=[...live.map(e=>({d:e.d,s:start(e,X(e.id)),o:e.o,h:()=>liveSec(e)})),...liveDays().map(x=>({d:x.d,s:dayStart(x),o:-1,h:()=>daySec(x)}))]
    .sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s||a.o-b.o);   // live events and live days together, earliest first
   if(pin)secs.unshift({h:()=>liveSec(pin)});
+  const today=EK.ist(Date.now()),doneT=EK.order.filter(e=>{const x=X(e.id);return x&&x.st==="done"&&!x.nolv&&x.dn&&EK.ist(x.dn)===today&&!ids.has(e.id)&&e!==pin})
+   .sort((a,b)=>X(b.id).dn-X(a.id).dn);   // completed today: stay on LIVE, tagged COMPLETED, newest first, until the day ends
   const soon=EK.order.filter(e=>!ids.has(e.id)&&e!==pin&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
-  el.innerHTML=(secs.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+
+  el.innerHTML=(secs.length||doneT.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${doneT.map(liveSec).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
  }

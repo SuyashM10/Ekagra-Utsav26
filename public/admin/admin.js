@@ -206,7 +206,7 @@ function renderEvent(){
  $("#ed").innerHTML=banner+`
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
-  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>`}</div>
+  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Show on the website’s LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves the LIVE tab by itself when the day it was completed ends (India time), and stays in Latest results. Untick to take it off sooner.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
@@ -289,9 +289,11 @@ function act(a,el){
  if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
  if(a==="cmine"){cur.rev=conflictRec?conflictRec.rev:0;conflictRec=undefined;renderEvent();return save()}
  if(a==="clear"){if(!clearArm){clearArm=setTimeout(()=>{clearArm=0;if(cur)renderEvent()},5000);return renderEvent()}clearTimeout(clearArm);clearArm=0;return clearEvent()}
- if(a==="st"){const v=el.dataset.v;   // tapping Upcoming or Live now again switches it off
+ if(a==="st"){const v=el.dataset.v,was=r.st;   // tapping Upcoming or Live now again switches it off
   if(v==="soon"){r.soon=!(r.st==="up"&&r.soon);if(r.soon)r.st="up"}else{r.st=v==="live"&&r.st==="live"?"up":v;r.soon=false}
-  if(r.st!=="live")r.rounds.forEach(x=>x.live=false)}
+  if(r.st!=="live")r.rounds.forEach(x=>x.live=false);
+  if(r.st==="done"&&was!=="done"){r.dn=Date.now();delete r.nolv}else if(r.st!=="done"){delete r.dn;delete r.nolv}}   // completed now: on LIVE (tagged COMPLETED) for the rest of today
+ else if(a==="lvshow")r.nolv=!el.checked;
  else if(a==="team"){if(hasTeam(n)){r.teams=r.teams.filter(t=>t.n!==n);r.rounds.forEach(x=>{if(x.sc)delete x.sc[n];if(Array.isArray(x.who))x.who=x.who.filter(w=>w!==n)});delete r.place[n]}
   else{r.teams.push({n,time:""});r.teams.sort((a,b)=>TN.indexOf(a.n)-TN.indexOf(b.n))}}
  else if(a==="addr")r.rounds.push({name:"Round "+(r.rounds.length+1),time:"",live:false,who:null,sc:{}});

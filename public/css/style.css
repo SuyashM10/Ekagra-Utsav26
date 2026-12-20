@@ -178,6 +178,7 @@ nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc
 .kl{margin-left:8px;background:var(--red);color:#fff;animation:kp 1.6s ease-in-out infinite}
 .ku{margin-left:8px;border-color:var(--gold2);background:rgba(224,184,114,.12);color:#f3d79c}.kd{border:1px solid var(--gold);color:var(--gold2)}
 .kfin{margin-left:8px}
+.kd.kdone{margin-left:8px;background:#1f3b24;border-color:#3fae5a;color:#d8ffd9}
 .op.kgo .kgt{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:inherit}.kgo .kl{margin-left:0;white-space:nowrap}
 .klv{scroll-margin-top:84px}
 .kc{border:1px solid #2a1e21;background:linear-gradient(180deg,rgba(140,16,32,.16),transparent 60%);padding:12px;margin-bottom:12px}

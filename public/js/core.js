@@ -41,5 +41,5 @@ const EK=(()=>{
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
  const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
- return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs,days,dayOn};
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs,days,dayOn,ist};
 })();

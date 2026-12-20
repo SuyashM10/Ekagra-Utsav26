@@ -25,7 +25,7 @@ const SP=[
  {n:"PLOT TWIST",e:"Swap the Theme",c:"s5",team:"",rules:[
   "This power allows a team to exchange its assigned theme with another team’s theme of their choice.",
   "The swap can only be initiated after the lot selection process is completed.",
-  "Teams will have 24 hours (1 day) from the time of lot selection to exercise this power and complete the theme exchange.",
+  "Teams should inform the organising batch about the theme swap by 25th December, 2026.",
   "Once the exchange is decided, the new theme allocation must be immediately communicated to the organising batch for confirmation.",
   "Once executed and communicated, the theme exchange is final and cannot be reversed."],
   ex:"If your team is assigned Mythology and another team gets Cyberpunk, you can exchange your themes."},

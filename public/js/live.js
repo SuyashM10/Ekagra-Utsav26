@@ -4,7 +4,7 @@
    site works as before. Loads after app.js and uses its helpers: $, th, head, none, paint, st, day, f, dt. */
 const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
- let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
+ let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();let pinL="";   // pinL = the event whose matches were asked for from its schedule card: shown on the LIVE tab even when nothing in it is live   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
  const X=id=>D&&D.ev&&D.ev[id]||null;
  const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
@@ -91,9 +91,11 @@ const LV=(()=>{
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
  function liveSec(e){
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
+  const on=n>0||(x&&x.st==="live"),fin=!on&&(x&&x.st==="done"||ms.length&&MT().filter(m=>m.ev===e.id).every(m=>m.st==="done"));
+  const tag=on?`<i class="kl">LIVE</i>`:fin?`<i class="kd kfin">FINAL</i>`:"";
   const sub=[e.c===4?"":EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");   // no "UTSAV’26" line for festival-wide events
-  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
-   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
+  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div>${tag}<b class="kar" aria-hidden="true">▾</b></button>`+
+   (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
  /* an event tagged Upcoming in the scoring site: its name, when and where, and the tag; tapping it opens the event card */
  function upRow(e){
@@ -113,10 +115,12 @@ const LV=(()=>{
   const el=$("#lv");if(!el)return;
   if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading live scores…":"Live scores will appear here once the events begin."));
   const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live").map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
+  const pin=pinL&&EK.byId[pinL]&&!ids.has(pinL)?EK.byId[pinL]:null;   // asked for from the schedule: first in the list
   const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
   const secs=[...live.map(e=>({d:e.d,s:start(e,X(e.id)),o:e.o,h:()=>liveSec(e)})),...liveDays().map(x=>({d:x.d,s:dayStart(x),o:-1,h:()=>daySec(x)}))]
    .sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s||a.o-b.o);   // live events and live days together, earliest first
-  const soon=EK.order.filter(e=>!ids.has(e.id)&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
+  if(pin)secs.unshift({h:()=>liveSec(pin)});
+  const soon=EK.order.filter(e=>!ids.has(e.id)&&e!==pin&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
   el.innerHTML=(secs.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+
    `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
@@ -238,10 +242,8 @@ const LV=(()=>{
   const sb=EK.subs(e.n);
   if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&x.sub[s.k],t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
    return `<div class="ksr"><b>${esc(s.k)}</b>${t?`<small>${esc(t)}</small>`:""}</div>`}).join("")).join("");
-  const ms=MT().filter(m=>m.ev===id);
-  if(ms.length)h+=`<div class="sub">MATCHES</div>`+ms.map(m=>{const i=EKM.info(m);
-   return `<div class="kmi"><div class="kmh"><b>${esc(mtTitle(m))}</b>${mChip(m)}</div>${m.st==="live"?mBoard(m):m.st==="up"?`<p class="kml">${esc(m.a&&m.b?m.a+" vs "+m.b:"Yet to start")}</p>`:
-    `<p class="kml">${esc(EKM.line(m))}</p>${i.text?`<p class="kmr">${esc(i.text).toUpperCase()}</p>`:""}`}</div>`}).join("");
+  const ms=MT().filter(m=>m.ev===id),nl=ms.filter(m=>m.st==="live").length;   // the matches themselves are on the LIVE tab
+  if(ms.length)h+=`<div class="sub">MATCHES</div><button class="op kgo" data-golive="${id}"><span class="kgt">VIEW ${ms.length} MATCH${ms.length===1?"":"ES"} ON LIVE${nl?`<i class="kl">${nl} LIVE</i>`:""}</span><span>›</span></button>`;
   if(x&&(x.res.length||x.lines.length||x.adj.length||x.rows.some(r=>r.has)))h+=`<button class="op" data-go="${id}">FULL SCORES<span>›</span></button>`;
   return h+`</div>`;
  }
@@ -266,6 +268,9 @@ const LV=(()=>{
  }
  /* ---------- clicks ---------- */
  document.addEventListener("click",e=>{
+  const gl=e.target.closest("[data-golive]");
+  if(gl){const id=gl.dataset.golive;$("#sh").classList.remove("on");pinL=id;openL.add(id);goTab("live");renderLive();
+   return void setTimeout(()=>{const k=document.getElementById("kl-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const g=e.target.closest("[data-go]");
   if(g){const v=g.dataset.go;$("#sh").classList.remove("on");
    if(v==="standings")return goTab("standings");
@@ -280,6 +285,7 @@ const LV=(()=>{
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
   const m=e.target.closest("#sgt [data-m]");if(m){mode=m.dataset.m;renderStandings()}
  });
+ document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.v!=="live"&&pinL){pinL="";renderLive()}});   // leaving LIVE: the event from the schedule goes back to showing only while live
  document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".it[data-id]")){e.preventDefault();openEv(e.target.dataset.id)}});
 
  /* ---------- data ---------- */

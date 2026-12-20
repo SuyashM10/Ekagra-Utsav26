@@ -70,7 +70,7 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
 4. **Match details**: change the name, division, teams or format (set points, best of, games to win), add a note, or delete the match.
 5. A match's result does not change the standings: enter the event's placings on its scoring card as usual.
 
-On the main site, an event with a match marked *Live now* shows as a section on the **LIVE** tab; tapping it shows its matches (live and final), the newest on top, with the scores side by side (cricket: *100/2 · 6 ov  VS  61/5 · 3.4 ov · batting*, then *SUPER GIANTS OF SAVEETHA NEED 40 RUNS FROM 14 BALLS*). Finished matches also show in **Latest results**, and every match on the event's card in the schedule. With Enigma on, the holder's matches show no score.
+On the main site, an event with a match marked *Live now* shows as a section on the **LIVE** tab; tapping it shows its matches (live and final), the newest on top, with the scores side by side (cricket: *100/2 · 6 ov  VS  61/5 · 3.4 ov · batting*, then *SUPER GIANTS OF SAVEETHA NEED 40 RUNS FROM 14 BALLS*). Finished matches also show in **Latest results**. The event's card in the schedule shows a **VIEW N MATCHES ON LIVE** button (with how many are live) instead of the list: it opens the LIVE tab at that event, its matches shown even when none is live (tagged FINAL once all are over), until the visitor leaves the LIVE tab. With Enigma on, the holder's matches show no score.
 
 ## Individual events (Athletics, Swimming)
 

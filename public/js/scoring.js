@@ -25,7 +25,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=7;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=8;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -57,6 +57,7 @@ function cleanEvent(x){
  const st=["up","live","done"].includes(x.st)?x.st:"up";
  const out={pm:x.pm==="marks"?"marks":"",st,venue:str(x.venue,120),time:str(x.time,60),teams,
   rounds:st==="done"?rounds.map(r=>Object.assign(r,{live:false})):rounds,manual:!!x.manual,place,bonus};
+ if(st==="up"&&x.soon)out.soon=true;   // the UPCOMING tag on the main site’s LIVE tab; only while the event has not started
  if(x.custom)Object.assign(out,{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""});
  {const s={};Object.keys(obj(x.sub)).slice(0,60).forEach(k=>{const a=x.sub[k];if(!Array.isArray(a))return;const v=a.slice(0,3).map(n=>str(n,60));if(v.some(Boolean))s[str(k,80)]=v});
   if(Object.keys(s).length)out.sub=s}   // results of the events inside this event (e.g. 100m · Men): 1st, 2nd, 3rd; no points
@@ -168,6 +169,7 @@ function publicView(state,now){
   Object.keys(r.tp).forEach(n=>{if(n!==H)tp[n]=r.tp[n]});
   ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
    ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
+   ...(rec.soon&&(rec.st||"up")==="up"&&!rec.custom&&!rec.award?{soon:true}:{}),
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),
    ...(rec.sub?{sub:Object.fromEntries(Object.keys(rec.sub).map(k=>[k,rec.sub[k].map(n=>n&&n===H?{n:"",h:1}:{n:n||""})]))}:{}),
    mode:rec.card?rec.card.mode:"old",div:rec.card?rec.card.div:[],

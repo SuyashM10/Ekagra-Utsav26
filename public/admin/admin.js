@@ -129,8 +129,8 @@ function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b
 
 /* ---------- event picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, then the days; one section opens at a time ---------- */
 const pk={open:false,g:""};
-const stOf=id=>{const r=S.ev[id];return!r?"":r.award?"done":r.st==="live"?"live":r.st==="done"?"done":"saved"};
-const MK={live:["●","Live"],done:["✓","Completed"],saved:["◦","Saved"]};
+const stOf=id=>{const r=S.ev[id];return!r?"":r.award?"done":r.st==="live"?"live":r.st==="done"?"done":r.soon?"soon":"saved"};
+const MK={soon:["◷","Upcoming"],live:["●","Live"],done:["✓","Completed"],saved:["◦","Saved"]};
 const mk=id=>{const v=MK[stOf(id)];return v?`<i class="pm ${stOf(id)}" title="${v[1]}" aria-label="${v[1]}">${v[0]}</i>`:`<i class="pm"></i>`};
 const ICON={bmc:'<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM5.5 7.5l9-3.5 1.4 3.5M16 13.5h2"/>',
  aw:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
@@ -158,7 +158,7 @@ function panelHTML(){
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
   return sec(d,dchip(d),p.long+(d===today()?'<em class="tg">Today</em>':""),p.full+" · "+n(l.length,"event","events")+(lv?` · <span class="lvn">${lv} live</span>`:"")+(dn?` · ${dn} done`:""),
    ()=>l.map(e=>row(e.id,"",nm(e),EK.cat(e)+(e.t?" · "+EK.t12(e.t):""))).join(""),d===cd?" cur":"")}).join("");
- return h+`<p class="legend"><span class="pm live">●</span> live <span class="pm done">✓</span> completed <span class="pm saved">◦</span> saved</p>`;
+ return h+`<p class="legend"><span class="pm soon">◷</span> upcoming <span class="pm live">●</span> live <span class="pm done">✓</span> completed <span class="pm saved">◦</span> saved</p>`;
 }
 function renderPicker(){
  const b=$("#evbtn"),i=cur?info(cur.id):{chip:"",title:"Choose an event",sub:""};
@@ -198,7 +198,7 @@ addEventListener("beforeunload",e=>{if(dirty||(mc&&mc.dirty)){e.preventDefault()
 /* ---------- event editor ---------- */
 const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
-const HINT={up:"Not started: tap Live now when it starts, or Completed when its results are final.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
+const HINT={up:"Not started: tap Upcoming to show it on the website’s LIVE tab with an UPCOMING tag, Live now when it starts, or Completed when its results are final.",soon:"Shows on the website’s LIVE tab with an UPCOMING tag. Tap Live now when it starts (the tag then goes), or Upcoming again to take it off.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
 function renderEvent(){
  const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":X?"entry":"event";
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
@@ -206,7 +206,7 @@ function renderEvent(){
  $("#ed").innerHTML=banner+`
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
-  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["live","Live now"],["done","Completed"]].map(([v,t])=>`<button data-act="st" data-v="${v}" class="${r.st===v?"on "+v:""}" aria-pressed="${r.st===v}">${t}</button>`).join("")}</div><p class="hint">${HINT[r.st]}</p>`}</div>
+  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
@@ -289,7 +289,9 @@ function act(a,el){
  if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
  if(a==="cmine"){cur.rev=conflictRec?conflictRec.rev:0;conflictRec=undefined;renderEvent();return save()}
  if(a==="clear"){if(!clearArm){clearArm=setTimeout(()=>{clearArm=0;if(cur)renderEvent()},5000);return renderEvent()}clearTimeout(clearArm);clearArm=0;return clearEvent()}
- if(a==="st"){const v=el.dataset.v;r.st=v==="live"&&r.st==="live"?"up":v;if(r.st!=="live")r.rounds.forEach(x=>x.live=false)}   // tapping Live now again switches it off
+ if(a==="st"){const v=el.dataset.v;   // tapping Upcoming or Live now again switches it off
+  if(v==="soon"){r.soon=!(r.st==="up"&&r.soon);if(r.soon)r.st="up"}else{r.st=v==="live"&&r.st==="live"?"up":v;r.soon=false}
+  if(r.st!=="live")r.rounds.forEach(x=>x.live=false)}
  else if(a==="team"){if(hasTeam(n)){r.teams=r.teams.filter(t=>t.n!==n);r.rounds.forEach(x=>{if(x.sc)delete x.sc[n];if(Array.isArray(x.who))x.who=x.who.filter(w=>w!==n)});delete r.place[n]}
   else{r.teams.push({n,time:""});r.teams.sort((a,b)=>TN.indexOf(a.n)-TN.indexOf(b.n))}}
  else if(a==="addr")r.rounds.push({name:"Round "+(r.rounds.length+1),time:"",live:false,who:null,sc:{}});

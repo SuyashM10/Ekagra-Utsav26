@@ -369,11 +369,13 @@ test("match scores: results as each sport reads them (overall scores typed in)",
   const sets = EKM.info({ sp: "volleyball", a: "A", b: "B", st: "live", sc: { to: 15, bo: 3, s: [[15, 12], [13, 15], [16, 14]] } });
   assert.equal(sets.text, "A won 2 – 1 (15–12, 13–15, 16–14)");
   assert.equal(EKM.info({ sp: "volleyball", a: "A", b: "B", st: "live", sc: { to: 15, bo: 3, s: [[15, 12], [10, 8], [0, 0]] } }).text, "Set 2 · 10 – 8");
-  assert.equal(EKM.info({ sp: "throwball", a: "A", b: "B", st: "done", sc: { to: 21, bo: 1, s: [[19, 17]] } }).text, "A won 19 – 17");   // final as typed
+  assert.equal(EKM.info({ sp: "throwball", a: "A", b: "B", st: "done", sc: { to: 21, bo: 1, s: [[19, 17]] } }).text, "A won by 2 points");   // final as typed: the margin
   assert.equal(EKM.setWin([21, 20], 21), -1);   // win by 2
   assert.equal(EKM.info({ sp: "tennis", a: "A", b: "B", st: "live", sc: { first: 3, g: [2, 2], p: [0, 0] } }).text, "Games 2 – 2");
-  assert.equal(EKM.info({ sp: "tennis", a: "A", b: "B", st: "done", sc: { first: 4, g: [3, 2], p: [0, 0] } }).text, "A won 3 – 2 (games)");
-  assert.equal(EKM.info({ sp: "basketball", a: "A", b: "B", st: "done", sc: { a: 34, b: 28 } }).text, "A won 34 – 28");
+  assert.equal(EKM.info({ sp: "tennis", a: "A", b: "B", st: "done", sc: { first: 4, g: [3, 2], p: [0, 0] } }).text, "A won by 1 game");
+  assert.equal(EKM.info({ sp: "basketball", a: "A", b: "B", st: "done", sc: { a: 34, b: 28 } }).text, "A won by 6 points");
+  assert.equal(EKM.info({ sp: "football", a: "A", b: "B", st: "done", sc: { a: 1, b: 2 } }).text, "B won by 1 goal");
+  assert.equal(EKM.info({ sp: "tennikoit", a: "A", b: "B", st: "live", sc: { to: 21, bo: 1, s: [[21, 8]] } }).text, "A won by 13 points");
   const fb = EKM.info({ sp: "football", a: "A", b: "B", st: "done", sc: { a: 1, b: 1, pa: 2, pb: 3, per: "Full time" } });
   assert.equal(fb.text, "B won on penalties 3 – 2");
 });

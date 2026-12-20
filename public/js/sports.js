@@ -57,6 +57,7 @@ function clean(m){
 /* ---------- reading a score ---------- */
 const ovs=b=>Math.floor(b/6)+(b%6?"."+(b%6):"");
 const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+const by=(n,unit)=>"by "+plural(n,String(unit||"point").toLowerCase().replace(/s$/,""));   // the winning margin: "by 13 points", "by 1 goal"
 const setWin=(x,to)=>(x[0]>=to||x[1]>=to)&&Math.abs(x[0]-x[1])>=2?(x[0]>x[1]?0:1):-1;
 /* sets won: every set but the last is complete (the higher score took it); the last one counts once it is won (to its points, by 2) or the match is final */
 function setsWon(sc,done){const L=sc.s.filter(x=>x[0]||x[1]),w=[0,0];
@@ -81,20 +82,20 @@ function info(m){
   o.sides=[{n:N("a"),main:String(sc.a)},{n:N("b"),main:String(sc.b)}];o.mid="VS";o.unit=S.unit;
   const pens=sc.pa!=null&&sc.pb!=null&&(sc.pa||sc.pb);if(pens)o.pens=sc.pa+" – "+sc.pb;
   if(m.st==="done"){const d=sc.a-sc.b||(pens?sc.pa-sc.pb:0);
-   if(d)o.win=d>0?"a":"b";o.text=d?N(o.win)+" won "+(sc.a!==sc.b?Math.max(sc.a,sc.b)+" – "+Math.min(sc.a,sc.b):"on penalties "+Math.max(sc.pa,sc.pb)+" – "+Math.min(sc.pa,sc.pb)):"Draw";}
+   if(d)o.win=d>0?"a":"b";o.text=d?N(o.win)+" won "+(sc.a!==sc.b?by(Math.abs(sc.a-sc.b),S.unit):"on penalties "+Math.max(sc.pa,sc.pb)+" – "+Math.min(sc.pa,sc.pb)):"Draw";}
   return o;
  }
  if(S.k==="sets"){
   const done=m.st==="done",L=sc.s.filter(x=>x[0]||x[1]),w=setsWon(sc,done),need=Math.ceil(sc.bo/2),cur=L[L.length-1]||[0,0];
   o.sets=L.map(x=>x.slice());o.bo=sc.bo;o.setsWon=w;o.mid=sc.bo>1?"SETS":"VS";
   o.sides=sc.bo>1?[{n:N("a"),main:String(w[0])},{n:N("b"),main:String(w[1])}]:[{n:N("a"),main:String(cur[0])},{n:N("b"),main:String(cur[1])}];
-  if(w[0]>=need||w[1]>=need||(done&&w[0]!==w[1])){o.win=w[0]>w[1]?"a":"b";o.text=N(o.win)+" won "+(sc.bo>1?Math.max(...w)+" – "+Math.min(...w)+" ("+L.map(x=>x[0]+"–"+x[1]).join(", ")+")":Math.max(...cur)+" – "+Math.min(...cur))}
+  if(w[0]>=need||w[1]>=need||(done&&w[0]!==w[1])){o.win=w[0]>w[1]?"a":"b";o.text=N(o.win)+" won "+(sc.bo>1?Math.max(...w)+" – "+Math.min(...w)+" ("+L.map(x=>x[0]+"–"+x[1]).join(", ")+")":by(Math.abs(cur[0]-cur[1]),"points"))}
   else if(m.st!=="up"&&sc.bo>1&&L.length)o.text="Set "+L.length+" · "+cur[0]+" – "+cur[1];
   return o;
  }
  if(S.k==="tennis"){
   o.sides=[{n:N("a"),main:String(sc.g[0])},{n:N("b"),main:String(sc.g[1])}];o.mid="GAMES";
-  if(sc.g[0]>=sc.first||sc.g[1]>=sc.first||(m.st==="done"&&sc.g[0]!==sc.g[1])){o.win=sc.g[0]>sc.g[1]?"a":"b";o.text=N(o.win)+" won "+Math.max(...sc.g)+" – "+Math.min(...sc.g)+" (games)"}
+  if(sc.g[0]>=sc.first||sc.g[1]>=sc.first||(m.st==="done"&&sc.g[0]!==sc.g[1])){o.win=sc.g[0]>sc.g[1]?"a":"b";o.text=N(o.win)+" won "+by(Math.abs(sc.g[0]-sc.g[1]),"games")}
   else if(m.st!=="up")o.text="Games "+sc.g[0]+" – "+sc.g[1];
   return o;
  }

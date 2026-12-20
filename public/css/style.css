@@ -437,6 +437,7 @@ header small{color:#cbb698}
 .k3s{display:flex;align-items:baseline;justify-content:center;gap:5px;margin-top:5px}
 .k3s strong{font-family:var(--nu);font-weight:600;font-size:18px;line-height:1;color:var(--gold2);font-variant-numeric:tabular-nums}
 .k3s small{font-family:var(--nu);font-size:9.5px;letter-spacing:.05em;color:var(--mut);white-space:nowrap}
+.k3c.lose .k3s strong{color:#fff}
 .k3>i{font-style:normal;font-family:Cinzel,serif;font-weight:700;font-size:15px;letter-spacing:.06em;color:var(--gold);align-self:center;margin-bottom:23px}   /* level with the banners, not the scores under them */
 /* top bar: a soft ember-orange glow */
 header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,rgba(225,105,35,.22) 40%,transparent 74%),linear-gradient(180deg,#3a1a0b 0%,#1c0c07 100%)}

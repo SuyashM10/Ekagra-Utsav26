@@ -73,7 +73,8 @@ const LV=(()=>{
   if(K==="cricket"){const f=t=>{const k=i.inn.findIndex(x=>x.t===t),x=i.inn[k];return x.done||x.on||x.r||x.w||x.ov!=="0"?[x.r+"/"+x.w,x.ov+" ov"]:["–",k?"yet to bat":""]};A=f("a");B=f("b")}
   else if(i.sides){const u=v=>K==="sets"&&m.sc.bo>1?(v==="1"?"set":"sets"):"";A=[i.sides[0].main,u(i.sides[0].main)];B=[i.sides[1].main,u(i.sides[1].main)]}
   else return"";
-  const side=(t,x)=>`<div class="k3c">${banner(m[t]||"")}<div class="k3s"><strong>${esc(x[0])}</strong>${x[1]?`<small>${esc(x[1])}</small>`:""}</div></div>`;
+  const lose=i.win==="a"?"b":i.win==="b"?"a":"";   // once a match is won, the losing batch's score shows in white (the winner's stays gold)
+  const side=(t,x)=>`<div class="k3c${t===lose?" lose":""}">${banner(m[t]||"")}<div class="k3s"><strong>${esc(x[0])}</strong>${x[1]?`<small>${esc(x[1])}</small>`:""}</div></div>`;
   const extra=i.pens?"PENALTIES "+i.pens:"";
   /* a match played over several sets (volleyball final…): every set's score, the one being played marked NOW, and the result in sets */
   const multi=K==="sets"&&m.sc.bo>1&&i.sets&&i.sets.length;

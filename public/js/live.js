@@ -26,7 +26,7 @@ const LV=(()=>{
  function positions(x,id,pl){   // pl: write "2nd place" instead of "2nd"
   const out={},put=(n,t)=>(out[n]=out[n]||[]).push(t),P=p=>EK.ord(p)+(pl?" place":"");
   if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,P(r.p)+(r.d?" ("+r.d+")":""))});return out}
-  if(!EK.byId[id]||isMar(EK.byId[id])||(D&&D.hidden))return out;   // the Marathon (one final score per batch) and points entries (Batch Money Collection, Cheering) and awards have no placing; with Enigma on, a placing worked out from points could be wrong
+  if(!EK.byId[id]||(D&&D.hidden))return out;   // events scored in points (Banner Reveal, the Marathon) are placed by their points; points entries (Batch Money Collection, Cheering) and awards have no placing; with Enigma on, a placing worked out from points could be wrong
   const l=Object.keys(x.tp).filter(n=>x.tp[n]).sort((a,b)=>x.tp[b]-x.tp[a]);
   l.forEach((n,i)=>{const r=i&&x.tp[l[i-1]]===x.tp[n]?out[l[i-1]][0]:P(i+1);put(n,r)});
   return out;
@@ -108,7 +108,7 @@ const LV=(()=>{
   if(!l.length)return"";
   return `<div class="sub ksub">LATEST RESULTS</div>`+l.map(({id,m})=>{
    if(m){const i=EKM.info(m);return `<button class="it kbt klr" data-ev="${id}">${thA(id)}<div><h3>${esc(nmOf(id))} · ${esc(mtTitle(m))}</h3><p>${esc(i.hidden?"Score hidden":i.text||EKM.line(m))}</p></div><i class="ka" aria-hidden="true">›</i></button>`}
-   const x=D.ev[id],w=EK.byId[id]&&isMar(EK.byId[id])?[]:x.winner,got=Object.values(x.tp||{}).some(v=>v)||(x.adj||[]).some(a=>a.pts);   // "Points awarded" only once some points are in
+   const x=D.ev[id],p=x.winner.length||!EK.byId[id]?null:positions(x,id),w=p?Object.keys(p).filter(n=>p[n][0]==="1st"):x.winner,got=Object.values(x.tp||{}).some(v=>v)||(x.adj||[]).some(a=>a.pts);   // "Points awarded" only once some points are in
    return `<button class="it kbt klr" data-ev="${id}">${thA(id)}<div><h3>${esc(nmOf(id))}</h3><p>${w.length?"Winner · "+w.map(n=>n?esc(n):"hidden").join(", "):got?"Points awarded":"Completed"}</p></div><i class="ka" aria-hidden="true">›</i></button>`}).join("");
  }
  function renderLive(){

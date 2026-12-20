@@ -177,7 +177,8 @@ const LV=(()=>{
   if(!w.length&&EK.byId[id]&&enig()&&Array.isArray(x.top))w=x.top.map(n=>["",n]);
   if(!w.length&&x.award&&x.aw.length===1)w=[["",x.aw[0].n]];
   if(w.some(([,n])=>!n))return"";
-  return w.length?`<div class="kw"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+who(n)).join("")}</div>`:"";
+  const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // several winners (men / women…): one line each
+  return w.length?`<div class="kw${many?" kwm":""}"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
  }
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
  /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, then the other UTSAV’26 events (Banner Reveal…).
@@ -205,7 +206,7 @@ const LV=(()=>{
  }
  /* STANDINGS · Events: Cheering and Surprise Event as sections on top, then the other categories as cards, three to a row;
     tapping a card opens its results in a panel under its row (one at a time), pointing at the card */
- const GRID=[["ace","Ace of the Day","a7",""],["ir",CATS[6].n,"a4",""],["c3",CATS[3].n,"a3",""],["c0",CATS[0].n,"a0",""],["s2",CATS[2].sec[2].n,"a2","Tamil literature"],["s0",CATS[2].sec[0].n,"a2","English literature"],["s1",CATS[2].sec[1].n,"a2","Hindi literature"],["c5",CATS[5].n,"a5",""],["c1",CATS[1].n,"a1",""]];
+ const GRID=[["ace","Ace of the Day","a7",""],["ir",CATS[6].n,"a4",""],["c3",CATS[3].n,"a3",""],["c0",CATS[0].n,"a0",""],["s2",CATS[2].sec[2].n,"a2",""],["s0",CATS[2].sec[0].n,"a2",""],["s1",CATS[2].sec[1].n,"a2",""],["c5",CATS[5].n,"a5",""],["c1",CATS[1].n,"a1",""]];
  function eventsView(){
   const by={},w={live:0,done:1,up:2};Object.keys(D.ev||{}).filter(shownE).forEach(id=>{const k=secOf(id);(by[k]=by[k]||[]).push(id)});
   const list=k=>(by[k]||[]).sort(k==="ir"?(a,b)=>irRank(a)-irRank(b)||chrono(a,b):(a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));

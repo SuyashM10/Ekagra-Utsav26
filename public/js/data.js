@@ -19,6 +19,8 @@ const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)",bn:"banner-gregorian
 // The Royal Deck (micropowers), shown under the superpowers in this order: each suit and its five cards (art in assets/img/deck/<k>.webp and <k>-1…5.webp)
 /* THE ROYAL DECK on the Powers tab. false = hidden from visitors; change to true to reveal it. */
 const DECK_ON=true;
+/* The gold NEW tag on the POWERS button: each visitor sees it until they open that tab once. false removes it for everyone. */
+const DECK_NEW=true;
 /* \n in a card name = where the line breaks on the card */
 const DECK=[
  {k:"king",n:"KING",t:"The Curse",cards:["IMPERIAL\nINTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},

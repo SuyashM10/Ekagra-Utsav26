@@ -180,6 +180,10 @@ nav svg{width:21px;height:21px}
 @media(min-width:480px){nav button{font-size:9.5px;letter-spacing:.06em}}
 nav button[data-v=live]{position:relative}
 nav button.kon[data-v=live]:after{content:"";position:absolute;top:7px;left:calc(50% + 9px);width:7px;height:7px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 8px #ff3b3b;animation:kp 1.4s ease-in-out infinite}
+/* NEW tag on POWERS while the Royal Deck is new (app.js adds .nw until the visitor opens the tab) */
+nav button.nw{position:relative}nav button.nw:after{content:"NEW";position:absolute;top:4px;left:calc(50% + 5px);padding:2px 4px 1px;border-radius:6px;font-family:Cinzel,serif;font-weight:700;font-size:7.5px;line-height:1;letter-spacing:.08em;color:#2a1206;background:linear-gradient(#ffe7ad,#d9a443);border:1px solid #fff0c8;animation:nwg 1.8s ease-in-out infinite}
+@keyframes nwg{0%,100%{box-shadow:0 0 5px rgba(255,200,100,.55)}50%{box-shadow:0 0 12px rgba(255,210,120,.95)}}
+@media (prefers-reduced-motion:reduce){nav button.nw:after{animation:none;box-shadow:0 0 8px rgba(255,200,100,.7)}}
 @keyframes kp{50%{opacity:.35}}
 .it[data-id]{cursor:pointer;transition:border-color .25s,box-shadow .25s}.it[data-id]:hover,.it[data-id]:focus-visible{border-color:var(--gold);outline:0;box-shadow:0 0 16px rgba(192,24,42,.35)}
 .ka{flex:none;margin-left:auto;font-style:normal;font-size:22px;line-height:1;color:var(--gold);padding-left:2px}.tm~.ka{margin-left:0}

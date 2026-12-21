@@ -23,8 +23,8 @@ const DECK_ON=true;
 const DECK_NEW=true;
 /* \n in a card name = where the line breaks on the card */
 const DECK=[
- {k:"king",n:"KING",t:"The Curse",cards:["IMPERIAL\nINTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
- {k:"ace",n:"ACE",t:"The Triumph",cards:["TWIST OF\nFATE","THE FALLEN KING","DOUBLE TROUBLE","TIME TRAP","COLOR LOCK"]},
+ {k:"king",n:"KING",t:"The Curse",cards:["TWIST OF\nFATE","THE FALLEN KING","DOUBLE TROUBLE","TIME TRAP","COLOR LOCK"]},
+ {k:"ace",n:"ACE",t:"The Triumph",cards:["IMPERIAL\nINTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
  {k:"joker",n:"JOKER",t:"The Gambit",cards:["ROYAL\nBET","ALL IN\nOR FOLD","THE TRUMP CARD","ROYAL\nFACE-OFF","TAX\nCOLLECTOR"]}
 ];
 

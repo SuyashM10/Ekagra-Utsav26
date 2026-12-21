@@ -18,7 +18,7 @@ const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)",bn:"banner-gregorian
 // Superpowers. team = name of the team that holds it (exactly as in TEAMS), rules = description text. Fill these in later.
 // The Royal Deck (micropowers), shown under the superpowers in this order: each suit and its five cards (art in assets/img/deck/<k>.webp and <k>-1…5.webp)
 /* THE ROYAL DECK on the Powers tab. false = hidden from visitors; change to true to reveal it. */
-const DECK_ON=false;
+const DECK_ON=true;
 const DECK=[
  {k:"king",n:"KING",t:"The Curse",cards:["IMPERIAL INTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
  {k:"ace",n:"ACE",t:"The Triumph",cards:["TWIST OF FATE","THE FALLEN KING","DOUBLE TROUBLE","TIME TRAP","COLOR LOCK"]},

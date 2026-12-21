@@ -45,6 +45,8 @@ nav button.a{color:var(--gold2);background:linear-gradient(transparent,rgba(140,
 .em{text-align:center;color:var(--mut);font-style:italic;padding:28px 10px;border:1px dashed #33252a}
 /* events */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* POWERS: the cards three to a row */
+.grid.pg3{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.pg3 .cd i{padding:24px 6px 7px}.pg3 .cd h3{font-size:10.5px;letter-spacing:.06em;line-height:1.25}.pg3 .cd p{font-size:9.5px!important;letter-spacing:.03em!important;line-height:1.2;margin-top:2px}
 .cd{position:relative;aspect-ratio:520/728;background-size:cover;background-position:center;border:1px solid var(--gold);overflow:hidden;text-align:left;transition:.35s}
 .cd:hover,.cd:focus-visible{box-shadow:0 0 26px rgba(192,24,42,.7);transform:translateY(-3px);outline:0}
 .cd i{position:absolute;inset:auto 0 0 0;padding:34px 10px 11px;background:linear-gradient(transparent,rgba(7,4,5,.95) 70%);font-style:normal}

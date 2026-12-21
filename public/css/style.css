@@ -46,7 +46,7 @@ nav button.a{color:var(--gold2);background:linear-gradient(transparent,rgba(140,
 /* events */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* THE ROYAL DECK: suit cards and their five cards (names as on the other cards) */
-.rdh{margin-top:26px}
+.rdh{margin-top:26px}.rdh[hidden],#deck[hidden]{display:none}
 #deck .cd[aria-expanded=true]{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),0 0 18px rgba(192,24,42,.75)}
 .dkp{padding:10px 8px 8px}.dkg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.dkg .cd{width:calc((100% - 16px)/3);cursor:default}.dkg .cd:hover{box-shadow:none;transform:none}
 .dk-king{background-image:url(../assets/img/deck/king.webp)}.dk-king-1{background-image:url(../assets/img/deck/king-1.webp)}.dk-king-2{background-image:url(../assets/img/deck/king-2.webp)}.dk-king-3{background-image:url(../assets/img/deck/king-3.webp)}.dk-king-4{background-image:url(../assets/img/deck/king-4.webp)}.dk-king-5{background-image:url(../assets/img/deck/king-5.webp)}

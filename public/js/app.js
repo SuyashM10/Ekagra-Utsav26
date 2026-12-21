@@ -68,7 +68,7 @@ $("#pgrid").onclick=e=>{const b=e.target.closest("[data-p]");if(b){st=[()=>SPV(+
 let deckOpen=-1;
 const deckHTML=()=>DECK.map((d,i)=>`<button class="cd dk-${d.k}" data-dk="${i}" aria-expanded="${deckOpen===i}" aria-controls="dkp"><i><h3>${d.n}</h3><p>${d.t}</p></i></button>`).join("")+
  (deckOpen<0?"":`<div class="kcp p${deckOpen} dkp" id="dkp" role="region" aria-label="${DECK[deckOpen].n}: ${DECK[deckOpen].t}"><div class="dkg">${DECK[deckOpen].cards.map((n,j)=>`<div class="cd dk-${DECK[deckOpen].k}-${j+1}"><i><h3>${n}</h3></i></div>`).join("")}</div></div>`);
-$("#deck").innerHTML=deckHTML();
+if(DECK_ON){$(".rdh").hidden=false;$("#deck").hidden=false;$("#deck").innerHTML=deckHTML()}   // DECK_ON (data.js) keeps the whole section hidden until it is revealed
 $("#deck").onclick=e=>{const b=e.target.closest("[data-dk]");if(!b)return;const i=+b.dataset.dk;deckOpen=deckOpen===i?-1:i;$("#deck").innerHTML=deckHTML();
  const p=document.getElementById("dkp");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("#tgrid").onclick=e=>{const b=e.target.closest("[data-t]");if(b){st=[()=>TV(+b.dataset.t)];paint()}};

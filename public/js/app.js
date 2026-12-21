@@ -86,7 +86,10 @@ $("#sheet").onclick=e=>{const b=e.target.closest("[data-a]");if(!b)return;const 
  if(a==="cl")return close();if(a==="bk"){st.pop();return paint()}
  st.push(()=>V[a](+b.dataset.i,b.dataset.s));paint()};
 $("#sh").onclick=e=>{if(e.target.id==="sh")close()};addEventListener("keydown",e=>{if(e.key==="Escape"){close();$("#zm").classList.remove("on")}});
-$("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;document.querySelectorAll("nav button,.view").forEach(x=>x.classList.remove("a"));b.classList.add("a");$("#"+b.dataset.v).classList.add("a");scrollTo({top:0})};
+/* NEW tag on POWERS (DECK_NEW): this phone stops showing it once its visitor has opened that tab */
+const NWK="ek-deck-new-seen";
+if(DECK_ON&&DECK_NEW){let seen=false;try{seen=localStorage.getItem(NWK)==="1"}catch(e){}if(!seen)$('nav button[data-v="powers"]').classList.add("nw")}
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.classList.contains("nw")){b.classList.remove("nw");try{localStorage.setItem(NWK,"1")}catch(e){}}document.querySelectorAll("nav button,.view").forEach(x=>x.classList.remove("a"));b.classList.add("a");$("#"+b.dataset.v).classList.add("a");scrollTo({top:0})};
 days();day();
 let entered=0,entT=0;const enter=()=>{if(entered)return;entered=1;clearTimeout(entT);$("#intro").style.display="";$("#intro").classList.add("go");$("#app").classList.add("on");entT=setTimeout(()=>$("#intro").style.display="none",1500);boost=1};
 $("#enter").onclick=enter;

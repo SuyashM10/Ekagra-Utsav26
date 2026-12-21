@@ -56,6 +56,7 @@ ekagra-utsav26/
     ├── css/style.css          ← all styles
     ├── js/data.js             ← ALL CONTENT (events, schedule, teams, powers, lots, rulebook links)
     ├── js/core.js             ← event index (stable ids), name tidying, shared helpers
+    ├── js/analytics.js        ← visitor stats (Google Analytics 4); off until GA_ID is set in data.js
     ├── js/app.js              ← rendering + interaction logic (reads data.js)
     ├── js/live.js             ← LIVE + STANDINGS tabs, event cards, live power holders (reads /api/public)
     ├── js/scoring.js          ← points engine (cards, jackpots, adjustments, Enigma), shared by the scoring site and the API
@@ -207,6 +208,7 @@ External services the site links to or loads:
 |---|---|---|
 | **Google Fonts** (`fonts.googleapis.com`) | All typography | The only thing loaded on page load. To self-host (faster, no third party): download the six families (e.g. via google-webfonts-helper or Fontsource), add `@font-face` rules to `style.css` and delete the `<link>` in `index.html`. |
 | **Canva** (`canva.link/…`, 7 links) | Rulebooks | They are *view* links. Make sure each design’s sharing is “Anyone with the link can view”. No PDFs are hosted here. |
+| **Google Analytics 4** (`googletagmanager.com`) | Visitor stats, main site only (`js/analytics.js`) | Off while `GA_ID` in data.js is empty. With an ID set it records a `site_open` event on every open plus GA's own engagement (time on screen). Read it in GA or a free Looker Studio board: Total users and `site_open` Event count (opens), User engagement (total time), Average engagement time per active user (time per person), each by Date for day-on-day. Not loaded on the score site or on localhost. |
 | **Instagram** (`instagram.com/ekagra.26`) | Follow links | 3 places in `index.html`. |
 
 ## 9. Open content items (organisers should confirm)

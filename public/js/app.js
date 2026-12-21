@@ -73,7 +73,8 @@ $("#deck").onclick=e=>{const b=e.target.closest("[data-dk]");if(!b)return;const 
  const p=document.getElementById("dkp");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("#tgrid").onclick=e=>{const b=e.target.closest("[data-t]");if(b){st=[()=>TV(+b.dataset.t)];paint()}};
 let lt=0,lx=0,ly=0,lf=0;const cardOf=e=>e.target.closest&&e.target.closest(".cd");
-const zoom=c=>{const k=[...c.classList].find(x=>/^[as]\d$/.test(x));$("#zm").innerHTML=`<div class="zc ${k}"></div><p>${c.querySelector("h3").textContent}</p><small>TAP ANYWHERE TO CLOSE</small>`;$("#zm").classList.add("on")};
+const zoom=c=>{const k=[...c.classList].find(x=>/^([as]\d|dk-[a-z]+(-\d)?)$/.test(x));   // category, power and Royal Deck art
+$("#zm").innerHTML=`<div class="zc ${k}"></div><p>${c.querySelector("h3").textContent}</p><small>TAP ANYWHERE TO CLOSE</small>`;$("#zm").classList.add("on")};
 document.addEventListener("pointerdown",e=>{lf=0;const c=cardOf(e);if(!c)return;lx=e.clientX;ly=e.clientY;clearTimeout(lt);lt=setTimeout(()=>{lf=1;zoom(c)},450)});
 document.addEventListener("pointermove",e=>{if(lt&&Math.hypot(e.clientX-lx,e.clientY-ly)>10){clearTimeout(lt);lt=0}});
 ["pointerup","pointercancel"].forEach(v=>document.addEventListener(v,()=>{clearTimeout(lt);lt=0}));

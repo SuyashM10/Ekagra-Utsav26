@@ -2,7 +2,7 @@
   "name": "ekagra-utsav-26",
   "version": "1.0.0",
   "private": true,
-  "description": "EKAGRA - UTSAV’26 cultural festival website (static HTML, CSS, vanilla JavaScript) with live scores (Vercel functions + Upstash Redis).",
+  "description": "EKAGRA - UTSAV'26 cultural festival website (static HTML, CSS, vanilla JavaScript) with live scores (Vercel functions + Upstash Redis).",
   "scripts": {
     "start": "npx --yes serve public -l 3000",
     "dev": "node scripts/dev-server.mjs",
@@ -11,5 +11,8 @@
   },
   "engines": {
     "node": "24.x"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^2.0.1"
   }
 }

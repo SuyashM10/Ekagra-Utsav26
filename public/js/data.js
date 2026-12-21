@@ -19,10 +19,11 @@ const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)",bn:"banner-gregorian
 // The Royal Deck (micropowers), shown under the superpowers in this order: each suit and its five cards (art in assets/img/deck/<k>.webp and <k>-1…5.webp)
 /* THE ROYAL DECK on the Powers tab. false = hidden from visitors; change to true to reveal it. */
 const DECK_ON=true;
+/* \n in a card name = where the line breaks on the card */
 const DECK=[
- {k:"king",n:"KING",t:"The Curse",cards:["IMPERIAL INTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
- {k:"ace",n:"ACE",t:"The Triumph",cards:["TWIST OF FATE","THE FALLEN KING","DOUBLE TROUBLE","TIME TRAP","COLOR LOCK"]},
- {k:"joker",n:"JOKER",t:"The Gambit",cards:["ROYAL BET","ALL IN OR FOLD","THE TRUMP CARD","ROYAL FACE-OFF","TAX COLLECTOR"]}
+ {k:"king",n:"KING",t:"The Curse",cards:["IMPERIAL\nINTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
+ {k:"ace",n:"ACE",t:"The Triumph",cards:["TWIST OF\nFATE","THE FALLEN KING","DOUBLE TROUBLE","TIME TRAP","COLOR LOCK"]},
+ {k:"joker",n:"JOKER",t:"The Gambit",cards:["ROYAL\nBET","ALL IN\nOR FOLD","THE TRUMP CARD","ROYAL\nFACE-OFF","TAX\nCOLLECTOR"]}
 ];
 
 const SP=[

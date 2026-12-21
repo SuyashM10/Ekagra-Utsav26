@@ -64,6 +64,13 @@ $("#sheet").addEventListener("click",e=>{const h=e.target.closest(".ah");if(!h)r
  document.querySelectorAll("#sheet .ah").forEach(x=>{x.setAttribute("aria-expanded","false");x.nextElementSibling.hidden=true});
  if(!was){h.setAttribute("aria-expanded","true");h.nextElementSibling.hidden=false;setTimeout(()=>h.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}});
 $("#pgrid").onclick=e=>{const b=e.target.closest("[data-p]");if(b){st=[()=>SPV(+b.dataset.p)];paint()}};
+/* The Royal Deck: the three suits; the tapped one opens its five cards in a panel under the row, pointing at it */
+let deckOpen=-1;
+const deckHTML=()=>DECK.map((d,i)=>`<button class="cd dk-${d.k}" data-dk="${i}" aria-expanded="${deckOpen===i}" aria-controls="dkp"><i><h3>${d.n}</h3><p>${d.t}</p></i></button>`).join("")+
+ (deckOpen<0?"":`<div class="kcp p${deckOpen} dkp" id="dkp" role="region" aria-label="${DECK[deckOpen].n}: ${DECK[deckOpen].t}"><div class="dkg">${DECK[deckOpen].cards.map((n,j)=>`<div class="cd dk-${DECK[deckOpen].k}-${j+1}"><i><h3>${n}</h3></i></div>`).join("")}</div></div>`);
+$("#deck").innerHTML=deckHTML();
+$("#deck").onclick=e=>{const b=e.target.closest("[data-dk]");if(!b)return;const i=+b.dataset.dk;deckOpen=deckOpen===i?-1:i;$("#deck").innerHTML=deckHTML();
+ const p=document.getElementById("dkp");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("#tgrid").onclick=e=>{const b=e.target.closest("[data-t]");if(b){st=[()=>TV(+b.dataset.t)];paint()}};
 let lt=0,lx=0,ly=0,lf=0;const cardOf=e=>e.target.closest&&e.target.closest(".cd");
 const zoom=c=>{const k=[...c.classList].find(x=>/^[as]\d$/.test(x));$("#zm").innerHTML=`<div class="zc ${k}"></div><p>${c.querySelector("h3").textContent}</p><small>TAP ANYWHERE TO CLOSE</small>`;$("#zm").classList.add("on")};

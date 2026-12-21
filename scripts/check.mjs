@@ -22,7 +22,7 @@ const missing = refs.filter((r) => !fs.existsSync(path.join(pub, r)));
 missing.length ? missing.forEach((r) => bad('missing file: ' + r)) : ok(refs.length + ' local file references resolve');
 
 // 2. data.js loads and has the expected shape
-const D = vm.runInNewContext(dataSrc + ';({CATS,TEAMS,SP,LOTS,S0,L,AV,ORDER,SUB,JP,JPROWS})');
+const D = vm.runInNewContext(dataSrc + ';({CATS,TEAMS,SP,DECK,LOTS,S0,L,AV,ORDER,SUB,JP,JPROWS})');
 const iso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00'));
 const nCat = D.CATS.length;
 D.ORDER.forEach((i) => (i >= 0 && i < nCat) ? 0 : bad('ORDER has unknown category ' + i));
@@ -36,6 +36,7 @@ D.L.forEach(([c, s, g, d, l]) => {
 Object.entries(D.SUB).forEach(([n, g]) => { const all = [...D.S0.flatMap(([, l]) => l), ...D.L.flatMap(([,,,, l]) => l)].map((r) => r[0]); all.some((x) => x.replace(/ \\(Day \\d\\)$/, '') === n) || bad('SUB key "' + n + '" matches no event name'); g.forEach(([h, l]) => (Array.isArray(l) && l.length && l.every((x) => typeof x === 'string')) || bad('SUB "' + n + '" needs a list of strings')); });
 D.AV.forEach(([n, d]) => iso(d) || bad('AV bad date for ' + n));
 D.SP.forEach((p) => (!p.rules || Array.isArray(p.rules)) || bad('Superpower "' + p.n + '": rules must be an array of strings'));
+D.DECK.forEach((d) => { if (!Array.isArray(d.cards) || d.cards.length !== 5) bad('Royal Deck "' + d.n + '": needs exactly 5 cards'); for (const f of [d.k, ...[1, 2, 3, 4, 5].map((j) => d.k + '-' + j)]) if (!fs.existsSync(path.join(pub, 'assets/img/deck', f + '.webp'))) bad('Royal Deck art missing: deck/' + f + '.webp'); });
 D.SP.forEach((p) => (!p.team || D.TEAMS.some((t) => t.n === p.team)) || bad('Superpower "' + p.n + '" refers to unknown team "' + p.team + '"'));
 Object.values(D.LOTS).forEach((g) => Object.entries(g).forEach(([k, l]) => l.forEach((e) => (Array.isArray(e) && e.length >= 2 && e.length <= 3 && e.every((x) => typeof x === 'string' && x)) || bad('LOTS entry in "' + k + '" must be [event, theme, optional note]: ' + JSON.stringify(e)))));
 Object.keys(D.LOTS).forEach((k) => D.TEAMS.some((t) => t.n === k) || bad('LOTS has unknown team "' + k + '"'));

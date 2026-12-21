@@ -17,6 +17,8 @@ const CATS=[                          // rb = Canva rulebook link for that categ
 const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)",bn:"banner-gregorians.webp",rc:"80,200,60"},{n:"Centaurians",c:"t1",a:"rgba(201,138,61,.28)",bn:"banner-centaurians.webp",rc:"201,138,61"},{n:"Zephyrians",c:"t2",a:"rgba(214,63,181,.28)",bn:"banner-zephyrians.webp",rc:"214,63,181"},{n:"Kyros",c:"t3",a:"rgba(61,125,214,.3)",bn:"banner-kyros.webp",rc:"61,125,214"},{n:"Valerians",c:"t4",a:"rgba(194,58,30,.3)",bn:"banner-valerians.webp",rc:"194,58,30"},{n:"Azcardians",c:"t5",a:"rgba(200,30,30,.26)",bn:"banner-azcardians.webp",rc:"178,184,194"},{n:"Super Giants of Saveetha",c:"t6",a:"rgba(224,184,74,.25)",sh:"SOS",bn:"banner-super-giants-of-saveetha.webp",rc:"238,238,238"},{n:"Invincibles",c:"t7",a:"rgba(230,230,230,.2)",bn:"banner-invincibles.webp",with:"Super Giants of Saveetha",rc:"238,238,238"}];
 // Superpowers. team = name of the team that holds it (exactly as in TEAMS), rules = description text. Fill these in later.
 // The Royal Deck (micropowers), shown under the superpowers in this order: each suit and its five cards (art in assets/img/deck/<k>.webp and <k>-1…5.webp)
+/* THE ROYAL DECK on the Powers tab. false = hidden from visitors; change to true to reveal it. */
+const DECK_ON=false;
 const DECK=[
  {k:"king",n:"KING",t:"The Curse",cards:["IMPERIAL INTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
  {k:"ace",n:"ACE",t:"The Triumph",cards:["TWIST OF FATE","THE FALLEN KING","DOUBLE TROUBLE","TIME TRAP","COLOR LOCK"]},

@@ -22,7 +22,7 @@ const missing = refs.filter((r) => !fs.existsSync(path.join(pub, r)));
 missing.length ? missing.forEach((r) => bad('missing file: ' + r)) : ok(refs.length + ' local file references resolve');
 
 // 2. data.js loads and has the expected shape
-const D = vm.runInNewContext(dataSrc + ';({CATS,TEAMS,SP,DECK,LOTS,S0,L,AV,ORDER,SUB,JP,JPROWS})');
+const D = vm.runInNewContext(dataSrc + ';({CATS,TEAMS,SP,DECK,DECK_ON,LOTS,S0,L,AV,ORDER,SUB,JP,JPROWS})');
 const iso = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00'));
 const nCat = D.CATS.length;
 D.ORDER.forEach((i) => (i >= 0 && i < nCat) ? 0 : bad('ORDER has unknown category ' + i));

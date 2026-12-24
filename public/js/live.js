@@ -351,14 +351,14 @@ const LV=(()=>{
   if(!g){fxClose();return}
   const nx=g.k==="T"?null:g.r<B.R-1?B.rounds[g.r+1].games[Math.floor(g.i/2)]:null,dest=g.k==="T"?"third place":nx?nx.name+(nx.no?" (Match "+nx.no+")":""):"the title";
   const side=x=>x.t?`${flogo(x.t)}<b>${esc(x.t)}</b>`:`<i class="fl fl0" aria-hidden="true"></i><em>${esc(x.bye?"Bye":x.wait||"To be decided")}</em>`;
-  const sch=g.sch||{},dd=(t,v)=>`<dt>${t}</dt><dd>${v?esc(v):"To be announced"}</dd>`;
+  const sch=g.sch||{},dd=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:"";   // only what was set (the scoring site no longer asks for these)
   const H=D&&D.hidden,hideW=g.rn==="Final"&&H&&(g.w===H||g.l===H);
   const res=g.st==="bye"?`<p class="fxr"><b>${esc(g.out.t||"")}</b> goes straight to ${esc(dest)} (bye).</p>`:
    g.w?`<p class="fxr">Winner: <b>${esc(g.w)}</b>${g.k==="T"?" (third place)":g.rn==="Final"?" (champion)":` · moves on to ${esc(dest)}`}</p><p class="fxr out">Eliminated: ${esc(g.l)}</p>`:
    g.st==="tie"?`<p class="fxr">Level: the organisers will declare who goes through.</p>`:g.st==="wait"?`<p class="fxr">The teams come from the earlier matches.</p>`:"";
-  document.getElementById("fxsb").innerHTML=`<p class="fxk">${esc(fxName(T))}</p><h3 id="fxst">${esc(g.m&&g.m.name||g.name)}${g.no?` · Match ${g.no}`:""}</h3><i class="fgs ${g.st}">${FXS[g.st]}</i>
+  document.getElementById("fxsb").innerHTML=`<p class="fxk">${esc(fxName(T))}</p><h3 id="fxst">${esc(g.m&&g.m.name||g.name)}${g.no&&!/^match\b/i.test(g.m&&g.m.name||g.name)?` · Match ${g.no}`:""}</h3><i class="fgs ${g.st}">${FXS[g.st]}</i>
    ${g.m&&g.m.st!=="up"?`<div class="fxb">${mBoard(g.m)}</div>`:`<div class="fxt"><p>${side(g.A)}</p><small>VS</small><p>${side(g.B)}</p></div>`}
-   ${hideW?"":res}<dl class="fxdl">${dd("Date",sch.date?f(dt(sch.date),{weekday:"short",day:"numeric",month:"short"}):"")}${dd("Time",sch.time)}${dd("Venue",sch.venue)}</dl>`;
+   ${hideW?"":res}${sch.date||sch.time||sch.venue?`<dl class="fxdl">${dd("Date",sch.date?f(dt(sch.date),{weekday:"short",day:"numeric",month:"short"}):"")}${dd("Time",sch.time)}${dd("Venue",sch.venue)}</dl>`:""}`;
   if(s.hidden){s.hidden=false;document.body.classList.add("fxon");const x=s.querySelector(".fxx");if(x)x.focus()}
  }
  function fxClose(){const s=document.getElementById("fxs");fxOpenK="";if(s&&!s.hidden){s.hidden=true;document.body.classList.remove("fxon");if(fxBack&&document.body.contains(fxBack))fxBack.focus()}fxBack=null}

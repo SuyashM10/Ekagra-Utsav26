@@ -290,6 +290,7 @@ ed.addEventListener("click",e=>{const x=e.target.closest("[data-kx]");if(x&&x.ta
 ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))return void kxChange(t);if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
 ed.addEventListener("toggle",e=>{if(e.target.id==="livebox")liveOpen=e.target.open},true);
+ed.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("ktmore")){d.open?kx.more.add(d.dataset.kt):kx.more.delete(d.dataset.kt)}},true);   // a fixture's "All matches and settings" stays as it was left
 function act(a,el){
  const r=cur.rec,i=+el.dataset.r,n=el.dataset.n,d=el.dataset.d;
  if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
@@ -378,57 +379,59 @@ const mtitle=m=>[m.div,m.name].filter(Boolean).join(" · ")||"Match";
 const mchip=st=>st==="live"||st==="done"?`<i class="mst ${st}">${st==="live"?"LIVE":"FINAL"}</i>`:"";
 function divOpts(id){const S_=EKM.SPORTS[spOf(id)];return S_.divs||((cur&&cur.id===id&&cur.rec.card)?cur.rec.card.div:RULES.cardFor(EK.byId[id]).div)||[]}
 /* ---------- KNOCKOUT FIXTURES (bracket.js): set up here, in the sport's event screen; the website shows them on LIVE › Fixtures.
-   Creating one makes the first-round matches; every later match is made (or changed) by the server as results come in. ---------- */
-let kx={ed:null,sch:""};   // ed: the fixture being set up {ev, div, id, rev, pick (teams ticked), slots (first-round order)}; sch: the game whose date/time/venue is open
+   Creating one makes (or links) its matches; every later match is made (or changed) by the server as results come in.
+   Each fixture shows a "Score a match" list on top (and its live matches as buttons); the rounds, switches and actions are folded below. ---------- */
+let kx={ed:null,more:new Set()};   // ed: the fixture being set up {ev, div, id, rev, pick (teams ticked), slots (first-round order), from (built from N matches), show, third}; more: fixtures whose "All matches" part is open
 const ktOf=(id,div)=>(S.kt||[]).find(t=>t.ev===id&&(t.div||"")===(div||""));
 const ktById=tid=>(S.kt||[]).find(t=>t.id===tid);
 const KST={bye:"BYE",wait:"TO BE DECIDED",up:"UPCOMING",ready:"READY",live:"LIVE",tie:"TIE",done:"FINAL"};
 const side=s=>s.t||s.wait||"BYE";
-const dmy=d=>d?new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"";
-const schLine=s=>s?[dmy(s.date),s.time,s.venue].filter(Boolean).join(" · "):"";
+const gTitle=g=>{const n=g.m&&g.m.name||g.name;return(g.no&&!/^match\b/i.test(n)?"Match "+g.no+" · ":"")+n};   // "Match 3 · Semi-final 1", or just "Match 1" when the match is named so
+const loose=(id,d)=>S.mt.filter(m=>m.ev===id&&(m.div||"")===(d||"")&&!m.kt);   // this division's matches that are in no fixture
 function fixturesHTML(id){
  const D=divOpts(id),list=D.length?D:[""];
  return `<div class="card kts"><h3>Knockout fixture <small>on the website under LIVE › Fixtures</small></h3>${list.map(d=>{
   if(kx.ed&&kx.ed.ev===id&&kx.ed.div===d)return ktEditHTML(d);
   const T=ktOf(id,d);if(T)return ktHTML(T);
-  const n=S.mt.filter(m=>m.ev===id&&(m.div||"")===d&&!m.kt).length;
+  const n=loose(id,d).length;
   return `<div class="ktnew">${n?`<button class="btn pri" data-kx="infer" data-d="${esc(d)}">Build from the ${n} match${n>1?"es":""} played${d?" · "+esc(d):""}</button>`:""}<button class="btn" data-kx="new" data-d="${esc(d)}">+ Create fixture${d?" · "+esc(d):""}</button></div>`}).join("")}</div>`;
 }
 function ktHTML(T){
- const B=EKB.resolve(T,S.mt),k=T.id,place=cur&&cur.rec.card&&cur.rec.card.mode==="place";
+ const B=EKB.resolve(T,S.mt),k=T.id,place=cur&&cur.rec.card&&cur.rec.card.mode==="place",n=loose(T.ev,T.div).length;
+ const real=r=>r.games.filter(g=>g.st!=="none"&&g.st!=="bye");
+ const groups=B.rounds.map(r=>[r.name,real(r)]).concat(B.third&&B.third.st!=="none"&&B.third.st!=="bye"?[["Third place",[B.third]]]:[]).filter(x=>x[1].length);
+ const opt=g=>`<option value="${g.k}"${g.m?"":" disabled"}>${esc(gTitle(g)+" · "+side(g.A)+" vs "+side(g.B)+" · "+(KST[g.st]||""))}</option>`;
+ const lives=B.games.filter(g=>g.st==="live"&&g.m);
  const row=g=>{
   const who=g.st==="bye"?`${esc(side(g.A.bye?g.B:g.A))} <i class="ktvs">goes through (bye)</i>`:`${esc(side(g.A))} <i class="ktvs">vs</i> ${esc(side(g.B))}`;
   const res=g.m&&(g.st==="done"||g.st==="live")?EKM.info(g.m).text||EKM.line(g.m):g.st==="tie"?"Level: open it and declare who goes through":"";
-  const sub=[g.no?"Match "+g.no:"",res,schLine(g.sch)].filter(Boolean).join(" · "),open=kx.sch===k+"|"+g.k;
-  return `<div class="ktg"><button class="ktb" data-kx="open" data-t="${k}" data-k="${g.k}"${g.st==="bye"?" disabled":""}><span class="pn"><b>${who}</b><small>${esc(sub)}</small></span><i class="kst ${g.st}">${KST[g.st]||""}</i></button>
-   ${g.st==="bye"?"":`<button class="ktsch" data-kx="sch" data-t="${k}" data-k="${g.k}" aria-expanded="${open}">${g.sch?"Change date, time, venue":"+ Date, time, venue"}</button>${open?schHTML(T,g):""}`}</div>`};
+  return `<button class="ktb" data-kx="open" data-t="${k}" data-k="${g.k}"${g.st==="bye"?" disabled":""}><span class="pn"><b>${who}</b><small>${esc([g.no?gTitle(g):"",res].filter(Boolean).join(" · "))}</small></span><i class="kst ${g.st}">${KST[g.st]||""}</i></button>`};
  return `<div class="kto"><div class="ktoh"><b>${esc(T.div||"Fixture")}</b><i class="kst ${T.show?"done":"wait"}">${T.show?"ON THE WEBSITE":"NOT SHOWN YET"}</i><span>${B.teams.length} teams · ${B.rounds.map(r=>r.name).join(" → ")}</span></div>
-  <label class="chk"><input type="checkbox" data-kx="show" data-t="${k}"${T.show?" checked":""}> Show on the website</label>
-  <label class="chk"><input type="checkbox" data-kx="third" data-t="${k}"${T.third?" checked":""}${B.R<2?" disabled":""}> Third-place match (the two semi-final losers)</label>
-  ${B.rounds.map(r=>{const gs=r.games.filter(g=>g.st!=="none");return gs.length?`<h4>${r.name}</h4>${gs.map(row).join("")}`:""}).join("")}
-  ${B.third&&B.third.st!=="none"?`<h4>Third place</h4>${row(B.third)}`:""}
+  <label class="ktgo">Score a match<select data-kx="go" data-t="${k}"><option value="">Choose a match…</option>${groups.map(([nm,gs])=>`<optgroup label="${esc(nm)}">${gs.map(opt).join("")}</optgroup>`).join("")}</select></label>
+  ${lives.map(g=>`<button class="ktlv" data-kx="open" data-t="${k}" data-k="${g.k}"><i class="kst live">LIVE</i><span>${esc(gTitle(g))} · ${esc(EKM.line(g.m))}</span><b aria-hidden="true">›</b></button>`).join("")}
   ${B.champion?`<p class="ktc"><b>Champion: ${esc(B.champion)}</b>${B.runnerUp?` · Runner-up: ${esc(B.runnerUp)}`:""}${B.thirdPlace?` · Third: ${esc(B.thirdPlace)}`:""}</p>
    ${place?`<button class="btn" data-kx="fill" data-t="${k}">Fill placings from the fixture</button><p class="hint">Puts these teams in the placings on this event's card below. Check them, then tap Save.</p>`:""}`:""}
-  <div class="ktact"><button class="btn" data-kx="edit" data-t="${k}"${B.started?" disabled":""}>Change teams or order</button><button class="btn warn" data-kx="reset" data-t="${k}">Reset fixture</button><button class="btn warn" data-kx="del" data-t="${k}">Delete fixture</button></div>
-  ${B.started?`<p class="hint">Results are in, so the teams and their order are fixed. Reset the fixture to change them.</p>`:`<p class="hint">Tap a match to score it. Winners move on by themselves.</p>`}</div>`;
-}
-function schHTML(T,g){
- const s=g.sch||{};
- return `<div class="ktse"><div class="two"><label>Date<input type="date" data-ks="date" value="${esc(s.date||"")}" min="2026-12-10" max="2027-01-07"></label><label>Time<input data-ks="time" value="${esc(s.time||"")}" maxlength="40" placeholder="e.g. 4:00 PM"></label></div>
-  <label>Venue<input data-ks="venue" value="${esc(s.venue||"")}" maxlength="80" placeholder="e.g. Main Basketball Court"></label>
-  <div class="ktact"><button class="btn pri" data-kx="schsave" data-t="${T.id}" data-k="${g.k}">Save</button><button class="btn" data-kx="schx">Cancel</button></div></div>`;
+  ${!B.started&&n?`<button class="btn pri" data-kx="rebuild" data-t="${k}">Rebuild from the ${n} match${n>1?"es":""} played</button><p class="hint">This fixture has no results yet, but ${n} match${n>1?"es":""} of this division ${n>1?"were":"was"} played outside it. Rebuilding arranges the fixture from them and links them in.</p>`:""}
+  <details class="ktmore" data-kt="${k}"${kx.more.has(k)?" open":""}><summary>All matches and settings</summary>
+   <label class="chk"><input type="checkbox" data-kx="show" data-t="${k}"${T.show?" checked":""}> Show on the website</label>
+   <label class="chk"><input type="checkbox" data-kx="third" data-t="${k}"${T.third?" checked":""}${B.R<2?" disabled":""}> Third-place match (the two semi-final losers)</label>
+   ${B.rounds.map(r=>{const gs=r.games.filter(g=>g.st!=="none");return gs.length?`<h4>${r.name}</h4>${gs.map(row).join("")}`:""}).join("")}
+   ${B.third&&B.third.st!=="none"?`<h4>Third place</h4>${row(B.third)}`:""}
+   <div class="ktact"><button class="btn" data-kx="edit" data-t="${k}"${B.started?" disabled":""}>Change teams or order</button><button class="btn warn" data-kx="reset" data-t="${k}">Reset fixture</button><button class="btn warn" data-kx="del" data-t="${k}">Delete fixture</button></div>
+   ${B.started?`<p class="hint">Results are in, so the teams and their order are fixed. Reset the fixture to change them.</p>`:""}
+  </details></div>`;
 }
 function ktEditHTML(d){
  const E=kx.ed,n=E.pick.length,size=E.slots.length,byes=size-n;
  const opt=v=>`<option value="">BYE</option>`+E.pick.map(t=>`<option value="${esc(t)}"${t===v?" selected":""}>${esc(t)}</option>`).join("");
  const pairs=[];for(let i=0;i<E.slots.length;i+=2)pairs.push(i);
  return `<div class="kte"><h4>${E.id?"Change the":"New"} fixture${d?" · "+esc(d):""}</h4>
-  ${E.from?`<p class="mtx">Worked out from ${E.from} match${E.from>1?"es":""} already played. Check the first round below, then tap <b>Create fixture</b>: those matches are linked into the fixture with their scores, nothing is entered again.</p>`:""}
-  <p class="hint"><b>1.</b> Tick the teams taking part.</p>
+  ${E.from?`<p class="mtx">Worked out from ${E.from} match${E.from>1?"es":""} already played. Check the first round below, then tap <b>${E.id?"Save changes":"Create fixture"}</b>: those matches are linked into the fixture with their scores, nothing is entered again.</p>`:""}
+  <p class="hint"><b>1.</b> Tick the teams taking part. A team you tick goes into a free place; a team you untick leaves a bye.</p>
   <div class="ktpick">${TN.map(t=>`<label class="chk"><input type="checkbox" data-kx="pick" value="${esc(t)}"${E.pick.includes(t)?" checked":""}> ${esc(t)}</label>`).join("")}</div>
   ${n>=2?`<p class="hint"><b>2.</b> First round: ${size} places, ${byes?byes+" bye"+(byes>1?"s":"")+" (a team with a bye goes straight to the next round)":"no byes"}. Change any place to move a team or a bye: the two swap places.</p>
   ${pairs.map((i,j)=>`<div class="ktpair"><span>Game ${j+1}</span><select data-kx="slot" data-i="${i}" aria-label="Game ${j+1}, first team">${opt(E.slots[i])}</select><small>vs</small><select data-kx="slot" data-i="${i+1}" aria-label="Game ${j+1}, second team">${opt(E.slots[i+1])}</select></div>`).join("")}
-  <button class="btn" data-kx="auto">Arrange automatically</button>`:`<p class="hint">Tick at least two teams.</p>`}
+  <button class="btn" data-kx="auto">Arrange automatically</button><p class="hint">Arrange automatically seeds the ticked teams afresh${E.from?" and drops the draw worked out from the matches":""}.</p>`:`<p class="hint">Tick at least two teams.</p>`}
   ${E.id?"":`<label class="chk"><input type="checkbox" data-kx="eshow"${E.show?" checked":""}> Show on the website straight away</label>`}
   <div class="ktact"><button class="btn pri" data-kx="save"${n>=2?"":" disabled"}>${E.id?"Save changes":"Create fixture"}</button><button class="btn" data-kx="cancel">Cancel</button></div></div>`;
 }
@@ -440,23 +443,26 @@ async function ktSave(t,cascade){
  if(j.status===409){toast("Someone else changed this fixture just now: their version is shown. Make your change again.",1);return false}
  return true;
 }
+/* the editor, filled in from the draw worked out from the matches played (new fixture, or a fixture with no results yet) */
+function fromMatches(id,d,T){
+ const r=EKB.infer(loose(id,d));
+ if(r.error){toast(r.error,1);return false}
+ kx.ed={ev:id,div:d,pick:TN.filter(t=>r.slots.includes(t)).concat(r.slots.filter(t=>t&&!TN.includes(t))),slots:r.slots,id:T?T.id:"",rev:T?T.rev:0,show:true,third:r.third,from:r.used};
+ return true;
+}
 async function kxAct(b){
  const a=b.dataset.kx,T=b.dataset.t?ktById(b.dataset.t):null,id=cur.id,busy=x=>{b.disabled=x};
  if(a==="new"){kx.ed={ev:id,div:b.dataset.d||"",pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
- if(a==="infer"){const d=b.dataset.d||"",l=S.mt.filter(m=>m.ev===id&&(m.div||"")===d&&!m.kt),r=EKB.infer(l);
-  if(r.error){toast(r.error,1);kx.ed={ev:id,div:d,pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
-  kx.ed={ev:id,div:d,pick:TN.filter(t=>r.slots.includes(t)).concat(r.slots.filter(t=>t&&!TN.includes(t))),slots:r.slots,id:"",rev:0,show:true,third:r.third,from:r.used};return renderEvent()}
+ if(a==="infer"){const d=b.dataset.d||"";if(!fromMatches(id,d))kx.ed={ev:id,div:d,pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
+ if(a==="rebuild"&&T){if(fromMatches(id,T.div||"",T))renderEvent();return}
  if(a==="edit"&&T){const pick=TN.filter(n=>T.slots.includes(n));kx.ed={ev:id,div:T.div||"",pick,slots:T.slots.slice(),id:T.id,rev:T.rev};return renderEvent()}
  if(a==="cancel"){kx.ed=null;return renderEvent()}
  if(a==="auto"&&kx.ed){kx.ed.slots=EKB.build(kx.ed.pick);kx.ed.from=0;return renderEvent()}
  if(a==="save"&&kx.ed){const E=kx.ed,old=E.id?ktById(E.id):null;busy(true);
-  try{if(await ktSave(Object.assign(old?clone(old):{third:!!E.third,show:!!E.show,sch:{}},{id:E.id||undefined,rev:E.rev,sp:spOf(id),ev:id,div:E.div,slots:E.slots}))){kx.ed=null;toast(E.id?"Fixture saved.":E.from?"Fixture created from the matches played"+(E.show?": it is on the website now (LIVE › Fixtures).":"."):"Fixture created: its first-round matches are ready to score.")}}
+  const t=Object.assign(old?clone(old):{third:!!E.third,show:!!E.show,sch:{}},{id:E.id||undefined,rev:E.rev,sp:spOf(id),ev:id,div:E.div,slots:E.slots});if(old&&E.third)t.third=true;
+  try{if(await ktSave(t)){kx.ed=null;toast(E.from?(E.id?"Fixture rebuilt from the matches played.":"Fixture created from the matches played"+(E.show?": it is on the website now (LIVE › Fixtures).":".")):E.id?"Fixture saved.":"Fixture created: its first-round matches are ready to score.")}}
   catch(e){if(!e.silent)toast(e.message,1)}finally{busy(false)}return renderEvent()}
  if(a==="open"&&T){const g=EKB.resolve(T,S.mt).byKey[b.dataset.k];if(!g)return;if(g.m)return openMatch(g.m.id);return toast(g.st==="wait"?"The teams for this match are not known yet: they come from the earlier matches.":"This match is not ready yet.",1)}
- if(a==="sch"&&T){const v=T.id+"|"+b.dataset.k;kx.sch=kx.sch===v?"":v;return renderEvent()}
- if(a==="schx"){kx.sch="";return renderEvent()}
- if(a==="schsave"&&T){const w=b.closest(".ktse"),v=f=>w.querySelector(`[data-ks="${f}"]`).value.trim(),t=clone(T);t.sch=t.sch||{};t.sch[b.dataset.k]={date:v("date"),time:v("time"),venue:v("venue")};busy(true);
-  try{if(await ktSave(t)){kx.sch="";toast("Saved. The website shows it within about 10 seconds.")}}catch(e){if(!e.silent)toast(e.message,1)}finally{busy(false)}return renderEvent()}
  if(a==="reset"&&T){if(!confirm("Reset the whole fixture"+(T.div?" ("+T.div+")":"")+"? Every result in it is cleared and the first round starts again."))return;busy(true);
   try{const j=await api("POST",{action:"resetTourney",tid:T.id,rev:T.rev});takeLists(j);toast(j.status===409?"Someone else changed this fixture just now: try again.":"Fixture reset.",j.status===409)}catch(e){if(!e.silent)toast(e.message,1)}finally{busy(false)}return renderEvent()}
  if(a==="del"&&T){if(!confirm("Delete this fixture"+(T.div?" ("+T.div+")":"")+"? Matches already played stay as ordinary matches; the others are removed."))return;busy(true);
@@ -468,8 +474,13 @@ async function kxAct(b){
 }
 async function kxChange(t){
  const a=t.dataset.kx;
+ if(a==="go"&&t.dataset.t){const T=ktById(t.dataset.t),g=T&&EKB.resolve(T,S.mt).byKey[t.value];t.value="";if(g&&g.m)return openMatch(g.m.id);return}
  if(a==="eshow"&&kx.ed){kx.ed.show=t.checked;return}
- if(a==="pick"&&kx.ed){const on=new Set(kx.ed.pick);t.checked?on.add(t.value):on.delete(t.value);kx.ed.pick=TN.filter(n=>on.has(n));kx.ed.slots=EKB.build(kx.ed.pick);kx.ed.from=0;return renderEvent()}
+ if(a==="pick"&&kx.ed){const E=kx.ed,v=t.value;
+  if(t.checked){if(!E.pick.includes(v))E.pick=TN.filter(n=>n===v||E.pick.includes(n)).concat(E.pick.filter(n=>!TN.includes(n)));
+   if(!E.slots.includes(v)){const h=E.home&&E.home[v];let i=h!=null&&h<E.slots.length&&!E.slots[h]?h:E.slots.indexOf("");if(i<0){E.slots=E.slots.concat(Array(E.slots.length).fill(""));i=E.slots.indexOf("")}E.slots[i]=v}}   // back to its own place if free, else a free place (a full draw doubles, the new half all byes)
+  else{E.pick=E.pick.filter(n=>n!==v);E.home=E.home||{};E.home[v]=E.slots.indexOf(v);E.slots=E.slots.map(x=>x===v?"":x);while(E.slots.length>2&&E.slots.slice(E.slots.length/2).every(x=>!x))E.slots=E.slots.slice(0,E.slots.length/2)}   // a bye where it was
+  return renderEvent()}
  if(a==="slot"&&kx.ed){const S_=kx.ed.slots,i=+t.dataset.i,v=t.value;if(S_[i]===v)return;
   const j=v?S_.indexOf(v):S_.findIndex((x,k)=>!x&&k!==i);
   if(j<0){toast("Every place has a team. Untick a team to make room for a bye.",1);return renderEvent()}

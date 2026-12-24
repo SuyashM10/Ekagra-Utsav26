@@ -136,9 +136,9 @@ const LV=(()=>{
  }
 
  /* ---------- STANDINGS tab ---------- */
- function teamEvents(x){
+ function teamEvents(x){   // where a team's points came from: the points added last on top
   if(!x.ev.length)return none("No points yet.");
-  return x.ev.filter(v=>meta(v.id)).sort((a,b)=>chrono(a.id,b.id)).map(v=>{const e=meta(v.id),ev=X(v.id),done=ev&&(ev.st==="done"||ev.award);
+  return x.ev.filter(v=>meta(v.id)).sort((a,b)=>(b.at||0)-(a.at||0)||chrono(b.id,a.id)).map(v=>{const e=meta(v.id),ev=X(v.id),done=ev&&(ev.st==="done"||ev.award);
    const sub=EK.byId[v.id]&&isMar(EK.byId[v.id])?"":[e.d&&dshort(e.d),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");   // the Marathon shows just its name
    const awl=ev&&done?ev.lines.filter(l=>l.n===x.n&&l.kind==="award"):[],pts=Math.round((v.pts-awl.reduce((s,l)=>s+l.pts,0))*100)/100;   // special awards get their own entry
    const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
@@ -151,7 +151,7 @@ const LV=(()=>{
    if(x.h)return `<div class="kt"${(TEAMS.find(t=>t.n===x.n)||{}).rc?` style="--tc:${TEAMS.find(t=>t.n===x.n).rc}"`:""}><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
    const o=openT.has(x.n),rc=(TEAMS.find(t=>t.n===x.n)||{}).rc;
    return `<div class="kt${o?" o":""}"${rc?` style="--tc:${rc}"`:""}><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}</span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
-   `<p class="hn kfn"><span>Event points count once the event is completed.</span><span>Tap a team to see where its points came from.</span></p>`;
+   `<p class="hn kfn"><span>Event points count once the event is completed.</span><span>Tap a team to see where its points came from, the newest first.</span></p>`;
  }
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
  /* STANDINGS · Events card: only the points from this event. Each team shows its placing, and any special mention,

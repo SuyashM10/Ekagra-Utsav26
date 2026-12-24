@@ -336,7 +336,7 @@ function field(t){
 }
 
 /* ---------- saving ---------- */
-$("#save").onclick=()=>tab==="match"?saveMatch():save();
+$("#save").onclick=()=>tab==="match"?(tapOn(mc)?tapSave(mc):saveMatch()):save();
 async function save(){
  if(!cur||saving)return;
  if(isX(cur.id)&&!slotOf(cur.id)&&!(cur.rec.name||"").trim())return toast("Give this points entry a name.",1);
@@ -395,11 +395,43 @@ async function addMatch(b){
 
 /* the score form of one match: type the score as it stands, tap Save (the bottom bar); update it as often as needed */
 let mc=null,mtDel=0;
-function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at};mtDel=0;showTab("match")}
-function leaveMatch(){if(mc&&mc.dirty&&!confirm("This match has unsaved changes. Leave without saving?"))return;mc=null;showTab("scores");renderEvent();renderPicker();setDirty(dirty)}
+/* LIVE SCORING (basketball). "Tap to score": +1 / +2 / +3 for a team, each tap saved by itself (quick taps go as one save);
+   if another scorer saves the same match meanwhile, their score is kept and the taps made here are added to it.
+   "Type the score" is the form above. The Quarter buttons put e.g. "Quarter 3" under the match's live score on the website. */
+const TAPSP=sp=>sp==="basketball";
+const QTRS=[["Q1","Quarter 1"],["Q2","Quarter 2"],["HT","Half-time"],["Q3","Quarter 3"],["Q4","Quarter 4"],["OT","Overtime"]];
+const MMK="ek-mmode",mmode=()=>{try{return localStorage.getItem(MMK)==="type"?"type":"tap"}catch(e){return"tap"}};   // each phone remembers its choice
+const tapOn=k=>!!k&&k.mode==="tap"&&TAPSP(k.m.sp);
+function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at,mode:mmode(),pend:{a:0,b:0},undo:[],ver:0};mtDel=0;showTab("match")}
+function leaveMatch(){
+ if(tapOn(mc)&&mc.dirty){clearTimeout(mc.tt);tapSave(mc)}   // taps still waiting go now; nothing to confirm
+ else if(mc&&mc.dirty&&!confirm("This match has unsaved changes. Leave without saving?"))return;
+ mc=null;showTab("scores");renderEvent();renderPicker();setDirty(dirty)}
 function mDirty(v){mc.dirty=v;paintMBar()}
-function paintMBar(){if(tab!=="match"||!mc)return;const s=$("#bs");s.className=mc.dirty?"dirty":"";
- s.textContent=mc.dirty?"Unsaved changes":mc.at?"Saved "+new Date(mc.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"Nothing saved yet"}
+function paintMBar(){if(tab!=="match"||!mc)return;const s=$("#bs"),busy=tapOn(mc)&&(mc.q||mc.saving);s.className=mc.dirty&&!busy?"dirty":"";
+ s.textContent=busy?"Saving…":mc.dirty?(mc.err?"Not saved: tap Save to try again":"Unsaved changes"):mc.at?"Saved "+new Date(mc.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"Nothing saved yet"}
+/* tap scoring: change the score, then save a moment later (several quick taps go as one save) */
+function tapAdd(t,n,rec){const m=mc.m;if(m.st==="done")return;const v=Math.max(0,m.sc[t]+n),d=v-m.sc[t];if(!d)return;
+ m.sc[t]=v;mc.pend[t]+=d;if(rec){mc.undo.push({t,n:d});if(mc.undo.length>40)mc.undo.shift()}
+ if(m.st==="up"){m.st="live";mc.stSet=true}   // the first basket starts the match
+ queueTap(mc);renderMatch()}
+function queueTap(k,now){k.dirty=true;k.ver++;k.q=true;clearTimeout(k.tt);k.tt=setTimeout(()=>tapSave(k),now?0:500);if(mc===k)paintMBar()}
+async function tapSave(k){
+ clearTimeout(k.tt);if(k.saving){k.again=true;return}
+ k.saving=true;k.again=false;k.q=false;k.err=false;const ver=k.ver,sent={a:k.pend.a,b:k.pend.b};if(mc===k)paintMBar();
+ try{const j=await api("POST",{action:"saveMatch",m:Object.assign(clone(k.m),{id:k.id}),rev:k.rev});
+  if(j.status===409){
+   if(!j.m){S.mt=S.mt.filter(x=>x.id!==k.id);k.dirty=false;if(mc===k){mc=null;showTab("scores");renderEvent()}return toast("This match was deleted on another device.",1)}
+   const m=clone(j.m);m.sc.a=Math.max(0,m.sc.a+k.pend.a);m.sc.b=Math.max(0,m.sc.b+k.pend.b);if(k.stSet)m.st=k.m.st;if(k.perSet)m.sc.per=k.m.sc.per;
+   Object.assign(k,{m,rev:j.m.rev,at:j.m.at});k.again=true;toast("Another scorer updated this match too: their points and yours are both kept.");
+  }else{
+   const i=S.mt.findIndex(x=>x.id===k.id);if(i>=0)S.mt[i]=j.m;else S.mt.push(j.m);
+   k.pend.a-=sent.a;k.pend.b-=sent.b;Object.assign(k,{rev:j.m.rev,at:j.m.at});
+   if(k.ver===ver){k.dirty=false;k.stSet=false;k.perSet=false}
+  }
+ }catch(e){k.err=true;if(!e.silent)toast(e.message,1)}
+ finally{k.saving=false;if(k.again||(!k.err&&k.dirty&&k.ver!==ver))k.tt=setTimeout(()=>tapSave(k),0),k.q=true;if(mc===k){renderMatch()}}
+}
 async function saveMatch(){
  if(!mc||mc.saving)return;const k=mc;k.saving=true;$("#save").disabled=true;$("#bs").textContent="Saving…";
  try{const j=await api("POST",{action:"saveMatch",m:Object.assign(clone(k.m),{id:k.id}),rev:k.rev});
@@ -435,6 +467,16 @@ function detailsHTML(m){
   <label>Note on the result <small>(optional)</small><input data-mf="note" value="${esc(m.note)}" maxlength="120" placeholder="e.g. Won in a super over"></label>
   <button class="btn warn" data-m="mdel">${mtDel?"Tap again to delete this match":"Delete this match"}</button></details>`;
 }
+function tapHTML(m){
+ const fin=m.st==="done",u=mc.undo[mc.undo.length-1],N=t=>esc(m[t]||(t==="a"?"Team A":"Team B"));
+ const col=t=>`<div class="tapc"><p class="tapn">${N(t)}</p><p class="taps" aria-live="polite">${m.sc[t]}</p>
+  <div class="tapb">${[1,2,3].map(n=>`<button data-m="tap" data-t="${t}" data-n="${n}"${fin?" disabled":""} aria-label="Add ${n} to ${N(t)}">+${n}</button>`).join("")}</div>
+  <button class="tapm" data-m="tap" data-t="${t}" data-n="-1"${fin||!m.sc[t]?" disabled":""} aria-label="Take 1 point off ${N(t)}">−1</button></div>`;
+ return `<div class="tap">${col("a")}${col("b")}</div>
+  <button class="btn tapu" data-m="undo"${u&&!fin?"":" disabled"}>${u&&!fin?`Undo last: ${u.n>0?"+":"−"}${Math.abs(u.n)} ${N(u.t)}`:"Undo last tap"}</button>
+  ${fin?`<p class="hint">This match is Final. Tap <b>Live now</b> to change the score, or use Type the score.</p>`:""}`;
+}
+const qtrHTML=m=>`<h4>Quarter <small>shown under the live score on the website</small></h4><div class="qtr" role="group" aria-label="Quarter">${QTRS.map(([s,l])=>`<button data-m="qtr" data-v="${l}" class="${m.sc.per===l?"on":""}" aria-pressed="${m.sc.per===l}" aria-label="${l}">${s}</button>`).join("")}</div>`;
 const MHINT={up:"Not started: tap Live now when it starts (it then shows on the LIVE tab), or Final when it is over.",live:"On the LIVE tab of the website. Update the score whenever you like.",done:"Final: shown with the event’s results."};
 function renderMatch(){
  const box=$("#t-match");if(!mc){box.innerHTML="";return}
@@ -443,8 +485,9 @@ function renderMatch(){
   <div class="mhd"><h2>${esc(mtitle(m))}</h2><p>${esc(m.a||"Team A")} <i>vs</i> ${esc(m.b||"Team B")}</p></div>
   <div class="seg" role="group" aria-label="Match status">${[["live","Live now"],["done","Final"]].map(([v,t])=>`<button data-m="st" data-v="${v}" class="${m.st===v?"on "+v:""}" aria-pressed="${m.st===v}">${t}</button>`).join("")}</div>
   <p class="hint">${MHINT[m.st]}</p></div>
- <div class="card"><h3>Score</h3>${scoreHTML(m)}<p class="mtx res" id="mt-prev">${esc(EKM.info(m).text||"")}</p>
-  <p class="hint">Type the overall score as it stands and tap <b>Save</b>.</p></div>
+ <div class="card"><h3>Score</h3>${TAPSP(m.sp)?`<div class="seg mmode" role="group" aria-label="How to score">${[["tap","Tap to score"],["type","Type the score"]].map(([v,t])=>`<button data-m="mode" data-v="${v}" class="${mc.mode===v?"on soon":""}" aria-pressed="${mc.mode===v}">${t}</button>`).join("")}</div>`:""}
+  ${tapOn(mc)?tapHTML(m):scoreHTML(m)}${TAPSP(m.sp)?qtrHTML(m):""}<p class="mtx res" id="mt-prev">${esc(EKM.info(m).text||"")}</p>
+  <p class="hint">${tapOn(mc)?"Each tap is saved by itself, with no need to tap Save: the website shows it within about 10–20 seconds.":"Type the overall score as it stands and tap <b>Save</b>."}</p></div>
  ${detailsHTML(m)}`;
  paintMBar();
 }
@@ -453,7 +496,14 @@ mbox.addEventListener("toggle",e=>{if(e.target.id==="mdet"&&mc)mc.det=e.target.o
 mbox.addEventListener("click",async e=>{
  const b=e.target.closest("[data-m]");if(!b||!mc||b.disabled)return;const a=b.dataset.m;
  if(a==="back")return leaveMatch();
- if(a==="st"){const v=b.dataset.v;mc.m.st=v==="live"&&mc.m.st==="live"?"up":v;mDirty(true);return renderMatch()}   // tapping Live now again switches it off
+ if(a==="st"){const v=b.dataset.v;mc.m.st=v==="live"&&mc.m.st==="live"?"up":v;if(tapOn(mc)){mc.stSet=true;queueTap(mc,true)}else mDirty(true);return renderMatch()}   // tapping Live now again switches it off; in Tap to score it saves at once
+ if(a==="mode"){const v=b.dataset.v==="type"?"type":"tap";if(v===mc.mode)return;
+  if(v==="tap"&&mc.dirty){await saveMatch();if(!mc||mc.dirty)return}   // a typed score is saved before tapping starts
+  if(v==="type"&&mc.dirty)await tapSave(mc);
+  if(!mc)return;mc.mode=v;mc.undo=[];try{localStorage.setItem(MMK,v)}catch(err){}return renderMatch()}
+ if(a==="tap")return tapAdd(b.dataset.t==="b"?"b":"a",+b.dataset.n,true);
+ if(a==="undo"){const u=mc.undo.pop();if(u)tapAdd(u.t,-u.n,false);return}
+ if(a==="qtr"){const v=b.dataset.v;mc.m.sc.per=mc.m.sc.per===v?"":v;if(tapOn(mc)){mc.perSet=true;queueTap(mc,true)}else mDirty(true);return renderMatch()}
  if(a==="mdel"){if(!mtDel){mtDel=setTimeout(()=>{mtDel=0;if(mc)renderMatch()},5000);return renderMatch()}
   clearTimeout(mtDel);mtDel=0;
   try{const j=await api("POST",{action:"delMatch",mid:mc.id,rev:mc.rev});if(j.status===409&&j.m){Object.assign(mc,{m:clone(j.m),rev:j.m.rev,dirty:false});renderMatch();return toast("Someone else changed this match just now: check it, then delete again.",1)}
@@ -472,7 +522,7 @@ mbox.addEventListener("input",e=>{const t=e.target,f=t.dataset.mf;if(!f||!mc||t.
  else if(f==="name"||f==="note"){m[f]=t.value;if(f==="name")m.fin=EKM.isFinal(t.value)}
  else return;
  if(m.sp==="cricket")sc.i=sc.inn[1].r||sc.inn[1].w||sc.inn[1].b?1:0;   // the 2nd innings has started once it has a score
- t.classList.toggle("bad",!ok);mDirty(true);const pv=$("#mt-prev");if(pv)pv.textContent=EKM.info(m).text||"";
+ t.classList.toggle("bad",!ok);if(tapOn(mc))mc.ver++;mDirty(true);const pv=$("#mt-prev");if(pv)pv.textContent=EKM.info(m).text||"";
 });
 mbox.addEventListener("change",e=>{const t=e.target,f=t.dataset.mf;if(!f||!mc||t.tagName!=="SELECT")return;const m=mc.m,sc=m.sc;
  if(f==="bat")sc.bat=t.value==="b"?"b":"a";

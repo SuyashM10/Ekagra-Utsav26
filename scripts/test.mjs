@@ -492,3 +492,14 @@ test("Surprise Event entries are their own group, like Cheering and Ace of the D
   assert.equal(EK.xgrp("x9", { name: "Surprise Event (20 Dec)" }), "sur");
   assert.equal(EK.xgrp("xace20261220", {}), "ace");
 });
+
+test("basketball: the quarter shows with a live score, not once it is final", () => {
+  const EKM = require(path.join(root, "public/js/sports.js"));
+  const m = EKM.clean(Object.assign(EKM.newMatch("basketball", { ev: "eabc", name: "Match 1", a: "Kyros", b: "Valerians" }), { st: "live" }));
+  m.sc.a = 34; m.sc.b = 28; m.sc.per = "Quarter 3";
+  assert.equal(EKM.clean(m).sc.per, "Quarter 3");
+  assert.equal(EKM.line(m), "Kyros 34 – 28 Valerians · Quarter 3");
+  m.st = "done";
+  assert.equal(EKM.line(m), "Kyros 34 – 28 Valerians");
+  assert.equal(EKM.info(m).text, "Kyros won by 6 points");
+});

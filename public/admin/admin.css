@@ -164,3 +164,18 @@ input.bad{border-color:#ff8a80}
 .sbx{border-top:1px solid var(--line)}.sbx>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 2px}
 .sbx>summary::-webkit-details-marker{display:none}.sbx>summary:after{content:"▾";color:var(--gold);margin-left:auto}.sbx[open]>summary:after{content:"▴"}
 .sbx .pn b{font-size:15px}.sbx[open]{padding-bottom:10px}.sbe h4+.sbx{border-top:0}
+
+/* LIVE SCORING (basketball): Tap to score */
+.mmode{margin:0 0 12px}
+.tap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tapc{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:#130b0d}
+.tapn{font-family:var(--nm);font-size:15px;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taps{font-family:var(--cz);font-weight:700;font-size:44px;line-height:1.1;color:var(--tx);margin:4px 0 8px}
+.tapb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tapb button{min-height:56px;border:1px solid var(--gold);border-radius:8px;background:var(--crim);color:#fff;font-size:19px;font-weight:700}
+.tapb button:active{background:var(--red)}
+.tapm{width:100%;min-height:44px;margin-top:6px;border:1px solid #3a2a2e;border-radius:8px;color:var(--mut);font-size:15px}
+.tap button:disabled,.tapu:disabled{opacity:.4}
+.qtr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.qtr button{min-height:44px;border:1px solid #3a2a2e;border-radius:8px;color:var(--mut);font-size:14px;font-weight:600}
+.qtr button.on{background:#3a2c12;color:#ffe3a8;border-color:var(--gold)}

@@ -676,3 +676,77 @@ test("API: knockout fixtures move winners on, ask before clearing played matches
   assert.equal(r.code, 200);
   assert.deepEqual([r.json.kt.length, r.json.mt.map((m) => [m.name, m.kt || "", m.st])], [0, [["Semi-final 1", "", "done"]]]);
 });
+
+/* the five draws on the live site on 24 Dec 2026, as stored (order = when each match was added) */
+const LIVE24 = (() => {
+  const K = (o) => Object.assign({ fin: /^final$/i.test(o.name), note: "" }, o);
+  const cr = (bat, r1, w1, r2, w2, ov) => ({ ov, bat, i: 1, inn: [{ r: r1, w: w1, b: ov * 6 }, { r: r2, w: w2, b: ov * 6 }] });
+  const pt = (a, b) => ({ a, b, per: "", pa: null, pb: null });
+  return [
+    K({ id: "mt1", c: 1, ev: "etk", sp: "tennikoit", div: "", name: "Semi Final", st: "done", a: "Zephyrians", b: "Valerians", sc: { to: 21, bo: 1, s: [[21, 4]] } }),
+    K({ id: "mt2", c: 2, ev: "etk", sp: "tennikoit", div: "", name: "Semi Final", st: "done", a: "Centaurians", b: "Kyros", sc: { to: 21, bo: 1, s: [[21, 8]] } }),
+    K({ id: "mt3", c: 3, ev: "etk", sp: "tennikoit", div: "", name: "Final", st: "done", a: "Centaurians", b: "Zephyrians", sc: { to: 21, bo: 3, s: [[24, 22], [12, 21], [19, 21]] } }),
+    K({ id: "mc1", c: 4, ev: "ecr", sp: "cricket", div: "Women", name: "Match 1", st: "done", a: "Zephyrians", b: "Centaurians", sc: cr("a", 31, 2, 32, 3, 3) }),
+    K({ id: "mc2", c: 5, ev: "ecr", sp: "cricket", div: "Men", name: "Match 1", st: "done", a: "Kyros", b: "Zephyrians", sc: cr("a", 64, 5, 46, 5, 6) }),
+    K({ id: "mc3", c: 6, ev: "ecr", sp: "cricket", div: "Men", name: "Match 2", st: "done", a: "Azcardians", b: "Super Giants of Saveetha", sc: cr("a", 34, 3, 40, 0, 6) }),
+    K({ id: "mc4", c: 7, ev: "ecr", sp: "cricket", div: "Women", name: "Match 2", st: "done", a: "Valerians", b: "Kyros", sc: cr("a", 26, 3, 27, 3, 3) }),
+    K({ id: "mc5", c: 8, ev: "ecr", sp: "cricket", div: "Men", name: "Semi-final 1", st: "done", a: "Centaurians", b: "Valerians", sc: cr("b", 37, 5, 38, 0, 6) }),
+    K({ id: "mc6", c: 9, ev: "ecr", sp: "cricket", div: "Men", name: "Semi-final 2", st: "done", a: "Super Giants of Saveetha", b: "Kyros", sc: cr("b", 36, 7, 37, 0, 6) }),
+    K({ id: "mc7", c: 10, ev: "ecr", sp: "cricket", div: "Women", name: "Final", st: "done", a: "Centaurians", b: "Kyros", sc: cr("b", 21, 4, 23, 0, 5) }),
+    K({ id: "mc8", c: 11, ev: "ecr", sp: "cricket", div: "Men", name: "Final", st: "done", a: "Super Giants of Saveetha", b: "Centaurians", sc: cr("b", 44, 6, 45, 3, 8) }),
+    K({ id: "mb1", c: 12, ev: "ebk", sp: "basketball", div: "Men", name: "Match 1", st: "done", a: "Super Giants of Saveetha", b: "Centaurians", sc: pt(15, 9) }),
+    K({ id: "mb2", c: 13, ev: "ebk", sp: "basketball", div: "Men", name: "Match 2", st: "done", a: "Zephyrians", b: "Gregorians", sc: pt(8, 7) }),
+    K({ id: "mb3", c: 14, ev: "ebk", sp: "basketball", div: "Women", name: "Match 1", st: "done", a: "Zephyrians", b: "Super Giants of Saveetha", sc: pt(7, 0) }),
+    K({ id: "mb4", c: 15, ev: "ebk", sp: "basketball", div: "Men", name: "Semi-final 1", st: "done", a: "Valerians", b: "Super Giants of Saveetha", sc: pt(5, 8) }),
+    K({ id: "mb5", c: 16, ev: "ebk", sp: "basketball", div: "Women", name: "Semi-final 1", st: "done", a: "Centaurians", b: "Zephyrians", sc: pt(2, 6) }),
+    K({ id: "mb6", c: 17, ev: "ebk", sp: "basketball", div: "Men", name: "Semi-final 2", st: "done", a: "Zephyrians", b: "Kyros", sc: pt(2, 6) }),
+    K({ id: "mb7", c: 18, ev: "ebk", sp: "basketball", div: "Women", name: "Semi-final 2", st: "live", a: "Kyros", b: "Valerians", sc: pt(2, 6) }),
+    K({ id: "mb8", c: 19, ev: "ebk", sp: "basketball", div: "Men", name: "Final", st: "live", a: "Super Giants of Saveetha", b: "Kyros", sc: pt(0, 0) }),
+  ];
+})();
+const SOS = "Super Giants of Saveetha";
+
+test("bracket: the draws already played are worked out from their matches", () => {
+  const of = (ev, div) => LIVE24.filter((m) => m.ev === ev && m.div === div);
+  assert.deepEqual(EKB.infer(of("etk", "")).slots, ["Zephyrians", "Valerians", "Centaurians", "Kyros"]);
+  assert.deepEqual(EKB.infer(of("ecr", "Women")).slots, ["Zephyrians", "Centaurians", "Valerians", "Kyros"]);
+  assert.deepEqual(EKB.infer(of("ecr", "Men")).slots, ["Kyros", "Zephyrians", "Azcardians", SOS, "Centaurians", "", "Valerians", ""]);
+  assert.deepEqual(EKB.infer(of("ebk", "Men")).slots, [SOS, "Centaurians", "Valerians", "", "Zephyrians", "Gregorians", "Kyros", ""]);
+  assert.deepEqual(EKB.infer(of("ebk", "Women")).slots, ["Zephyrians", SOS, "Centaurians", "", "Kyros", "", "Valerians", ""]);
+  // numbered in the order they were played: the bracket's Match 1 is the first match the organisers scored
+  const nb = (ev, div) => { const l = of(ev, div), T = { id: "tinf1", sp: l[0].sp, ev, div, slots: EKB.infer(l).slots, third: false };
+    return EKB.resolve(T, EKB.settle(T, l).mts).games.filter((g) => g.no).map((g) => g.m && g.m.name); };
+  assert.deepEqual(nb("ecr", "Men"), ["Match 1", "Match 2", "Semi-final 2", "Semi-final 1", "Final"]);
+  assert.deepEqual(nb("ebk", "Men"), ["Match 1", "Match 2", "Semi-final 1", "Semi-final 2", "Final"]);
+  assert.match(EKB.infer([]).error, /no matches/);
+  // a team that lost and then played again (not a knockout) is caught
+  const odd = of("etk", "").concat([Object.assign({}, LIVE24[0], { id: "x9", c: 99, a: "Kyros", b: "Gregorians", st: "done", sc: { to: 21, bo: 1, s: [[21, 3]] } })]);
+  assert.match(EKB.infer(odd).error || "", /appears twice/);
+});
+
+test("API: building a fixture from played matches links every round at once", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js")), pub = require(path.join(root, "api/public.js"));
+  const post = (body) => call(admin, { method: "POST", key: "pw", body });
+  for (const m of LIVE24) { const o = Object.assign({}, m); delete o.id; const r = await post({ action: "saveMatch", m: o, rev: 0 }); assert.equal(r.code, 200); }
+  const all = (await call(admin, { key: "pw" })).json.mt;
+  const expect = [["etk", "tennikoit", "", "Zephyrians", "Centaurians", 3], ["ecr", "cricket", "Women", "Centaurians", "Kyros", 3], ["ecr", "cricket", "Men", SOS, "Centaurians", 5],
+    ["ebk", "basketball", "Men", "", "", 5], ["ebk", "basketball", "Women", "", "", 3]];
+  for (const [ev, sp, div, champ, runner, n] of expect) {
+    const own = all.filter((m) => m.ev === ev && m.div === div), inf = EKB.infer(own);
+    const r = await post({ action: "saveTourney", t: { sp, ev, div, slots: inf.slots, third: inf.third, show: true }, rev: 0 });
+    assert.equal(r.code, 200, sp + " " + div);
+    const linked = r.json.mt.filter((m) => m.kt === r.json.t.id);
+    assert.equal(linked.length, n, sp + " " + div + ": every match linked, none made");
+    assert.equal(r.json.mt.length, all.length);
+    const B = EKB.resolve(r.json.t, r.json.mt);
+    assert.deepEqual([B.champion, B.runnerUp], [champ, runner], sp + " " + div);
+  }
+  const p = (await call(pub)).json;
+  assert.equal(p.kt.length, 5);
+  const bm = p.kt.find((t) => t.sp === "basketball" && t.div === "Men"), B = EKB.resolve(bm, p.mt);
+  assert.deepEqual([B.final.st, B.final.A.t, B.final.B.t, B.final.m.name], ["live", SOS, "Kyros", "Final"]);
+  const bw = p.kt.find((t) => t.sp === "basketball" && t.div === "Women"), W = EKB.resolve(bw, p.mt);
+  assert.deepEqual([W.rounds[1].games.map((g) => g.st), W.final.A.t, W.final.B.wait], [["done", "live"], "Zephyrians", "Winner – Match 3"]);
+});

@@ -103,8 +103,42 @@ function sync(T,mts,mk){
  });
  return out;
 }
+/* sync() until nothing is left to do: linking one round can make the next round's teams known (so an already-played draw is
+   linked from first round to final in one save). write = matches to save (id "new…" = to be created), removed = ids to delete,
+   reset = the matches as they were before, that had a result and are cleared */
+function settle(T,mts){
+ const before=new Map((mts||[]).filter(Boolean).map(m=>[m.id,JSON.stringify(m)])),reset=[];let cur=(mts||[]).filter(Boolean).slice(),n=0;
+ for(let it=0;it<16;it++){
+  const p=sync(T,cur);if(!p.create.length&&!p.update.length&&!p.reset.length&&!p.remove.length)break;
+  p.reset.forEach(m=>{if(!reset.some(x=>x.id===m.id))reset.push(before.has(m.id)?JSON.parse(before.get(m.id)):m)});
+  const gone=new Set(p.remove.map(m=>m.id)),put=m=>{const i=cur.findIndex(x=>x.id===m.id);if(i>=0)cur[i]=m;else cur.push(m)};
+  cur=cur.filter(m=>!gone.has(m.id));p.update.forEach(put);p.reset.filter(m=>!gone.has(m.id)).forEach(put);p.create.forEach(m=>put(Object.assign(m,{id:"new"+(++n)})));
+ }
+ return{mts:cur,write:cur.filter(m=>!before.has(m.id)||before.get(m.id)!==JSON.stringify(m)),removed:[...before.keys()].filter(id=>!cur.some(m=>m.id===id)),reset};
+}
+/* "Build from the matches played": the first-round order worked out from one event and division's matches that are not in a
+   fixture yet. Working back from the newest match, each team's earlier match is the last one it won before; a team with none
+   started there (a bye fills the rest of its place). Matches that are not linked to a later one (e.g. two semi-finals before the
+   final is played) are joined by the rounds still to come. A match named 3rd / third place switches on the third-place match. */
+function infer(mts){
+ const L=(mts||[]).filter(m=>m&&m.a&&m.b&&m.a!==m.b&&!m.kt).slice().sort((x,y)=>(x.c||0)-(y.c||0));
+ const third=L.filter(m=>/\b3rd\b|third/i.test(m.name||"")),main=L.filter(m=>!third.includes(m)),used=new Set();
+ if(!main.length)return{error:"There are no matches to work from yet."};
+ const first=x=>x.kids?Math.min(x.m?x.m.c||0:Infinity,first(x.kids[0]),first(x.kids[1])):Infinity;   // when the earliest match in this part was played
+ const node=(m,i)=>{const kids=[m.a,m.b].map(t=>{for(let j=i-1;j>=0;j--){const p=main[j];if(!used.has(p)&&winnerOf(p)===t){used.add(p);return node(p,j)}}return{t}});
+  return{m,kids:kids.sort((x,y)=>first(x)-first(y))}};   // the part played first goes on top, so the matches are numbered in the order they were played
+ let roots=[];for(let i=main.length-1;i>=0;i--){const m=main[i];if(used.has(m))continue;used.add(m);roots.unshift(node(m,i))}
+ while(roots.length>1){const up=[];for(let k=0;k<roots.length;k+=2)up.push({kids:[roots[k],roots[k+1]||{t:""}]});roots=up}   // roots are in the order they were played
+ const depth=x=>x.kids?1+Math.max(depth(x.kids[0]),depth(x.kids[1])):0,D=depth(roots[0]);
+ if(D>6)return{error:"Too many rounds to work out."};
+ const fill=(x,s)=>x.kids?fill(x.kids[0],s/2).concat(fill(x.kids[1],s/2)):[x.t||""].concat(Array(s-1).fill(""));
+ const slots=fill(roots[0],Math.pow(2,D)),t=slots.filter(Boolean);
+ if(new Set(t).size!==t.length)return{error:"These matches don't form a knockout draw (a team appears twice). Set the fixture up by hand."};
+ if(t.length<2)return{error:"There are not enough teams to work from."};
+ return{slots,third:third.length>0,used:main.length+third.length};
+}
 /* the placings a finished bracket gives: 1st champion, 2nd runner-up, 3rd the third-place winner (when there is that match) */
 function placings(B){const o={};if(B.champion)o[B.champion]=1;if(B.runnerUp)o[B.runnerUp]=2;if(B.thirdPlace)o[B.thirdPlace]=3;return o}
 const short=k=>k==="T"?"Third place":"";
-return{TID,GK,pow2,seedPos,build,clean,resolve,sync,winnerOf,hasScore,roundName,gameName,placings,teamsOf,same,short};
+return{TID,GK,pow2,seedPos,build,clean,resolve,sync,settle,infer,winnerOf,hasScore,roundName,gameName,placings,teamsOf,same,short};
 });

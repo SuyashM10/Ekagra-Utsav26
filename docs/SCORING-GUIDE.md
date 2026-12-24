@@ -77,7 +77,7 @@ On the main site, an event with a match marked *Live now* shows as a section on 
 
 Each sport with matches can have a **knockout fixture** per division (e.g. *Basketball · Men*). Winners move on by themselves; the main site shows the bracket under **LIVE › Fixtures**.
 
-1. Open the sport's event. In **Knockout fixture**, tap **+ Create fixture · Men** (or Women…).
+1. Open the sport's event. In **Knockout fixture**, tap **+ Create fixture · Men** (or Women…). If matches were already played in that division, **Build from the N matches played** works the draw out from them (who beat whom, and who came in later with a bye) and fills in the steps below for you: check the first round and tap **Create fixture**. Those matches are linked into the fixture with their scores; nothing is entered again, and the fixture goes on the website straight away (untick *Show on the website straight away* to keep it hidden).
 2. Tick the teams taking part. The first round is arranged by seeding (the order the teams are listed in); when the number of teams is not 4, 8, 16…, some teams get a **bye** and go straight to the next round. Change any place to move a team or a bye: the two swap places. **Arrange automatically** puts it back.
 3. **Create fixture.** The first-round matches are made at once (an existing match of the same division and teams is used instead of a new one). The fixture starts **hidden**: tick **Show on the website** when it is ready.
 4. Tap a match in the fixture to score it as usual (Tap to score or Type the score). When it is **Final**, its winner moves into the next match by itself, and that match becomes *READY* once both teams are known. The loser is out.

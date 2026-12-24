@@ -390,7 +390,9 @@ function fixturesHTML(id){
  const D=divOpts(id),list=D.length?D:[""];
  return `<div class="card kts"><h3>Knockout fixture <small>on the website under LIVE › Fixtures</small></h3>${list.map(d=>{
   if(kx.ed&&kx.ed.ev===id&&kx.ed.div===d)return ktEditHTML(d);
-  const T=ktOf(id,d);return T?ktHTML(T):`<button class="btn" data-kx="new" data-d="${esc(d)}">+ Create fixture${d?" · "+esc(d):""}</button>`}).join("")}</div>`;
+  const T=ktOf(id,d);if(T)return ktHTML(T);
+  const n=S.mt.filter(m=>m.ev===id&&(m.div||"")===d&&!m.kt).length;
+  return `<div class="ktnew">${n?`<button class="btn pri" data-kx="infer" data-d="${esc(d)}">Build from the ${n} match${n>1?"es":""} played${d?" · "+esc(d):""}</button>`:""}<button class="btn" data-kx="new" data-d="${esc(d)}">+ Create fixture${d?" · "+esc(d):""}</button></div>`}).join("")}</div>`;
 }
 function ktHTML(T){
  const B=EKB.resolve(T,S.mt),k=T.id,place=cur&&cur.rec.card&&cur.rec.card.mode==="place";
@@ -417,17 +419,18 @@ function schHTML(T,g){
   <div class="ktact"><button class="btn pri" data-kx="schsave" data-t="${T.id}" data-k="${g.k}">Save</button><button class="btn" data-kx="schx">Cancel</button></div></div>`;
 }
 function ktEditHTML(d){
- const E=kx.ed,n=E.pick.length,size=n>=2?EKB.pow2(n):0,byes=size-n;
+ const E=kx.ed,n=E.pick.length,size=E.slots.length,byes=size-n;
  const opt=v=>`<option value="">BYE</option>`+E.pick.map(t=>`<option value="${esc(t)}"${t===v?" selected":""}>${esc(t)}</option>`).join("");
  const pairs=[];for(let i=0;i<E.slots.length;i+=2)pairs.push(i);
  return `<div class="kte"><h4>${E.id?"Change the":"New"} fixture${d?" · "+esc(d):""}</h4>
+  ${E.from?`<p class="mtx">Worked out from ${E.from} match${E.from>1?"es":""} already played. Check the first round below, then tap <b>Create fixture</b>: those matches are linked into the fixture with their scores, nothing is entered again.</p>`:""}
   <p class="hint"><b>1.</b> Tick the teams taking part.</p>
   <div class="ktpick">${TN.map(t=>`<label class="chk"><input type="checkbox" data-kx="pick" value="${esc(t)}"${E.pick.includes(t)?" checked":""}> ${esc(t)}</label>`).join("")}</div>
   ${n>=2?`<p class="hint"><b>2.</b> First round: ${size} places, ${byes?byes+" bye"+(byes>1?"s":"")+" (a team with a bye goes straight to the next round)":"no byes"}. Change any place to move a team or a bye: the two swap places.</p>
   ${pairs.map((i,j)=>`<div class="ktpair"><span>Game ${j+1}</span><select data-kx="slot" data-i="${i}" aria-label="Game ${j+1}, first team">${opt(E.slots[i])}</select><small>vs</small><select data-kx="slot" data-i="${i+1}" aria-label="Game ${j+1}, second team">${opt(E.slots[i+1])}</select></div>`).join("")}
   <button class="btn" data-kx="auto">Arrange automatically</button>`:`<p class="hint">Tick at least two teams.</p>`}
-  <div class="ktact"><button class="btn pri" data-kx="save"${n>=2?"":" disabled"}>${E.id?"Save changes":"Create fixture"}</button><button class="btn" data-kx="cancel">Cancel</button></div>
-  ${E.id?"":`<p class="hint">It starts hidden from the website: tick <b>Show on the website</b> when it is ready.</p>`}</div>`;
+  ${E.id?"":`<label class="chk"><input type="checkbox" data-kx="eshow"${E.show?" checked":""}> Show on the website straight away</label>`}
+  <div class="ktact"><button class="btn pri" data-kx="save"${n>=2?"":" disabled"}>${E.id?"Save changes":"Create fixture"}</button><button class="btn" data-kx="cancel">Cancel</button></div></div>`;
 }
 /* save a fixture; true when saved. A change that clears played matches is asked about first */
 async function ktSave(t,cascade){
@@ -439,12 +442,15 @@ async function ktSave(t,cascade){
 }
 async function kxAct(b){
  const a=b.dataset.kx,T=b.dataset.t?ktById(b.dataset.t):null,id=cur.id,busy=x=>{b.disabled=x};
- if(a==="new"){kx.ed={ev:id,div:b.dataset.d||"",pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0};return renderEvent()}
+ if(a==="new"){kx.ed={ev:id,div:b.dataset.d||"",pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
+ if(a==="infer"){const d=b.dataset.d||"",l=S.mt.filter(m=>m.ev===id&&(m.div||"")===d&&!m.kt),r=EKB.infer(l);
+  if(r.error){toast(r.error,1);kx.ed={ev:id,div:d,pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
+  kx.ed={ev:id,div:d,pick:TN.filter(t=>r.slots.includes(t)).concat(r.slots.filter(t=>t&&!TN.includes(t))),slots:r.slots,id:"",rev:0,show:true,third:r.third,from:r.used};return renderEvent()}
  if(a==="edit"&&T){const pick=TN.filter(n=>T.slots.includes(n));kx.ed={ev:id,div:T.div||"",pick,slots:T.slots.slice(),id:T.id,rev:T.rev};return renderEvent()}
  if(a==="cancel"){kx.ed=null;return renderEvent()}
- if(a==="auto"&&kx.ed){kx.ed.slots=EKB.build(kx.ed.pick);return renderEvent()}
+ if(a==="auto"&&kx.ed){kx.ed.slots=EKB.build(kx.ed.pick);kx.ed.from=0;return renderEvent()}
  if(a==="save"&&kx.ed){const E=kx.ed,old=E.id?ktById(E.id):null;busy(true);
-  try{if(await ktSave(Object.assign(old?clone(old):{third:false,show:false,sch:{}},{id:E.id||undefined,rev:E.rev,sp:spOf(id),ev:id,div:E.div,slots:E.slots}))){kx.ed=null;toast(E.id?"Fixture saved.":"Fixture created: its first-round matches are ready to score.")}}
+  try{if(await ktSave(Object.assign(old?clone(old):{third:!!E.third,show:!!E.show,sch:{}},{id:E.id||undefined,rev:E.rev,sp:spOf(id),ev:id,div:E.div,slots:E.slots}))){kx.ed=null;toast(E.id?"Fixture saved.":E.from?"Fixture created from the matches played"+(E.show?": it is on the website now (LIVE › Fixtures).":"."):"Fixture created: its first-round matches are ready to score.")}}
   catch(e){if(!e.silent)toast(e.message,1)}finally{busy(false)}return renderEvent()}
  if(a==="open"&&T){const g=EKB.resolve(T,S.mt).byKey[b.dataset.k];if(!g)return;if(g.m)return openMatch(g.m.id);return toast(g.st==="wait"?"The teams for this match are not known yet: they come from the earlier matches.":"This match is not ready yet.",1)}
  if(a==="sch"&&T){const v=T.id+"|"+b.dataset.k;kx.sch=kx.sch===v?"":v;return renderEvent()}
@@ -462,7 +468,8 @@ async function kxAct(b){
 }
 async function kxChange(t){
  const a=t.dataset.kx;
- if(a==="pick"&&kx.ed){const on=new Set(kx.ed.pick);t.checked?on.add(t.value):on.delete(t.value);kx.ed.pick=TN.filter(n=>on.has(n));kx.ed.slots=EKB.build(kx.ed.pick);return renderEvent()}
+ if(a==="eshow"&&kx.ed){kx.ed.show=t.checked;return}
+ if(a==="pick"&&kx.ed){const on=new Set(kx.ed.pick);t.checked?on.add(t.value):on.delete(t.value);kx.ed.pick=TN.filter(n=>on.has(n));kx.ed.slots=EKB.build(kx.ed.pick);kx.ed.from=0;return renderEvent()}
  if(a==="slot"&&kx.ed){const S_=kx.ed.slots,i=+t.dataset.i,v=t.value;if(S_[i]===v)return;
   const j=v?S_.indexOf(v):S_.findIndex((x,k)=>!x&&k!==i);
   if(j<0){toast("Every place has a team. Untick a team to make room for a bye.",1);return renderEvent()}

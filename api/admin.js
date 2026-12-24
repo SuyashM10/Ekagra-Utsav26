@@ -1,6 +1,6 @@
 // /api/admin - used only by the scoring site (/admin). Every request must carry the passcode
 // (Vercel environment variable ADMIN_PASSCODE) in the x-admin-key header.
-//   GET                                   -> { ev: {id: record}, cfg, adj, notes }   everything, including Enigma-hidden scores
+//   GET                                   -> { ev: {id: record}, cfg, adj, notes, mt, kt }   everything, including Enigma-hidden scores
 //   POST {action:"check"}                 -> { ok }                      passcode test
 //   POST {action:"saveEvent", id, rec, rev}  -> { ok, rec }   409 { conflict, rec } if someone saved this event since rev
 //   POST {action:"clearEvent", id, rev}   -> { ok }                      deletes the event's scores and details
@@ -10,10 +10,38 @@
 //   POST {action:"addNote", note:{text, imp}} -> { ok, note }   notice board on the main site (the 5 newest are shown)
 //   POST {action:"delNote", nid}          -> { ok }
 //   POST {action:"saveMatch", m, rev}    -> { ok, m }       409 { conflict, m }   a match scoreboard (sports.js); no m.id = new match
-//   POST {action:"delMatch", mid, rev}    -> { ok }          409 { conflict, m }
+//   POST {action:"delMatch", mid, rev}    -> { ok }          409 { conflict, m }   (a match of a knockout fixture cannot be deleted: reset it)
+//   KNOCKOUT FIXTURES (bracket.js). A match of a fixture (m.kt) is saved as above; the server then brings the next rounds up to date.
+//   If that would clear a later match that was already played, it answers 409 { confirm: [those matches] } and saves nothing;
+//   sending the same request again with cascade:true saves it and clears them. Answers that touch a fixture carry the new mt and kt lists.
+//   POST {action:"saveTourney", t, rev, cascade}  -> { ok, t, mt, kt }   409 { conflict, t } | { confirm }   no t.id = new fixture
+//   POST {action:"resetTourney", tid, rev}         -> { ok, t, mt, kt }   every result cleared; the first round starts again
+//   POST {action:"delTourney", tid, rev}           -> { ok, mt, kt }      played matches stay as ordinary matches
 const crypto = require("node:crypto");
-const { EKS, K, redis, loadState, publish, readBody, send, parse } = require("./_lib/store.js");
+const { EKS, K, redis, loadState, withLock, publish, readBody, send, parse } = require("./_lib/store.js");
 const EKM = require("../public/js/sports.js");
+const EKB = require("../public/js/bracket.js");
+const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const NOPLAN = { create: [], update: [], reset: [], remove: [] };
+/* the Redis commands for a fixture's sync plan (bracket.js); skip = the match being saved in the same request */
+function planCmds(plan, skip) {
+  const cmds = [], gone = new Set(plan.remove.map((m) => m.id)), now = Date.now();
+  plan.remove.forEach((m) => { if (m.id !== skip) cmds.push(["HDEL", K.mt, m.id]); });
+  plan.update.concat(plan.reset.filter((m) => !gone.has(m.id))).forEach((m) => {
+    if (m.id === skip) return;
+    const o = EKM.clean(m); if (!o) return;
+    Object.assign(o, { id: m.id, c: m.c || now, rev: (m.rev || 0) + 1, at: now });
+    cmds.push(["HSET", K.mt, o.id, JSON.stringify(o)]);
+  });
+  plan.create.forEach((m, i) => {
+    const o = EKM.clean(m); if (!o) return;
+    Object.assign(o, { id: newId("m"), c: now + i, rev: 1, at: now });
+    cmds.push(["HSET", K.mt, o.id, JSON.stringify(o)]);
+  });
+  return cmds;
+}
+/* the played matches a change would clear, as the scoring site lists them: "Semi-final 1 (Kyros vs Valerians)" */
+const confirmList = (plan, mts) => plan.reset.map((m) => { const o = mts.find((x) => x.id === m.id) || m; return (o.name || "A match") + (o.a && o.b ? " (" + o.a + " vs " + o.b + ")" : ""); });
 
 const same = (a, b) => {
   const x = crypto.createHash("sha256").update(String(a)).digest(), y = crypto.createHash("sha256").update(String(b)).digest();
@@ -21,7 +49,7 @@ const same = (a, b) => {
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ID = /^(e[0-9a-z]{1,10}|x[0-9a-z]{1,16}|a[0-9a-z]{1,30})$/;   // e… = event from data.js, x… = points entry made in the scoring site, a… = award card (rules.js)
-const AID = /^j[0-9a-z]{4,30}$/, NID = /^n[0-9a-z]{4,30}$/, MID = /^m[0-9a-z]{4,30}$/;
+const AID = /^j[0-9a-z]{4,30}$/, NID = /^n[0-9a-z]{4,30}$/, MID = /^m[0-9a-z]{4,30}$/, TID = EKB.TID;
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -91,18 +119,74 @@ module.exports = async (req, res) => {
       if (id) { const [raw] = await redis([["HGET", K.mt, id]]); cur = parse(raw, null); }
       if (id && (cur ? cur.rev || 0 : -1) !== (+b.rev || 0)) return send(res, 409, { conflict: true, m: cur });   // changed or deleted meanwhile
       if (a === "delMatch") {
+        if (cur && cur.kt && (await loadState()).kt.some((t) => t.id === cur.kt)) return send(res, 400, { error: "This match is part of the knockout fixture, so it cannot be deleted. To clear its result, use Reset match in the fixture." });
         await redis([["HDEL", K.mt, id]]);
         await publish(await loadState());
         return send(res, 200, { ok: true });
       }
       const m = EKM.clean(b.m);
       if (!m) return send(res, 400, { error: "This match could not be saved: unknown sport or event." });
+      if (cur && cur.kt) { m.kt = cur.kt; m.kg = cur.kg; } else { delete m.kt; delete m.kg; }   // only the server links a match to a fixture
+      if (m.kt) return await withLock(async () => {   // a game of a knockout fixture: the next rounds follow from its result
+        const st = await loadState(), now = st.mt.find((x) => x.id === id) || null;
+        if ((now ? now.rev || 0 : -1) !== (+b.rev || 0)) return send(res, 409, { conflict: true, m: now });
+        const T = st.kt.find((t) => t.id === m.kt);
+        if (!T) { delete m.kt; delete m.kg; }
+        else {
+          const g = EKB.resolve(T, st.mt).byKey[m.kg];
+          if (!g || !(g.A.t && g.B.t)) return send(res, 400, { error: "This game of the fixture does not have two teams any more. Open the fixture again.", mt: st.mt, kt: st.kt });
+          if (!EKB.same(m, g.A.t, g.B.t)) { m.a = g.A.t; m.b = g.B.t; }   // the fixture decides who plays
+          m.fin = g.rn === "Final";
+        }
+        Object.assign(m, { id, c: now.c || Date.now(), rev: (now.rev || 0) + 1, at: Date.now() });
+        const plan = T ? EKB.sync(T, st.mt.map((x) => (x.id === id ? m : x))) : NOPLAN;
+        if (plan.reset.filter((x) => x.id !== id).length && !b.cascade) return send(res, 409, { confirm: confirmList({ reset: plan.reset.filter((x) => x.id !== id) }, st.mt) });
+        await redis([["HSET", K.mt, id, JSON.stringify(m)], ...planCmds(plan, id)]);
+        const s2 = await loadState(); await publish(s2);
+        return send(res, 200, { ok: true, m, mt: s2.mt, kt: s2.kt });
+      });
       m.id = id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       m.c = cur ? cur.c || Date.now() : Date.now();   // when it was added: keeps the order of matches
       m.rev = (cur ? cur.rev || 0 : 0) + 1; m.at = Date.now();
       await redis([["HSET", K.mt, m.id, JSON.stringify(m)]]);
       await publish(await loadState());
       return send(res, 200, { ok: true, m });
+    }
+
+    if (a === "saveTourney" || a === "resetTourney" || a === "delTourney") {
+      const id = a === "saveTourney" ? String((b.t && b.t.id) || "") : String(b.tid || "");
+      if (id && !TID.test(id)) return send(res, 400, { error: "Unknown fixture." });
+      if (!id && a !== "saveTourney") return send(res, 400, { error: "Unknown fixture." });
+      return await withLock(async () => {
+        const st = await loadState(), cur = id ? st.kt.find((t) => t.id === id) || null : null;
+        if (id && (cur ? cur.rev || 0 : -1) !== (+b.rev || 0)) return send(res, 409, { conflict: true, t: cur, mt: st.mt, kt: st.kt });
+        if (a === "delTourney") {   // played matches stay as ordinary matches; the others go
+          const cmds = [["HDEL", K.kt, id]];
+          st.mt.filter((m) => m.kt === id).forEach((m) => {
+            if (!EKB.hasScore(m)) return cmds.push(["HDEL", K.mt, m.id]);
+            const o = Object.assign({}, m, { rev: (m.rev || 0) + 1, at: Date.now() }); delete o.kt; delete o.kg;
+            cmds.push(["HSET", K.mt, m.id, JSON.stringify(o)]);
+          });
+          await redis(cmds); const s2 = await loadState(); await publish(s2);
+          return send(res, 200, { ok: true, mt: s2.mt, kt: s2.kt });
+        }
+        let T, mts = st.mt;
+        if (a === "resetTourney") { T = Object.assign({}, cur); mts = st.mt.filter((m) => m.kt !== id); }   // every result cleared: the first round starts again
+        else {
+          const t = EKB.clean(b.t);
+          if (!t) return send(res, 400, { error: "This fixture could not be saved: it needs a sport, an event and at least two teams." });
+          T = Object.assign(t, { id: id || newId("t"), c: cur ? cur.c || Date.now() : Date.now() });
+          if (st.kt.some((x) => x.id !== T.id && x.ev === T.ev && (x.div || "") === (T.div || ""))) return send(res, 400, { error: "This event already has a fixture" + (T.div ? " for " + T.div : "") + "." });
+          if (cur && JSON.stringify(cur.slots) !== JSON.stringify(T.slots) && EKB.resolve(cur, st.mt).started) return send(res, 400, { error: "This fixture has started, so its teams and their order are fixed. Reset the fixture to change them." });
+        }
+        const plan = EKB.sync(T, mts);
+        if (a === "saveTourney" && plan.reset.length && !b.cascade) return send(res, 409, { confirm: confirmList(plan, st.mt) });
+        const cmds = a === "resetTourney" ? st.mt.filter((m) => m.kt === id).map((m) => ["HDEL", K.mt, m.id]) : [];
+        T.rev = (cur ? cur.rev || 0 : 0) + 1; T.at = Date.now();
+        cmds.push(["HSET", K.kt, T.id, JSON.stringify(T)], ...planCmds(plan));
+        await redis(cmds); const s2 = await loadState(); await publish(s2);
+        return send(res, 200, { ok: true, t: T, mt: s2.mt, kt: s2.kt });
+      });
     }
 
     if (a === "saveConfig") {
@@ -118,6 +202,7 @@ module.exports = async (req, res) => {
     return send(res, 400, { error: "Unknown action." });
   } catch (e) {
     if (e.code === "NOSTORE") return send(res, 503, { error: "Score storage is not connected yet. " + e.hint });
+    if (e.code === "BUSY") return send(res, 503, { error: e.message });
     return send(res, 500, { error: "Server error: " + e.message });
   }
 };

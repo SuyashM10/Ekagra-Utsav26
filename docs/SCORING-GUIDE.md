@@ -73,6 +73,23 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
 
 On the main site, an event with a match marked *Live now* shows as a section on the **LIVE** tab; tapping it shows its matches (live and final), the newest on top, with the scores side by side (cricket: *100/2 · 6 ov  VS  61/5 · 3.4 ov · batting*, then *SUPER GIANTS OF SAVEETHA NEED 40 RUNS FROM 14 BALLS*). Finished matches also show in **Latest results**. The event's card in the schedule shows a **VIEW N MATCHES ON LIVE** button (with how many are live) instead of the list: it opens the LIVE tab at that event, its matches shown even when none is live (tagged FINAL once all are over), until the visitor leaves the LIVE tab. With Enigma on, the holder's matches show no score.
 
+## Knockout fixtures (brackets)
+
+Each sport with matches can have a **knockout fixture** per division (e.g. *Basketball · Men*). Winners move on by themselves; the main site shows the bracket under **LIVE › Fixtures**.
+
+1. Open the sport's event. In **Knockout fixture**, tap **+ Create fixture · Men** (or Women…).
+2. Tick the teams taking part. The first round is arranged by seeding (the order the teams are listed in); when the number of teams is not 4, 8, 16…, some teams get a **bye** and go straight to the next round. Change any place to move a team or a bye: the two swap places. **Arrange automatically** puts it back.
+3. **Create fixture.** The first-round matches are made at once (an existing match of the same division and teams is used instead of a new one). The fixture starts **hidden**: tick **Show on the website** when it is ready.
+4. Tap a match in the fixture to score it as usual (Tap to score or Type the score). When it is **Final**, its winner moves into the next match by itself, and that match becomes *READY* once both teams are known. The loser is out.
+5. A **level score** (or a walkover): open the match and, under **Who goes through**, choose the team. **Go by the score again** undoes that.
+6. **Corrections:** change the result as usual. If that changes who plays in a later match that has not started, it simply changes. If the later match was already played, you are asked first: its result is cleared and it starts again with the right teams.
+7. **+ Date, time, venue** under each match (also for matches whose teams are not known yet, e.g. the final).
+8. **Third-place match** (tick it): the two semi-final losers play for 3rd.
+9. When the final is done, **Fill placings from the fixture** puts the champion, runner-up (and third) in the event's placings: check them and tap **Save**. Points are only given when you save the placings, as before.
+10. **Reset match** (in the match) clears one result. **Reset fixture** clears every result and starts the first round again. **Delete fixture** removes the bracket (matches already played stay as ordinary matches). The teams and their order can be changed only until a result is in (or after a reset).
+
+Matches of a fixture keep their teams (the fixture decides who plays) and cannot be deleted on their own.
+
 ## Individual events (Athletics, Swimming)
 
 Athletics and Swimming have an **Individual events** card under the scoring card: one line per event and division (100m · Men, 100m · Women, Long Jump · Women, 4 × 100m Mixed Relay, 25-metre freestyle · Women…). Tap one, choose the 1st, 2nd and 3rd teams, and **Save** (bottom bar).

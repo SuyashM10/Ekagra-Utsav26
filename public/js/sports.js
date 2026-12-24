@@ -44,6 +44,8 @@ function clean(m){
  m=obj(m);const S=SPORTS[m.sp];if(!S)return null;
  const o={sp:m.sp,ev:str(m.ev,12),name:str(m.name,60),div:str(m.div,30),fin:!!m.fin,st:["up","live","done"].includes(m.st)?m.st:"up",note:str(m.note,120),a:str(m.a,60),b:str(m.b,60)};
  if(!/^e[0-9a-z]{1,10}$/.test(o.ev))return null;
+ if((m.w==="a"||m.w==="b")&&o.st==="done")o.w=m.w;   // the winner the organisers declared (a tie, a walkover): it beats the score; only on a final match
+ if(/^t[0-9a-z]{4,30}$/.test(String(m.kt||""))&&/^(\d{1,2}-\d{1,3}|T)$/.test(String(m.kg||""))){o.kt=m.kt;o.kg=m.kg}   // a game of a knockout fixture (bracket.js)
  const s=obj(m.sc);
  if(S.k==="cricket"){const inn=Array.isArray(s.inn)?s.inn:[];
   o.sc={ov:int(s.ov,1,50,6),bat:s.bat==="b"?"b":"a",i:s.i===1?1:0,inn:[0,1].map(i=>{const x=obj(inn[i]);return{r:int(x.r,0,9999,0),w:int(x.w,0,10,0),b:int(x.b,0,600,0)}})}}
@@ -66,6 +68,11 @@ function setsWon(sc,done){const L=sc.s.filter(x=>x[0]||x[1]),w=[0,0];
 function info(m){
  const S=SPORTS[m.sp]||{},sc=m.sc||{},N=k=>m[k]||(k==="a"?"Team A":"Team B"),o={k:S.k,win:"",text:""};
  if(m.h)return Object.assign(o,{hidden:true,text:"Score hidden (Enigma)"});
+ const r=info0(m,S,sc,N,o);
+ if(m.st==="done"&&(m.w==="a"||m.w==="b")&&r.win!==m.w){r.win=m.w;r.text=N(m.w)+" won"+(r.text&&/draw|tied/i.test(r.text)?" ("+r.text.toLowerCase()+", decided by the organisers)":" (decided by the organisers)")}
+ return r;
+}
+function info0(m,S,sc,N,o){
  if(S.k==="cricket"){
   const first=sc.bat==="b"?"b":"a",second=first==="a"?"b":"a",max=sc.ov*6,[I1,I2]=sc.inn,over=x=>x.w>=10||x.b>=max;
   o.inn=[{t:first,n:N(first),r:I1.r,w:I1.w,ov:ovs(I1.b),done:over(I1)||sc.i===1},{t:second,n:N(second),r:I2.r,w:I2.w,ov:ovs(I2.b),done:over(I2),on:sc.i===1}];

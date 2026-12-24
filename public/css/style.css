@@ -556,6 +556,18 @@ header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,
 .fcup{width:34px;height:34px;fill:none;stroke:var(--gold2);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
 .fch.tbd .fcup{stroke:var(--mut);opacity:.6}
 .fcl{display:block;width:46px;height:46px;margin:6px auto 0}
+/* the champion's emblem: crown on the logo, laurel wreath, sparkles */
+.fcm{position:relative;width:112px;height:104px;margin:-4px auto 0}
+.fcm .flr{position:absolute;left:8px;top:22px;width:96px;height:80px;overflow:visible}
+.flr g{fill:#c9a35c;stroke:none}.flr .fls{fill:none;stroke:#a9843f;stroke-width:1.1;stroke-linecap:round}
+.fcm .fcl{position:absolute;left:29px;top:35px;width:54px;height:54px;margin:0;border-radius:50%;background-size:cover;box-shadow:0 0 0 2px var(--gold2),0 0 0 5px #140b08,0 0 0 6px rgba(224,184,114,.55),0 0 22px rgba(224,184,114,.45)}
+.fcr{position:absolute;z-index:1;left:33px;top:4px;width:46px;height:29px;overflow:visible;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6)) drop-shadow(0 0 8px rgba(240,200,120,.45));transform-origin:50% 100%;animation:fcfloat 3.4s ease-in-out infinite}
+.fcs{animation:fcshine 3.4s ease-in-out infinite}
+.fsk{position:absolute;width:9px;height:9px;fill:#ffe9b0;opacity:0;animation:fctw 2.8s ease-in-out infinite}
+.fsk.k1{left:18px;top:12px}.fsk.k2{right:16px;top:6px;width:11px;height:11px;animation-delay:.9s}.fsk.k3{right:22px;top:40px;width:7px;height:7px;animation-delay:1.8s}
+@keyframes fcfloat{50%{transform:translateY(-2px) rotate(-2deg)}}
+@keyframes fcshine{0%,45%{transform:skewX(-20deg) translateX(0)}75%,100%{transform:skewX(-20deg) translateX(70px)}}
+@keyframes fctw{0%,100%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1)}70%{opacity:0;transform:scale(.6)}}
 .fch .klk{width:14px;height:14px;vertical-align:-2px}
 .fxn{margin-top:4px;text-align:center;font-family:var(--nu);font-size:11.5px;letter-spacing:.06em;color:var(--mut)}
 /* a match's details */
@@ -581,7 +593,7 @@ header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,
 .fxdl dt{color:var(--mut);letter-spacing:.08em}
 .fxdl dd{margin:0;color:var(--tx)}
 body.fxon{overflow:hidden}
-@media (prefers-reduced-motion:reduce){.fgs.live,.fg.hl,.fr.adv,.fch.won,.fxsh{animation:none}}
+@media (prefers-reduced-motion:reduce){.fgs.live,.fg.hl,.fr.adv,.fch.won,.fxsh,.fcr,.fcs{animation:none}.fsk{animation:none;opacity:.8}}
 
 /* ---------- dropdowns (js/dd.js): a themed button in place of each <select>, and its themed list ---------- */
 select.ddx{position:fixed!important;left:-300vw!important;top:0!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important}

@@ -317,11 +317,25 @@ const LV=(()=>{
   const lab=[g.m&&g.m.name||g.name,g.no?"match "+g.no:"",who(g.A)+" versus "+who(g.B),FXS[g.st],sa!=null?sa+" to "+sb:"",g.w?g.w+" won, "+g.l+" eliminated":"",when].filter(Boolean).join(", ");
   return `<button class="fg ${g.st}${g.rn==="Final"?" fin":""}${fxHL===T.id+"|"+g.k?" hl":""}" data-fxg="${g.k}" id="fx-${T.id}-${g.k}" aria-label="${esc(lab)}"><span class="fgh"><b>${g.no?"MATCH "+g.no:""}</b><i class="fgs ${g.st}">${FXS[g.st]}</i></span>${fxRow(T,g,g.A,"A",sa,adv)}${fxRow(T,g,g.B,"B",sb,adv)}${when?`<span class="fgw">${esc(when)}</span>`:""}</button>`;
  }
+ /* the champion's emblem: a gold crown resting on its logo, a laurel wreath round it, a few sparkles (all drawn here, no images) */
+ const LAUREL=(()=>{const C=48,Y=40,R=37,f=v=>v.toFixed(1),pt=(d,r)=>[C+r*Math.cos(d*Math.PI/180),Y+r*Math.sin(d*Math.PI/180)];
+  const[x1,y1]=pt(100,R),[x2,y2]=pt(222,R);let l=`<path class="fls" d="M${f(x1)} ${f(y1)}A${R} ${R} 0 0 1 ${f(x2)} ${f(y2)}"/>`;
+  for(let i=0;i<7;i++){const d=106+i*18,s=1-i*.045;
+   [[R+4.2,-32],[R-4.2,32]].forEach(([r,t])=>{const[x,y]=pt(d,r);l+=`<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(5.6*s)}" ry="${f(2.2*s)}" transform="rotate(${f(d+90+t)} ${f(x)} ${f(y)})"/>`})}
+  const[tx,ty]=pt(226,R+1);l+=`<ellipse cx="${f(tx)}" cy="${f(ty)}" rx="4.6" ry="1.9" transform="rotate(${f(226+90)} ${f(tx)} ${f(ty)})"/>`;   // the tip
+  return `<svg class="flr" viewBox="0 0 96 80" aria-hidden="true"><g>${l}</g><g transform="matrix(-1 0 0 1 96 0)">${l}</g></svg>`})();
+ const CROWN=`<svg class="fcr" viewBox="0 0 48 30" aria-hidden="true"><defs><linearGradient id="fcrg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".45" stop-color="#e8c47c"/><stop offset="1" stop-color="#9c7130"/></linearGradient>
+  <clipPath id="fcrc"><path d="M5 22 3 7l11 8.5L24 3.5 34 15.5 45 7l-2 15z"/><rect x="5" y="21.5" width="38" height="6.5" rx="1.2"/></clipPath></defs>
+  <g fill="url(#fcrg)" stroke="#5c3e12" stroke-width=".8" stroke-linejoin="round"><path d="M5 22 3 7l11 8.5L24 3.5 34 15.5 45 7l-2 15z"/><rect x="5" y="21.5" width="38" height="6.5" rx="1.2"/><circle cx="3" cy="6.2" r="2.3"/><circle cx="24" cy="2.9" r="2.5"/><circle cx="45" cy="6.2" r="2.3"/></g>
+  <g stroke="none"><ellipse cx="24" cy="24.75" rx="2.6" ry="2" fill="#c0182a"/><circle cx="14.5" cy="24.75" r="1.5" fill="#2f7d5b"/><circle cx="33.5" cy="24.75" r="1.5" fill="#2f7d5b"/><circle cx="24" cy="15" r="1.7" fill="#c0182a"/></g>
+  <g clip-path="url(#fcrc)"><rect class="fcs" x="-8" y="0" width="7" height="30" fill="#fff" opacity=".42" transform="skewX(-20)"/></g></svg>`;
+ const SPARK=c=>`<svg class="fsk ${c}" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4z"/></svg>`;
+ const emblem=n=>`<div class="fcm">${LAUREL}${CROWN}${flogo(n,"fcl")}${SPARK("k1")}${SPARK("k2")}${SPARK("k3")}</div>`;
  function fxChamp(B){
   const H=D&&D.hidden;
   if(!B.champion)return `<div class="fch tbd">${cupI}<b>To be decided</b><small>Winner of the final</small></div>`;
   if(H&&(B.champion===H||B.runnerUp===H))return `<div class="fch">${cupI}<b>${lockI} Hidden</b><small>Enigma</small></div>`;
-  return `<div class="fch won">${cupI}${flogo(B.champion,"fcl")}<b>${esc(shn(B.champion))}</b><small>CHAMPION</small>${B.runnerUp?`<p>Runner-up · ${esc(shn(B.runnerUp))}</p>`:""}${B.thirdPlace?`<p>Third · ${esc(shn(B.thirdPlace))}</p>`:""}</div>`;
+  return `<div class="fch won">${emblem(B.champion)}<b>${esc(shn(B.champion))}</b><small>CHAMPION</small>${B.runnerUp?`<p>Runner-up · ${esc(shn(B.runnerUp))}</p>`:""}${B.thirdPlace?`<p>Third · ${esc(shn(B.thirdPlace))}</p>`:""}</div>`;
  }
  function renderFixtures(el){
   const L=fxList();

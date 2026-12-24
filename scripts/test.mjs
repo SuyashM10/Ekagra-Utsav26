@@ -750,3 +750,26 @@ test("API: building a fixture from played matches links every round at once", as
   const bw = p.kt.find((t) => t.sp === "basketball" && t.div === "Women"), W = EKB.resolve(bw, p.mt);
   assert.deepEqual([W.rounds[1].games.map((g) => g.st), W.final.A.t, W.final.B.wait], [["done", "live"], "Zephyrians", "Winner – Match 3"]);
 });
+
+test("API: a fixture set up by hand next to matches already played is rebuilt from them (Basketball Women, 24 Dec)", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js"));
+  const post = (body) => call(admin, { method: "POST", key: "pw", body });
+  const W = LIVE24.filter((m) => m.ev === "ebk" && m.div === "Women").map((m) => Object.assign({}, m, m.id === "mb7" ? { st: "done", sc: Object.assign({}, m.sc, { a: 8, b: 6 }) } : {}));
+  for (const m of W) { const o = Object.assign({}, m); delete o.id; assert.equal((await post({ action: "saveMatch", m: o, rev: 0 })).code, 200); }
+  // what happened on the live site: + Create fixture with the teams seeded, not the draw that was played
+  let r = await post({ action: "saveTourney", t: { sp: "basketball", ev: "ebk", div: "Women", slots: ["Centaurians", "", "Valerians", SOS, "Zephyrians", "", "Kyros", ""], show: true }, rev: 0 });
+  assert.deepEqual(r.json.mt.filter((m) => m.kt).map((m) => [m.kg, m.a, m.b, m.st]).sort(), [["0-1", "Valerians", SOS, "up"], ["1-1", "Zephyrians", "Kyros", "up"]]);
+  const T = r.json.t, loose = r.json.mt.filter((m) => m.div === "Women" && !m.kt);
+  assert.equal(EKB.resolve(T, r.json.mt).started, false);
+  // Rebuild from the matches played: the played matches are linked in, the two made by the wrong draw go, the final is made
+  const inf = EKB.infer(loose);
+  r = await post({ action: "saveTourney", t: Object.assign({}, T, { slots: inf.slots }), rev: T.rev });
+  assert.equal(r.code, 200);
+  const women = r.json.mt.filter((m) => m.div === "Women");
+  assert.deepEqual(women.map((m) => [m.kg, m.a, m.b, m.st]).sort(), [["0-0", "Zephyrians", SOS, "done"], ["1-0", "Centaurians", "Zephyrians", "done"], ["1-1", "Kyros", "Valerians", "done"], ["2-0", "Zephyrians", "Kyros", "up"]]);
+  assert.ok(women.every((m) => m.kt === T.id));
+  const B = EKB.resolve(r.json.t, r.json.mt);
+  assert.deepEqual([B.final.st, B.final.A.t, B.final.B.t, B.final.m.fin], ["ready", "Zephyrians", "Kyros", true]);
+});

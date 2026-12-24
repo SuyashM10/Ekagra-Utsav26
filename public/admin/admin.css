@@ -198,8 +198,6 @@ input.bad{border-color:#ff8a80}
 .kst.done{background:#1f3b24;border-color:#3fae5a;color:#d8ffd9}
 .kst.ready,.kst.up{border-color:var(--gold);color:#ffe3a8}
 .kst.tie{border-color:#ff9a8f;color:#ff9a8f}
-.ktsch{display:block;min-height:36px;padding:0 2px 8px;color:var(--gold2);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
-.ktse{padding:0 0 10px}
 .ktc{margin:14px 0 6px;color:var(--gold2);font-size:15px}
 .ktact{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .ktact .btn{margin:0}
@@ -211,3 +209,12 @@ input.bad{border-color:#ff8a80}
 .mtx.bad{color:#ff9a8f}
 .ktnew{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .ktnew .btn{margin:0}
+
+.ktgo{margin-top:10px}
+.ktgo select{margin-top:4px}
+.ktlv{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;margin-top:8px;padding:8px 10px;border:1px solid var(--red);border-radius:8px;background:rgba(192,24,42,.12);text-align:left;color:var(--tx);font-size:14.5px}
+.ktlv span{flex:1;min-width:0}
+.ktlv b{color:var(--gold2);font-size:20px}
+.ktmore{margin-top:12px;border-top:1px solid var(--line)}
+.ktmore summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gold2);font-size:14.5px}
+.ktmore[open] summary{margin-bottom:4px}

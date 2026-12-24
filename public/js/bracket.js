@@ -96,9 +96,11 @@ function sync(T,mts,mk){
   if(!(real&&a&&b)){if(m){out.remove.push(m);if(hasScore(m))out.reset.push(m)}return}
   if(m&&same(m,a,b))return;
   const fresh=Object.assign(EKM.newMatch(T.sp,{ev:T.ev,name:g.name,div:T.div,fin:g.rn==="Final",a,b}),{kt:T.id,kg:g.k});
-  if(m){const n=Object.assign(fresh,{id:m.id,c:m.c,rev:m.rev});(hasScore(m)?out.reset:out.update).push(n);return}
+  /* a match of the same event, division and teams that is in no fixture yet (e.g. played before the fixture existed) is linked;
+     a match this game had with other teams then goes (asked about first if it was played) */
   const ex=(mts||[]).find(x=>x&&!x.kt&&!used.has(x.id)&&x.ev===T.ev&&(x.div||"")===(T.div||"")&&same(x,a,b));
-  if(ex){used.add(ex.id);out.update.push(Object.assign({},ex,{kt:T.id,kg:g.k,name:ex.name||g.name}));return}
+  if(ex){used.add(ex.id);out.update.push(Object.assign({},ex,{kt:T.id,kg:g.k,name:ex.name||g.name}));if(m){out.remove.push(m);if(hasScore(m))out.reset.push(m)}return}
+  if(m){const n=Object.assign(fresh,{id:m.id,c:m.c,rev:m.rev});(hasScore(m)?out.reset:out.update).push(n);return}
   out.create.push(Object.assign(fresh,mk(g)));
  });
  return out;

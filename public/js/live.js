@@ -183,7 +183,7 @@ const LV=(()=>{
   if(!w.length&&EK.byId[id]&&enig()&&Array.isArray(x.top))w=x.top.map(n=>["",n]);
   if(!w.length&&x.award&&x.aw.length===1)w=[["",x.aw[0].n]];
   if(w.some(([,n])=>!n))return"";
-  const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // several winners (men / women…): one line each
+  const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // several winners (men / women…): side by side on one line (fitWins sizes it)
   return w.length?`<div class="kw${many?" kwm":""}"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
  }
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
@@ -235,8 +235,20 @@ const LV=(()=>{
   const el=$("#sgv");if(!el)return;
   document.querySelectorAll("#sgt button").forEach(b=>b.classList.toggle("a",b.dataset.m===mode));
   if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading standings…":"Standings will appear here once the first results are in."));
-  el.innerHTML=mode==="teams"?teamsView():eventsView();
+  el.innerHTML=mode==="teams"?teamsView():eventsView();fitWins(el);
  }
+ /* the men and women winners share one line, never wrapping: it is drawn a step smaller until it fits (--kf, down to 0.7; the
+    text and logos stop at a readable size, the gaps shrink most). Still too wide (a very narrow phone): the WINNER label goes
+    (the FINAL tag says it); then, only if needed, the names are cut short with … */
+ function fitWins(root){
+  // all the lines shown together get the same size and the same label, so the cards look alike
+  const over=el=>el.scrollWidth>el.clientWidth+1,L=[...(root||document).querySelectorAll(".kw.kwm")].filter(el=>el.offsetParent),set=(c,v)=>L.forEach(el=>el.style.setProperty("--kf",v)),cls=(c,on)=>L.forEach(el=>el.classList.toggle(c,on));
+  if(!L.length)return;cls("kwn",false);cls("kwx",false);let s=1;set(0,"1");
+  while(L.some(over)&&s>.7){s=Math.round((s-.03)*100)/100;set(0,String(s))}
+  if(L.some(over))cls("kwn",true);L.forEach(el=>el.classList.toggle("kwx",over(el)));
+ }
+ {let rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>fitWins($("#sgv")),120)});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitWins($("#sgv")));}   // the names' font changes their width
 
  /* ---------- notice board (top of the schedule page): the 5 newest notices from the scoring site ---------- */
  function when(t){const d=new Date(t),k=d.toLocaleDateString("en-CA"),now=new Date(),td=now.toLocaleDateString("en-CA"),yd=new Date(now.getTime()-864e5).toLocaleDateString("en-CA");

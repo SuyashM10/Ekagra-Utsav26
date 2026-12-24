@@ -107,7 +107,7 @@ function line(m){
  if(i.hidden)return(m.a&&m.b?m.a+" vs "+m.b+" · ":"")+i.text;
  if(m.st==="up")return(m.a||"Team A")+" vs "+(m.b||"Team B");
  if(S.k==="cricket")return i.inn.filter(x=>x.done||x.on||x.r||x.w).map(x=>x.n+" "+x.r+"/"+x.w+" ("+x.ov+" ov)").join(" · ")||(m.a+" vs "+m.b);
- return i.sides[0].n+" "+i.sides[0].main+" – "+i.sides[1].main+" "+i.sides[1].n+(i.pens?" (pens "+i.pens+")":"")+(S.k==="sets"&&i.bo>1&&i.sets.length?" · "+i.sets.map(x=>x[0]+"–"+x[1]).join(", "):"");
+ return i.sides[0].n+" "+i.sides[0].main+" – "+i.sides[1].main+" "+i.sides[1].n+(i.pens?" (pens "+i.pens+")":"")+(S.k==="sets"&&i.bo>1&&i.sets.length?" · "+i.sets.map(x=>x[0]+"–"+x[1]).join(", "):"")+(S.k==="pts"&&m.st==="live"&&m.sc&&m.sc.per?" · "+m.sc.per:"");
 }
 return{SPORTS,sportOf,isFinal,newMatch,clean,info,line,ovs,setWin,setsWon};
 });

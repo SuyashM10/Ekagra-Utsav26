@@ -80,7 +80,7 @@ const LV=(()=>{
   const multi=K==="sets"&&m.sc.bo>1&&i.sets&&i.sets.length;
   const sets=multi?`<div class="kset">${i.sets.map((x,j)=>{const now=m.st==="live"&&j===i.sets.length-1&&EKM.setWin(x,m.sc.to)<0,w=x[0]>x[1]?0:x[1]>x[0]?1:-1;
    return `<span class="${now?"now":""}"><small>SET ${j+1}${now?" · NOW":""}</small><b><em class="${w===0&&!now?"w":""}">${x[0]}</em> – <em class="${w===1&&!now?"w":""}">${x[1]}</em></b></span>`}).join("")}</div>`:"";
-  const res=multi&&i.win?`${i.win==="a"?ms.a:ms.b} won ${m.fin?"the final ":""}${Math.max(...i.setsWon)}–${Math.min(...i.setsWon)} in sets`
+  const res=K==="pts"&&m.st==="live"&&m.sc&&m.sc.per?m.sc.per:multi&&i.win?`${i.win==="a"?ms.a:ms.b} won ${m.fin?"the final ":""}${Math.max(...i.setsWon)}–${Math.min(...i.setsWon)} in sets`
    :i.text&&!(K==="cricket"&&/ batting · /.test(i.text))&&(m.st==="done"||K==="cricket"||(K!=="pts"&&i.win))?i.text:"";   // overs already show beside the score
   return `<div class="k3">${side("a",A)}<i>VS</i>${side("b",B)}</div>`+sets+(extra?`<p class="kst">${esc(extra)}</p>`:"")+(res?`<p class="kmr">${esc(res).toUpperCase()}</p>`:"")+(m.note?`<p class="kst">${esc(m.note)}</p>`:"");
  }

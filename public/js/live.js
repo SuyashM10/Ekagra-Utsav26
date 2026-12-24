@@ -294,7 +294,7 @@ const LV=(()=>{
     Every fixture the scoring site switched on for the website, worked out from the matches each time new data arrives (every 10 s).
     Rounds run left to right (sideways on a phone; the round buttons jump), winners move on in gold, the eliminated are struck through,
     a match opens its details. A team that has just moved on glows once. */
- let lvv="matches",fxSel="",fxHL="",fxOpenK="",fxBack=null,fxShown="";const fxPrev={};   // fxShown: the fixture drawn last (its sideways scroll is kept on refresh)
+ let lvv="matches",fxSel="",fxHL="",fxOpenK="",fxBack=null,fxShown="",fxBarH="";const fxPrev={};   // fxShown: the fixture drawn last (its sideways scroll is kept on refresh)
  const KT=()=>D&&Array.isArray(D.kt)?D.kt.filter(t=>t&&t.id&&Array.isArray(t.slots)&&t.slots.length>=2&&EKM.SPORTS[t.sp]&&EK.byId[t.ev]):[];
  const fxList=()=>KT().sort((a,b)=>EK.byId[a.ev].o-EK.byId[b.ev].o||(a.div||"").localeCompare(b.div||""));
  const fxName=t=>EKM.SPORTS[t.sp].n+(t.div?" · "+t.div:"");
@@ -334,12 +334,17 @@ const LV=(()=>{
    const body=rd.games.length===1?`<div class="bp solo"><div class="bg">${fxCard(T,rd.games[0],adv)}</div></div>`:pairs.map(p=>`<div class="bp">${p.map(g=>`<div class="bg${g.st==="none"?" emp":""}">${g.st==="none"?"":fxCard(T,g,adv)}</div>`).join("")}</div>`).join("");
    return `<div class="brc${r===0?" first":""}" id="fxc-${r}"><h4>${esc(rd.name.toUpperCase())}</h4><div class="brb">${body}</div>${r===B.R-1&&B.third&&B.third.st!=="none"?`<div class="brt"><h4>THIRD PLACE</h4>${fxCard(T,B.third,adv)}</div>`:""}</div>`}).join("");
   const w=document.getElementById("fxw"),sl=w&&fxShown===T.id?w.scrollLeft:0;fxShown=T.id;
-  el.innerHTML=`<div class="fxp" role="group" aria-label="Sport">${sps.map(sp=>`<button data-fxsp="${sp}" class="${T.sp===sp?"a":""}" aria-pressed="${T.sp===sp}">${esc(EKM.SPORTS[sp].n.toUpperCase())}</button>`).join("")}</div>
-   ${divs.length>1?`<div class="fxp fxd" role="group" aria-label="Division">${divs.map(t=>`<button data-fxt="${t.id}" class="${t.id===T.id?"a":""}" aria-pressed="${t.id===T.id}">${esc((t.div||"Open").toUpperCase())}</button>`).join("")}</div>`:""}
-   <div class="fxh"><h3>${esc(fxName(T))}</h3><p>${B.teams.length} teams · knockout${nLive?` · <i class="kl">${nLive} LIVE</i>`:""}</p></div>
+  // one line: the sports that have a fixture (a list) › the divisions of the chosen sport (Men, Women)
+  const bar=`<label class="fxsel"><select data-fxsel aria-label="Sport">${sps.map(sp=>`<option value="${sp}"${T.sp===sp?" selected":""}>${esc(EKM.SPORTS[sp].n.toUpperCase())}</option>`).join("")}</select><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></label>
+   ${divs.some(t=>t.div)?`<svg class="fxar" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1 6.5 6 1.5 11" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><div class="fxp fxd" role="group" aria-label="Division">${divs.map(t=>`<button data-fxt="${t.id}" class="${t.id===T.id?"a":""}" aria-pressed="${t.id===T.id}">${esc((t.div||"Open").toUpperCase())}</button>`).join("")}</div>`:""}`;
+  const body=`<div class="fxh"><h3>${esc(fxName(T))}</h3><p>${B.teams.length} teams · knockout${nLive?` · <i class="kl">${nLive} LIVE</i>`:""}</p></div>
    <div class="fxj" role="group" aria-label="Jump to a round">${B.rounds.map((r,i)=>`<button data-fxr="${i}">${esc(r.name)}</button>`).join("")}<button data-fxr="c">Champion</button></div>
    <div class="fxw" id="fxw" tabindex="0" aria-label="${esc(fxName(T))} bracket"><div class="br" style="--n:${B.size/2}">${cols}<div class="brc last champ" id="fxc-c"><h4>CHAMPION</h4><div class="brb"><div class="bp solo"><div class="bg">${fxChamp(B)}</div></div></div></div></div></div>
    <p class="fxn">Tap a match for its details. The fixture updates by itself.</p>`;
+  // the line on top is left alone when nothing in it changed, so the sport list is not closed by a refresh while it is open
+  const ob=document.getElementById("fxbar"),ib=document.getElementById("fxbody");
+  if(ob&&ib&&ob.parentNode===el&&fxBarH===bar)ib.innerHTML=body;
+  else{el.innerHTML=`<div class="fxbar" id="fxbar">${bar}</div><div id="fxbody">${body}</div>`;fxBarH=bar}
   const w2=document.getElementById("fxw");if(w2&&sl)w2.scrollLeft=sl;
   if(fxOpenK)fxSheet();   // an open match updates too
  }
@@ -368,13 +373,15 @@ const LV=(()=>{
   setTimeout(()=>{fxHL="";const c=document.getElementById("fx-"+tid+"-"+k);if(c)c.classList.remove("hl")},3200);
  }
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fxOpenK)fxClose()});
+ // another sport from the list: the same division if it has one (Men stays Men), else its first
+ document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("#lv [data-fxsel]");if(!s)return;
+  const l=fxList().filter(t=>t.sp===s.value),cu=KT().find(t=>t.id===fxSel);fxSel=((cu&&l.find(t=>t.div===cu.div))||l[0]||{}).id||fxSel;renderLive()});
 
  /* ---------- clicks ---------- */
  document.addEventListener("click",e=>{
   if(e.target.closest("[data-fxx]")||e.target.id==="fxs")return fxClose();
   const sw=e.target.closest("#lvsw [data-lvv]");if(sw){lvv=sw.dataset.lvv;return renderLive()}
   const fgo=e.target.closest("[data-fxgo]");if(fgo){const [t,k]=fgo.dataset.fxgo.split("|");return fxGo(t,k)}
-  const fsp=e.target.closest("#lv [data-fxsp]");if(fsp){const l=fxList().filter(t=>t.sp===fsp.dataset.fxsp),cu=KT().find(t=>t.id===fxSel);fxSel=((cu&&l.find(t=>t.div===cu.div))||l[0]||{}).id||"";return renderLive()}
   const ft=e.target.closest("#lv [data-fxt]");if(ft){fxSel=ft.dataset.fxt;return renderLive()}
   const fr=e.target.closest("#lv [data-fxr]");if(fr){const c=document.getElementById("fxc-"+fr.dataset.fxr),w=document.getElementById("fxw");if(c&&w)w.scrollTo({left:c.offsetLeft-8,behavior:"smooth"});return}
   const fg=e.target.closest("#lv [data-fxg]");if(fg){fxBack=fg;fxOpenK=fxSel+"|"+fg.dataset.fxg;return fxSheet()}

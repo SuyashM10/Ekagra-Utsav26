@@ -484,6 +484,16 @@ header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,
 .fxp button{flex:none;min-height:40px;padding:0 14px;border:1px solid rgba(184,146,74,.55);color:var(--mut);font-family:var(--nu);font-size:11px;letter-spacing:.16em}
 .fxp button.a{background:var(--crim);border-color:var(--gold);color:var(--gold2)}
 .fxd button{min-height:36px}
+.fxbar .fxd button{min-height:40px}
+.fxbar{display:flex;align-items:center;gap:8px;padding:2px 0 8px}
+.fxbar .fxp{padding:0;min-width:0}
+.fxsel{position:relative;flex:none;display:flex}   /* the sport name is never cut: the divisions scroll sideways if the line is short */
+.fxsel select{appearance:none;-webkit-appearance:none;width:100%;min-height:40px;padding:0 34px 0 14px;border:1px solid var(--gold);border-radius:0;background:var(--crim);color:var(--gold2);font-family:var(--nu);font-size:11px;letter-spacing:.16em;cursor:pointer;text-overflow:ellipsis}
+.fxsel select:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.fxsel option{background:#0c0708;color:var(--tx)}
+.fxsel svg{position:absolute;right:12px;top:50%;width:12px;height:8px;margin-top:-4px;color:var(--gold2);pointer-events:none}
+.fxar{flex:none;width:8px;height:12px;color:var(--gold)}
+@media(max-width:360px){.fxbar{gap:6px}.fxsel select{padding:0 26px 0 11px;letter-spacing:.11em}.fxsel svg{right:9px}.fxbar .fxd button{padding:0 11px;letter-spacing:.11em}}
 .fxh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:10px 0 6px}
 .fxh h3{font-family:Cinzel,serif;font-weight:700;font-size:20px;letter-spacing:.08em;color:var(--gold2)}
 .fxh p{font-family:var(--nu);font-size:12px;letter-spacing:.08em;color:var(--mut)}

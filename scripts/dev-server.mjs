@@ -23,7 +23,8 @@ const db = new Map();
 function run([cmd, ...a]) {
   switch (String(cmd).toUpperCase()) {
     case "GET": return db.has(a[0]) ? db.get(a[0]) : null;
-    case "SET": db.set(a[0], String(a[1])); return "OK";
+    case "SET": if (a.slice(2).some((x) => String(x).toUpperCase() === "NX") && db.has(a[0])) return null; db.set(a[0], String(a[1])); return "OK";   // NX: the bracket lock (expiry not needed here)
+    case "DEL": return db.delete(a[0]) ? 1 : 0;
     case "HGET": { const h = db.get(a[0]); return h instanceof Map && h.has(a[1]) ? h.get(a[1]) : null; }
     case "HSET": { let h = db.get(a[0]); if (!(h instanceof Map)) db.set(a[0], (h = new Map())); const n = h.has(a[1]) ? 0 : 1; h.set(a[1], String(a[2])); return n; }
     case "HDEL": { const h = db.get(a[0]); return h instanceof Map && h.delete(a[1]) ? 1 : 0; }

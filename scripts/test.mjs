@@ -86,7 +86,8 @@ function fakeRedis() {
   const run = ([cmd, ...a]) => {
     switch (cmd) {
       case "GET": return db.get(a[0]) ?? null;
-      case "SET": db.set(a[0], a[1]); return "OK";
+      case "SET": if (a.includes("NX") && db.has(a[0])) return null; db.set(a[0], a[1]); return "OK";
+      case "DEL": return db.delete(a[0]) ? 1 : 0;
       case "HGET": return db.get(a[0])?.get(a[1]) ?? null;
       case "HSET": { if (!db.has(a[0])) db.set(a[0], new Map()); db.get(a[0]).set(a[1], a[2]); return 1; }
       case "HDEL": return db.get(a[0])?.delete(a[1]) ? 1 : 0;
@@ -504,4 +505,174 @@ test("basketball: the quarter shows with a live score, not once it is final", ()
   m.st = "done";
   assert.equal(EKM.line(m), "Kyros 34 – 28 Valerians");
   assert.equal(EKM.info(m).text, "Kyros won by 6 points");
+});
+
+/* ---------- knockout fixtures (bracket.js) ---------- */
+const EKB = require(path.join(root, "public/js/bracket.js"));
+const EKMb = require(path.join(root, "public/js/sports.js"));
+let midN = 0;
+/* what the API does with a sync plan: create / update / reset / remove matches */
+function applySync(T, mts) {
+  const p = EKB.sync(T, mts), gone = new Set(p.remove.map((m) => m.id));
+  let out = mts.filter((m) => !gone.has(m.id));
+  const put = (m) => { const i = out.findIndex((x) => x.id === m.id); if (i >= 0) out[i] = m; else out.push(m); };
+  p.update.forEach(put); p.reset.filter((m) => !gone.has(m.id)).forEach(put);
+  p.create.forEach((m) => put(Object.assign(m, { id: "m" + (++midN), c: midN })));
+  return { mts: out, p };
+}
+const finish = (mts, T, key, winner, sc) => mts.map((m) => {
+  if (m.kt !== T.id || m.kg !== key) return m;
+  const o = JSON.parse(JSON.stringify(m)); o.st = "done";
+  if (sc) o.sc = Object.assign(o.sc, sc); else { o.sc.a = o.a === winner ? 50 : 40; o.sc.b = o.b === winner ? 50 : 40; }
+  return o;
+});
+const T8 = () => ({ id: "tbb01", sp: "basketball", ev: "ebb", div: "Men", slots: ["A", "B", "C", "D", "E", "F", "G", "H"], third: false, show: true, sch: {} });
+
+test("bracket: seeding spreads byes to the top seeds", () => {
+  assert.deepEqual(EKB.seedPos(8), [1, 8, 4, 5, 2, 7, 3, 6]);
+  assert.deepEqual(EKB.build(["S1", "S2", "S3", "S4", "S5", "S6"]), ["S1", "", "S4", "S5", "S2", "", "S3", "S6"]);
+  assert.deepEqual(EKB.build(["S1", "S2", "S3"]), ["S1", "", "S2", "S3"]);
+  assert.equal(EKB.build(["a", "b", "c", "d", "e", "f", "g", "h", "i"]).length, 16);
+  assert.equal(EKB.clean({ sp: "basketball", ev: "ebb", slots: ["A", "B", "C"] }), null);   // not a power of two
+  assert.deepEqual(EKB.clean({ sp: "basketball", ev: "ebb", slots: ["A", "A", "B", ""] }).slots, ["A", "", "B", ""]);   // a team appears once
+});
+
+test("bracket: the brief's 8-team example fills the semi-finals and the final by itself", () => {
+  const T = T8();
+  let { mts } = applySync(T, []);
+  let B = EKB.resolve(T, mts);
+  assert.deepEqual(B.rounds.map((r) => r.name), ["Quarter-finals", "Semi-finals", "Final"]);
+  assert.deepEqual(B.rounds[0].games.map((g) => [g.no, g.st, g.A.t, g.B.t]), [[1, "up", "A", "B"], [2, "up", "C", "D"], [3, "up", "E", "F"], [4, "up", "G", "H"]]);
+  assert.deepEqual(B.rounds[1].games.map((g) => [g.no, g.st, g.A.wait, g.B.wait]), [[5, "wait", "Winner – Match 1", "Winner – Match 2"], [6, "wait", "Winner – Match 3", "Winner – Match 4"]]);
+  assert.equal(mts.length, 4); assert.deepEqual(mts.map((m) => m.name), ["Quarter-final 1", "Quarter-final 2", "Quarter-final 3", "Quarter-final 4"]);
+  for (const [k, w] of [["0-0", "A"], ["0-1", "D"], ["0-2", "E"], ["0-3", "H"]]) ({ mts } = applySync(T, finish(mts, T, k, w)));
+  B = EKB.resolve(T, mts);
+  assert.deepEqual(B.rounds[1].games.map((g) => [g.st, g.A.t, g.B.t]), [["ready", "A", "D"], ["ready", "E", "H"]]);
+  assert.deepEqual(B.rounds[0].games.map((g) => g.l), ["B", "C", "F", "G"]);   // eliminated
+  assert.equal(mts.length, 6);
+  assert.deepEqual(EKB.sync(T, mts), { create: [], update: [], reset: [], remove: [] });   // nothing left to do: no team advances twice
+  ({ mts } = applySync(T, finish(mts, T, "1-0", "D"))); ({ mts } = applySync(T, finish(mts, T, "1-1", "E")));
+  B = EKB.resolve(T, mts);
+  assert.deepEqual([B.final.st, B.final.A.t, B.final.B.t, B.final.m.fin, B.final.m.name], ["ready", "D", "E", true, "Final"]);
+  ({ mts } = applySync(T, finish(mts, T, "2-0", "E")));
+  B = EKB.resolve(T, mts);
+  assert.deepEqual([B.champion, B.runnerUp], ["E", "D"]);
+  assert.deepEqual(EKB.placings(B), { E: 1, D: 2 });
+});
+
+test("bracket: byes send teams straight through (6, 5 and 3 teams)", () => {
+  const T = Object.assign(T8(), { slots: EKB.build(["S1", "S2", "S3", "S4", "S5", "S6"]) });
+  let { mts } = applySync(T, []);
+  let B = EKB.resolve(T, mts);
+  assert.deepEqual(B.rounds[0].games.map((g) => [g.st, g.no || 0]), [["bye", 0], ["up", 1], ["bye", 0], ["up", 2]]);
+  assert.deepEqual(B.rounds[1].games.map((g) => [g.A.t || g.A.wait, g.B.t || g.B.wait]), [["S1", "Winner – Match 1"], ["S2", "Winner – Match 2"]]);
+  assert.equal(mts.length, 2);
+  ({ mts } = applySync(T, finish(mts, T, "0-1", "S5")));
+  assert.deepEqual(EKB.resolve(T, mts).rounds[1].games[0].st, "ready");
+  assert.equal(mts.find((m) => m.kg === "1-0").a + " v " + mts.find((m) => m.kg === "1-0").b, "S1 v S5");
+  const T5 = Object.assign(T8(), { id: "tbb05", slots: EKB.build(["P1", "P2", "P3", "P4", "P5"]) });
+  B = EKB.resolve(T5, []);
+  assert.deepEqual(B.rounds[0].games.map((g) => g.st), ["bye", "up", "bye", "bye"]);
+  assert.deepEqual(B.rounds[1].games.map((g) => [g.st, g.A.t || g.A.wait, g.B.t || g.B.wait]), [["wait", "P1", "Winner – Match 1"], ["ready", "P2", "P3"]]);
+  const T3 = Object.assign(T8(), { id: "tbb03", slots: EKB.build(["Q1", "Q2", "Q3"]) });
+  B = EKB.resolve(T3, []);
+  assert.deepEqual([B.rounds[0].games.map((g) => g.st), B.final.A.t, B.final.B.wait], [["bye", "up"], "Q1", "Winner – Match 1"]);
+});
+
+test("bracket: a corrected result moves the right team on and clears what depended on it", () => {
+  const T = T8();
+  let { mts } = applySync(T, []);
+  for (const [k, w] of [["0-0", "A"], ["0-1", "D"]]) ({ mts } = applySync(T, finish(mts, T, k, w)));
+  // correct Quarter-final 1 (B won) before the semi-final starts: the semi-final simply changes team
+  let r = applySync(T, finish(mts, T, "0-0", "B"));
+  assert.deepEqual([r.p.update.length, r.p.reset.length], [1, 0]);
+  mts = r.mts;
+  let sf = mts.find((m) => m.kg === "1-0"); assert.deepEqual([sf.a, sf.b, sf.st], ["B", "D", "up"]);
+  // the semi-final is played, then Quarter-final 2 is corrected: the semi-final is listed to be reset, with the new team
+  ({ mts } = applySync(T, finish(mts, T, "1-0", "D")));
+  const fixed = finish(mts, T, "0-1", "C"), p = EKB.sync(T, fixed);
+  assert.equal(p.reset.length, 1); assert.deepEqual([p.reset[0].a, p.reset[0].b, p.reset[0].st, p.reset[0].sc.a], ["B", "C", "up", 0]);
+  mts = applySync(T, fixed).mts;
+  assert.equal(EKB.resolve(T, mts).rounds[1].games[0].st, "ready");
+  // a quarter-final put back to "not started": the semi-final it fed has no second team any more and goes away
+  const back = mts.map((m) => (m.kg === "0-0" ? Object.assign(JSON.parse(JSON.stringify(m)), { st: "up", sc: { a: 0, b: 0, per: "", pa: null, pb: null } }) : m));
+  const p2 = EKB.sync(T, back);
+  assert.deepEqual([p2.remove.map((m) => m.kg), p2.reset.length], [["1-0"], 0]);
+});
+
+test("bracket: a tie waits for the organisers to declare the winner; third place; linking matches", () => {
+  const T = Object.assign(T8(), { slots: ["A", "B", "C", "D"], third: true });
+  let { mts } = applySync(T, []);
+  mts = finish(mts, T, "0-0", "", { a: 30, b: 30 });
+  let B = EKB.resolve(T, mts);
+  assert.deepEqual([B.rounds[0].games[0].st, B.final.A.wait], ["tie", "Winner – Match 1"]);
+  mts = mts.map((m) => (m.kg === "0-0" ? Object.assign({}, m, { w: "b" }) : m));
+  ({ mts } = applySync(T, finish(mts, T, "0-1", "C")));
+  B = EKB.resolve(T, mts);
+  assert.deepEqual([B.final.A.t, B.final.B.t, B.third.A.t, B.third.B.t, B.third.name], ["B", "C", "A", "D", "Third-place match"]);
+  ({ mts } = applySync(T, finish(mts, T, "T", "D")));
+  ({ mts } = applySync(T, finish(mts, T, "1-0", "C")));
+  assert.deepEqual(EKB.placings(EKB.resolve(T, mts)), { C: 1, B: 2, D: 3 });
+  // an existing match of the same event, division and teams is linked instead of a new one; a second link to one game is dropped
+  const T2 = Object.assign(T8(), { id: "tbb02", slots: ["K", "V", "Z", "G"] });
+  const old = Object.assign(EKMb.newMatch("basketball", { ev: "ebb", name: "Match 1", div: "Men", a: "V", b: "K" }), { id: "mold1", c: 1, st: "done", sc: { a: 15, b: 9, per: "", pa: null, pb: null } });
+  let s = EKB.sync(T2, [old]);
+  assert.deepEqual([s.update.map((m) => [m.id, m.kg, m.sc.a]), s.create.length], [[["mold1", "0-0", 15]], 1]);
+  const linked = applySync(T2, [old]).mts;
+  assert.equal(EKB.resolve(T2, linked).final.A.t, "V");
+  const dup = Object.assign(JSON.parse(JSON.stringify(linked.find((m) => m.kg === "0-1"))), { id: "mdup", c: 999 });
+  assert.deepEqual(EKB.sync(T2, linked.concat(dup)).remove.map((m) => m.id), ["mdup"]);
+});
+
+test("API: knockout fixtures move winners on, ask before clearing played matches, and reach the website only when shown", async () => {
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js")), pub = require(path.join(root, "api/public.js"));
+  const post = (body) => call(admin, { method: "POST", key: "pw", body });
+  const t0 = { sp: "basketball", ev: "ebb1", div: "Men", slots: ["A", "B", "C", "D"], third: false, show: false };
+  let r = await post({ action: "saveTourney", t: t0, rev: 0 });
+  assert.equal(r.code, 200); const T = r.json.t; assert.match(T.id, /^t[0-9a-z]+$/);
+  assert.deepEqual(r.json.mt.map((m) => [m.name, m.a, m.b, m.kt === T.id]), [["Semi-final 1", "A", "B", true], ["Semi-final 2", "C", "D", true]]);
+  assert.equal((await post({ action: "saveTourney", t: Object.assign({}, t0, { div: "Men" }), rev: 0 })).code, 400);   // one fixture per event and division
+  const win = async (kg, w, extra) => {
+    const st = (await call(admin, { key: "pw" })).json, m = st.mt.find((x) => x.kt === T.id && x.kg === kg);
+    const o = Object.assign({}, m, { st: "done", sc: Object.assign({}, m.sc, { a: m.a === w ? 50 : 40, b: m.b === w ? 50 : 40 }) });
+    return post(Object.assign({ action: "saveMatch", m: o, rev: m.rev }, extra || {}));
+  };
+  r = await win("0-0", "A"); assert.equal(r.code, 200);
+  r = await win("0-1", "D"); assert.equal(r.code, 200);
+  const fin = r.json.mt.find((m) => m.kg === "1-0");
+  assert.deepEqual([fin.a, fin.b, fin.fin, fin.name, fin.st], ["A", "D", true, "Final", "up"]);
+  // someone tries to change the final's teams: the fixture decides who plays
+  r = await post({ action: "saveMatch", m: Object.assign({}, fin, { a: "Z" }), rev: fin.rev });
+  assert.deepEqual([r.json.m.a, r.json.m.b], ["A", "D"]);
+  assert.equal((await post({ action: "delMatch", mid: fin.id, rev: r.json.m.rev })).code, 400);   // cannot be deleted
+  // the final is played, then Semi-final 1 is corrected: the scoring site is asked first, nothing is saved yet
+  r = await win("1-0", "D"); assert.equal(r.code, 200);
+  r = await win("0-0", "B"); assert.equal(r.code, 409); assert.deepEqual(r.json.confirm, ["Final (A vs D)"]);
+  let st = (await call(admin, { key: "pw" })).json;
+  assert.equal(st.mt.find((m) => m.kg === "1-0").st, "done");
+  r = await win("0-0", "B", { cascade: true }); assert.equal(r.code, 200);
+  const f2 = r.json.mt.find((m) => m.kg === "1-0");
+  assert.deepEqual([f2.a, f2.b, f2.st, f2.sc.a, f2.id], ["B", "D", "up", 0, fin.id]);
+  // the website sees the fixture only once it is shown
+  let p = (await call(pub)).json;
+  assert.deepEqual([p.kt.length, p.mt.find((m) => m.kg === "0-0").kt], [0, T.id]);
+  st = (await call(admin, { key: "pw" })).json;
+  const t1 = st.kt[0];
+  r = await post({ action: "saveTourney", t: Object.assign({}, t1, { show: true, sch: { "1-0": { date: "2026-12-28", time: "5:00 PM", venue: "Main Court" } } }), rev: t1.rev });
+  assert.equal(r.code, 200);
+  p = (await call(pub)).json;
+  assert.deepEqual([p.kt.length, p.kt[0].slots, p.kt[0].sch["1-0"].venue], [1, ["A", "B", "C", "D"], "Main Court"]);
+  assert.equal((await post({ action: "saveTourney", t: Object.assign({}, r.json.t, { slots: ["B", "A", "C", "D"] }), rev: r.json.t.rev })).code, 400);   // started: order fixed
+  // reset: every result cleared, the first round starts again
+  r = await post({ action: "resetTourney", tid: T.id, rev: r.json.t.rev });
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.json.mt.filter((m) => m.kt === T.id).map((m) => [m.kg, m.st, m.a, m.b]), [["0-0", "up", "A", "B"], ["0-1", "up", "C", "D"]]);
+  // delete: played matches would stay as ordinary matches; unplayed ones go
+  await win("0-0", "A");
+  st = (await call(admin, { key: "pw" })).json;
+  r = await post({ action: "delTourney", tid: T.id, rev: st.kt[0].rev });
+  assert.equal(r.code, 200);
+  assert.deepEqual([r.json.kt.length, r.json.mt.map((m) => [m.name, m.kt || "", m.st])], [0, [["Semi-final 1", "", "done"]]]);
 });

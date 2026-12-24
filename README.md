@@ -62,6 +62,7 @@ ekagra-utsav26/
     ├── js/scoring.js          ← points engine (cards, jackpots, adjustments, Enigma), shared by the scoring site and the API
     ├── js/rules.js            ← scoring cards: each event’s points from the category rulebooks (scoring site)
     ├── js/sports.js           ← match scores for the Simhastra team sports (typed in the scoring site; LIVE tab, event cards, API)
+    ├── js/bracket.js          ← knockout fixtures: bracket, byes, progression and corrections worked out from match results (scoring site, API, main site)
     ├── admin/                 ← the scoring site: index.html, admin.css, admin.js
     ├── favicon.svg  robots.txt
     └── assets/img/
@@ -91,6 +92,8 @@ ekagra-utsav26/
 `public/js/live.js` – `LV`: fetches `/api/public` every 10 s while visible, renders `#lv` (LIVE) and `#sgv` (STANDINGS), opens the event card from a schedule row, and gives `app.js` the LIVE badge, time override and power holders. Without the API the rest of the site is unchanged.
 
 `public/js/rules.js` – `RULES.cardFor(event)`: the scoring card for each event (placing points, divisions, special mentions, jackpot allowed, marathon, direct points), plus the overall award cards. The card is saved with the event, so a rules change applies when the event is next saved.
+
+`public/js/bracket.js` – `EKB`: knockout fixtures. A fixture (one sport and division) stores only its first-round order (`slots`, "" = bye), the third-place switch, *show on website* and each game's date/time/venue (`sch`). Who plays every later game, winners, eliminations and the champion are worked out from the linked matches (`m.kt` = fixture, `m.kg` = game, e.g. `1-0`; `m.w` = declared winner) every time, so a corrected result moves the right team on and nobody advances twice. `sync()` lists the matches to create, change, clear or remove so the saved matches always agree with the bracket; the API applies it under a short lock (`ek:lock`) on every fixture or fixture-match save, and asks the scoring site to confirm before it clears a match that was already played.
 
 `public/js/scoring.js` – `EKS`: cleaning of saved data, the points each card gives (placings, mentions, jackpot, marathon, direct), adjustments (counted at once), tournament totals, and the public view with Enigma applied (the holder's placings and points removed; sports match scores, live and final, always show) and held categories (settings `hold`/`hid`, ticked in the scoring site’s Standings tab) left out. Used in the browser (scoring site) and by the API.
 

@@ -25,7 +25,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=9;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=10;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -192,9 +192,12 @@ function publicView(state,now){
     An individual results list (Athletics, Swimming) is a list of placings: the hidden team's lines there stay blank. */
  const mt=(Array.isArray(state.mt)?state.mt:[]).filter(m=>m&&m.id&&m.ev&&!HELD.has(m.ev)).map(m=>{
   const o={id:m.id,ev:m.ev,sp:m.sp,name:m.name||"",div:m.div||"",fin:!!m.fin,st:m.st||"up",a:m.a||"",b:m.b||"",note:m.note||"",sc:m.sc||{},at:m.at||0,c:m.c||0};
+  if(m.w)o.w=m.w;if(m.kt){o.kt=m.kt;o.kg=m.kg}   // declared winner; the knockout fixture game it belongs to
   if(H&&Array.isArray(o.sc.r))o.sc=Object.assign({},o.sc,{r:o.sc.r.map(x=>x&&x.n===H?{n:H,p:"",v:"",h:1}:x)});
   return o});
- return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,ld:cfg.live};
+ /* knockout fixtures (bracket.js) switched on for the website; the main site works out each bracket from them and the matches */
+ const kt=(Array.isArray(state.kt)?state.kt:[]).filter(t=>t&&t.id&&t.show&&t.ev&&!HELD.has(t.ev)).map(t=>({id:t.id,ev:t.ev,sp:t.sp,div:t.div||"",slots:t.slots,third:!!t.third,sch:t.sch||{},c:t.c||0}));
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,kt,ld:cfg.live};
 }
 return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanNote,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

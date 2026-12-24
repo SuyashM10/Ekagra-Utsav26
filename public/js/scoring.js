@@ -188,11 +188,10 @@ function publicView(state,now){
  const all=overall(state,HELD),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);
  if(H)teams.push({n:H,h:1});
  const notes=(Array.isArray(state.notes)?state.notes:[]).filter(n=>n&&n.text).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,5).map(n=>({at:n.at||0,text:n.text,imp:!!n.imp}));   // the 5 newest
- /* match scoreboards (sports.js): with Enigma on, a match of the hidden team shows its score only while it is being played (LIVE);
-    before it starts and once it is final it carries no score at all (the other side's score would give it away). Points stay hidden either way. */
+ /* match scoreboards (sports.js): Enigma covers placings and points only, so a two-team match always shows its score, live and final.
+    An individual results list (Athletics, Swimming) is a list of placings: the hidden team's lines there stay blank. */
  const mt=(Array.isArray(state.mt)?state.mt:[]).filter(m=>m&&m.id&&m.ev&&!HELD.has(m.ev)).map(m=>{
   const o={id:m.id,ev:m.ev,sp:m.sp,name:m.name||"",div:m.div||"",fin:!!m.fin,st:m.st||"up",a:m.a||"",b:m.b||"",note:m.note||"",sc:m.sc||{},at:m.at||0,c:m.c||0};
-  if(H&&(o.a===H||o.b===H)&&o.st!=="live")return Object.assign(o,{sc:null,note:"",h:1});
   if(H&&Array.isArray(o.sc.r))o.sc=Object.assign({},o.sc,{r:o.sc.r.map(x=>x&&x.n===H?{n:H,p:"",v:"",h:1}:x)});
   return o});
  return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,ld:cfg.live};

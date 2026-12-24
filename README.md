@@ -92,7 +92,7 @@ ekagra-utsav26/
 
 `public/js/rules.js` – `RULES.cardFor(event)`: the scoring card for each event (placing points, divisions, special mentions, jackpot allowed, marathon, direct points), plus the overall award cards. The card is saved with the event, so a rules change applies when the event is next saved.
 
-`public/js/scoring.js` – `EKS`: cleaning of saved data, the points each card gives (placings, mentions, jackpot, marathon, direct), adjustments (counted at once), tournament totals, and the public view with Enigma applied (the holder's points, results and finished-match scores removed; a match being played keeps its live score) and held categories (settings `hold`/`hid`, ticked in the scoring site’s Standings tab) left out. Used in the browser (scoring site) and by the API.
+`public/js/scoring.js` – `EKS`: cleaning of saved data, the points each card gives (placings, mentions, jackpot, marathon, direct), adjustments (counted at once), tournament totals, and the public view with Enigma applied (the holder's placings and points removed; sports match scores, live and final, always show) and held categories (settings `hold`/`hid`, ticked in the scoring site’s Standings tab) left out. Used in the browser (scoring site) and by the API.
 
 `public/css/style.css` – tokens in `:root`, then intro → header/nav → schedule → cards → sheets → later override blocks (typography, tabs, medallions, zoom). A few rules (`.sr`, `.rg`, `.rl`, `.rb`, `.ev`) are left over from the removed Rulebook tab; they are unused but kept so the file stays identical to the approved design.
 

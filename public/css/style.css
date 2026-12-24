@@ -403,7 +403,7 @@ nav button.nw{position:relative}nav button.nw:after{content:"NEW";position:absol
 .klv.o{border-color:var(--gold);box-shadow:0 0 16px rgba(192,24,42,.3)}
 .klh{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;text-align:left}.klh .th{width:32px;height:32px}
 .klh>div:not(.th){flex:1;min-width:0}.klh h3{font-family:var(--nm);font-weight:400;font-size:15px;line-height:1.25;color:var(--tx)}
-.klh p{font-family:var(--nu);font-size:11px;letter-spacing:.05em;color:var(--mut);margin-top:1px}.klh .kl{flex:none;margin-left:6px}
+.klh p{font-family:var(--nu);font-size:11px;letter-spacing:.05em;color:var(--mut);margin-top:1px}.klh p.kwv{margin-top:2px}.klh p span{white-space:nowrap}.klh p .kvw{white-space:normal}.klh .kl{flex:none;margin-left:6px}
 .klv.o>.klh .kar{transform:rotate(180deg)}
 /* a live day: its events and times */
 .kdb{padding:0 10px 6px}

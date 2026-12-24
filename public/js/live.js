@@ -90,18 +90,22 @@ const LV=(()=>{
  /* LIVE: one section per live event, earliest start first; tapping it shows its matches, the newest on top (a final above its semi-finals) */
  const start=(e,x)=>{const t=(x&&x.time)||e.t||"",m=/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(t);if(!m)return 1e4;
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
+ /* the lines under an event's name on LIVE: category · group · date, then time · venue (from the scoring site, else the schedule) */
+ /* each piece stays whole (a line breaks only between pieces, the dot stays at the end of a line); a long venue may wrap */
+ const pcs=l=>l.filter(v=>v&&v.t).map((v,i,a)=>`<span${v.w?' class="kvw"':""}>${esc(v.t)}${i<a.length-1?" ·":""}</span>`).join(" ");
+ const subL=(e,x,more)=>{const a=pcs([...(e.c===4?[]:EK.cat(e).split(" · ").map(t=>({t}))),{t:dshort(e.d)},{t:more}]),b=pcs([{t:(x&&x.time)||e.t||""},{t:(x&&x.venue)||"",w:1}]);
+  return `<p>${a}</p>${b?`<p class="kwv">${b}</p>`:""}`};
  function liveSec(e){
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
   const done=!!(x&&x.st==="done"),on=!done&&(n>0||(x&&x.st==="live")),fin=!on&&!done&&ms.length&&MT().filter(m=>m.ev===e.id).every(m=>m.st==="done");
   const tag=done?`<i class="kd kdone">COMPLETED</i>`:on?`<i class="kl">LIVE</i>`:fin?`<i class="kd kfin">FINAL</i>`:"";   // marked Completed in the scoring site: no LIVE tag any more
-  const sub=[e.c===4?"":EK.cat(e),(x&&x.venue)||"",(x&&x.time)||e.t].filter(Boolean).join(" · ");   // no "UTSAV’26" line for festival-wide events
-  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}${n>1?` · ${n} live matches`:""}</p></div>${tag}<b class="kar" aria-hidden="true">▾</b></button>`+
+  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x,n>1?`${n} live matches`:"")}</div>${tag}<b class="kar" aria-hidden="true">▾</b></button>`+
    (o?`<div class="klb">${ms.length?ms.map(mItem).join(""):done?pointsOnly(x,e.id):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
  /* an event tagged Upcoming in the scoring site: its name, when and where, and the tag; tapping it opens the event card */
  function upRow(e){
-  const x=X(e.id),sub=[e.c===4?"":EK.cat(e),dshort(e.d),(x&&x.time)||e.t,(x&&x.venue)||""].filter(Boolean).join(" · ");
-  return `<div class="klv"><button class="klh" data-evd="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3><p>${esc(sub)}</p></div><i class="kd ku">UPCOMING</i><i class="ka" aria-hidden="true">›</i></button></div>`;
+  const x=X(e.id);
+  return `<div class="klv"><button class="klh" data-evd="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x)}</div><i class="kd ku">UPCOMING</i><i class="ka" aria-hidden="true">›</i></button></div>`;
  }
  function latest(){
   const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).map(id=>({id,at:D.ev[id].at}))

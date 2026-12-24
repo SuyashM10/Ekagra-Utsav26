@@ -25,7 +25,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=10;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=11;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -148,12 +148,16 @@ function overall(state,skip){
  const cfg=cfgOf(state&&state.cfg),T={},evs=obj(state&&state.ev);
  const add=n=>T[n]||(T[n]={n,total:0,ev:[]});
  const entry=(t,id)=>{let e=t.ev.find(x=>x.id===id);if(!e){e={id,pts:0,lines:[]};t.ev.push(e)}return e};
+ /* e.at: when the points were added, as the scoring site's standings show it: the time the event was marked Completed
+    (else its last save); an entry made only of adjustments (or the "" one, not tied to an event): the latest of them */
+ const evAt=new Set();
  Object.keys(evs).forEach(id=>{
-  const rec=evs[id];if(!rec||skip&&skip.has(id))return;const r=computeEvent(rec,cfg);if(!r.done)return;
-  r.lines.forEach(l=>{const t=add(l.n),e=entry(t,id);e.pts=r2(e.pts+l.pts);e.lines.push({label:l.label,pts:l.pts});t.total=r2(t.total+l.pts)});
+  const rec=evs[id];if(!rec||skip&&skip.has(id))return;const r=computeEvent(rec,cfg);if(!r.done)return;const at=Math.floor(+(rec.dn||rec.at))||0;
+  r.lines.forEach(l=>{const t=add(l.n),e=entry(t,id);e.at=at;evAt.add(e);e.pts=r2(e.pts+l.pts);e.lines.push({label:l.label,pts:l.pts});t.total=r2(t.total+l.pts)});
  });
  (Array.isArray(state&&state.adj)?state.adj:[]).forEach(a=>{
   if(!a||!a.n||!num(a.pts)||skip&&a.ev&&skip.has(a.ev))return;const t=add(a.n),e=entry(t,a.ev||"");
+  if(!evAt.has(e))e.at=Math.max(e.at||0,Math.floor(+a.at)||0);
   e.pts=r2(e.pts+a.pts);e.lines.push({label:"Adjustment"+(a.note?": "+a.note:""),pts:a.pts,adj:1});t.total=r2(t.total+a.pts);
  });
  return T;

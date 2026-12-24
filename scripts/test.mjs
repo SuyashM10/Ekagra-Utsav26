@@ -773,3 +773,15 @@ test("API: a fixture set up by hand next to matches already played is rebuilt fr
   const B = EKB.resolve(r.json.t, r.json.mt);
   assert.deepEqual([B.final.st, B.final.A.t, B.final.B.t, B.final.m.fin], ["ready", "Zephyrians", "Kyros", true]);
 });
+
+test("public standings: each team's points carry when they were added (newest first on the main site)", () => {
+  const ev = {
+    eold: { st: "done", dn: 1000, at: 5000, manual: true, place: {}, teams: [{ n: "Kyros" }], bonus: [{ n: "Kyros", pts: 10, note: "x" }] },
+    enew: { st: "done", dn: 3000, at: 3000, manual: true, place: {}, teams: [{ n: "Kyros" }], bonus: [{ n: "Kyros", pts: 5, note: "y" }] },
+  };
+  const adj = [{ n: "Kyros", pts: 2, ev: "", at: 4000 }, { n: "Kyros", pts: 1, ev: "", at: 2000 }, { n: "Kyros", pts: 3, ev: "eold", at: 9000 }];
+  const t = EKS.publicView({ ev, adj, cfg: {} }, 1).teams.find((x) => x.n === "Kyros");
+  const at = Object.fromEntries(t.ev.map((e) => [e.id, e.at]));
+  assert.deepEqual(at, { eold: 1000, enew: 3000, "": 4000 });   // completed time, not a later save; an event's own adjustment does not move it
+  assert.deepEqual(t.ev.slice().sort((a, b) => b.at - a.at).map((e) => e.id), ["", "enew", "eold"]);
+});

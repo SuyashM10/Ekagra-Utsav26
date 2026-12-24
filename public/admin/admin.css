@@ -218,3 +218,46 @@ input.bad{border-color:#ff8a80}
 .ktmore{margin-top:12px;border-top:1px solid var(--line)}
 .ktmore summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gold2);font-size:14.5px}
 .ktmore[open] summary{margin-bottom:4px}
+
+/* ---------- dropdowns (js/dd.js): a themed button in place of each <select>, and its themed list ---------- */
+select.ddx{position:fixed!important;left:-300vw!important;top:0!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.ddb{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:8px 12px;background:linear-gradient(180deg,#180d10,#110a0c);border:1px solid #3a2a2e;border-radius:8px;color:var(--tx);text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.ddb:hover{border-color:#5d463c}
+.ddb:focus-visible,.ddb.on{outline:0;border-color:var(--gold2);box-shadow:0 0 0 3px rgba(224,184,114,.14)}
+.ddb:disabled{opacity:.5;cursor:default}
+.ddt{flex:1;min-width:0;display:flex;flex-direction:column}
+.ddc{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}.ddc:empty{display:none}
+.ddv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddb.ph .ddv{color:var(--mut)}
+.ddi{flex:none;width:8px;height:8px;margin:-4px 3px 0 0;border-right:1.5px solid var(--gold2);border-bottom:1.5px solid var(--gold2);transform:rotate(45deg);transition:transform .2s,margin .2s}
+.ddb.on .ddi{transform:rotate(-135deg);margin-top:4px}
+label>.ddb{margin-top:4px}
+.row>.ddb{width:44%;max-width:180px;margin:0;flex:none}
+.res .ddb{min-height:36px;padding:4px 8px;width:58px;gap:4px}
+.ktpair .ddb{margin:0;min-width:0;padding:8px 10px}
+.ktgo .ddb{margin-top:4px}
+.ddp{position:fixed;z-index:80;display:flex;flex-direction:column;background:linear-gradient(180deg,#1b0f12,#0e0709);border:1px solid rgba(184,146,74,.75);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.7),inset 0 1px 0 rgba(224,184,114,.08);overflow:hidden;opacity:0;transform:translateY(-4px) scale(.985);transform-origin:top center;transition:opacity .13s,transform .13s}
+.ddp.up{transform-origin:bottom center;transform:translateY(4px) scale(.985)}
+.ddp.in{opacity:1;transform:none}.ddp.out{opacity:0}
+.ddh{flex:none;margin:0;padding:11px 14px 9px;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:6px;outline:0}
+.ddo{display:flex;align-items:center;gap:10px;min-height:46px;padding:8px 10px;border-radius:8px;color:var(--tx);font-size:15px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ddo+.ddo{margin-top:2px}
+.ddp.hl .ddo.act{background:rgba(192,24,42,.2)}
+.ddo.sel{color:var(--gold2);background:rgba(184,146,74,.1)}.ddp.hl .ddo.sel.act{background:rgba(192,24,42,.24)}
+.ddo.dis{opacity:.42;cursor:default}.ddp.hl .ddo.dis.act{background:none}
+.ddn{flex:1;min-width:0}
+.ddm .ddg{margin-left:8px;vertical-align:1px}
+.ddn small{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+.ddk{flex:none;width:14px;height:11px;fill:none;stroke:var(--gold2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.ddo.sel .ddk{opacity:1}
+.ddg{flex:none;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.12em;padding:3px 6px;border-radius:4px;border:1px solid var(--gold);color:var(--gold2)}
+.ddg.live{background:var(--red);border-color:var(--red);color:#fff}
+.ddgh{padding:10px 10px 4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);list-style:none}
+.ddgh:first-child{padding-top:4px}
+@media(prefers-reduced-motion:reduce){.ddp,.ddb,.ddi{transition:none}}
+
+/* the Knockout fixture card opens when tapped */
+details.kts>summary h3 small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px}
+details.kts>summary h3 small .kl{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;font-style:normal;letter-spacing:.1em;vertical-align:1px}
+details.kts[open]>summary{margin-bottom:8px}

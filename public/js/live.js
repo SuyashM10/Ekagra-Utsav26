@@ -298,6 +298,7 @@ const LV=(()=>{
  const KT=()=>D&&Array.isArray(D.kt)?D.kt.filter(t=>t&&t.id&&Array.isArray(t.slots)&&t.slots.length>=2&&EKM.SPORTS[t.sp]&&EK.byId[t.ev]):[];
  const fxList=()=>KT().sort((a,b)=>EK.byId[a.ev].o-EK.byId[b.ev].o||(a.div||"").localeCompare(b.div||""));
  const fxName=t=>EKM.SPORTS[t.sp].n+(t.div?" · "+t.div:"");
+ const fxEv=ev=>{const e=EK.byId[ev];return e?EK.nice(e.n).replace(/\s*\((M\/W|W\/M|B\/G|G\/B)\)\s*$/i,""):"Event"};   // "Basketball (M/W)" -> "Basketball": Men and Women are the buttons beside it
  const FXS={bye:"BYE",wait:"TBD",up:"UPCOMING",ready:"READY",live:"LIVE",tie:"TIE",done:"FINAL"};
  const flogo=(n,c)=>`<i class="tl ${TI[n]!==undefined?TEAMS[TI[n]].c:"kx"} ${c||"fl"}" aria-hidden="true"></i>`;
  const cupI=`<svg class="fcup" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>`;
@@ -326,7 +327,7 @@ const LV=(()=>{
   const L=fxList();
   if(!L.length)return void(el.innerHTML=none("No fixtures yet. Brackets appear here once the organisers publish them."));
   if(!L.some(t=>t.id===fxSel))fxSel=(L.find(t=>MT().some(m=>m.kt===t.id&&m.st==="live"))||L[0]).id;
-  const T=L.find(t=>t.id===fxSel),B=EKB.resolve(T,MT()),sps=[...new Set(L.map(t=>t.sp))],divs=L.filter(t=>t.sp===T.sp);
+  const T=L.find(t=>t.id===fxSel),B=EKB.resolve(T,MT()),evs=[...new Set(L.map(t=>t.ev))],divs=L.filter(t=>t.ev===T.ev);
   // who has just moved on (a later-round place that was empty or someone else on the last look): glows once
   const now={},adv=new Set(),old=fxPrev[T.id];B.games.forEach(g=>{if(g.r>0||g.k==="T")["A","B"].forEach(k=>{const s=g[k];now[g.k+k]=s&&s.t||"";if(old&&now[g.k+k]&&old[g.k+k]!==now[g.k+k])adv.add(g.k+k)})});fxPrev[T.id]=now;
   const nLive=B.games.filter(g=>g.st==="live").length,cols=B.rounds.map((rd,r)=>{
@@ -334,8 +335,11 @@ const LV=(()=>{
    const body=rd.games.length===1?`<div class="bp solo"><div class="bg">${fxCard(T,rd.games[0],adv)}</div></div>`:pairs.map(p=>`<div class="bp">${p.map(g=>`<div class="bg${g.st==="none"?" emp":""}">${g.st==="none"?"":fxCard(T,g,adv)}</div>`).join("")}</div>`).join("");
    return `<div class="brc${r===0?" first":""}" id="fxc-${r}"><h4>${esc(rd.name.toUpperCase())}</h4><div class="brb">${body}</div>${r===B.R-1&&B.third&&B.third.st!=="none"?`<div class="brt"><h4>THIRD PLACE</h4>${fxCard(T,B.third,adv)}</div>`:""}</div>`}).join("");
   const w=document.getElementById("fxw"),sl=w&&fxShown===T.id?w.scrollLeft:0;fxShown=T.id;
-  // one line: the sports that have a fixture (a list) › the divisions of the chosen sport (Men, Women)
-  const bar=`<label class="fxsel"><select data-fxsel aria-label="Sport">${sps.map(sp=>`<option value="${sp}"${T.sp===sp?" selected":""}>${esc(EKM.SPORTS[sp].n.toUpperCase())}</option>`).join("")}</select><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></label>
+  // one line: Select event (the events that have a fixture, in the site's own list: js/dd.js) › the divisions of the chosen event (Men, Women)
+  const evOpt=ev=>{const l=L.filter(t=>t.ev===ev),e=EK.byId[ev],lv=MT().some(m=>m.st==="live"&&l.some(t=>t.id===m.kt));
+   const sub=[l.map(t=>t.div).filter(Boolean).join(" · "),e&&e.d?dshort(e.d):""].filter(Boolean).join(" · ");
+   return `<option value="${ev}"${T.ev===ev?" selected":""}${sub?` data-sub="${esc(sub)}"`:""}${lv?` data-tag="LIVE"`:""}>${esc(fxEv(ev).toUpperCase())}</option>`};
+  const bar=`<div class="fxsel"><select data-fxsel data-cap="Select event" aria-label="Select event">${evs.map(evOpt).join("")}</select></div>
    ${divs.some(t=>t.div)?`<svg class="fxar" viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1 6.5 6 1.5 11" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><div class="fxp fxd" role="group" aria-label="Division">${divs.map(t=>`<button data-fxt="${t.id}" class="${t.id===T.id?"a":""}" aria-pressed="${t.id===T.id}">${esc((t.div||"Open").toUpperCase())}</button>`).join("")}</div>`:""}`;
   const body=`<div class="fxh"><h3>${esc(fxName(T))}</h3><p>${B.teams.length} teams · knockout${nLive?` · <i class="kl">${nLive} LIVE</i>`:""}</p></div>
    <div class="fxj" role="group" aria-label="Jump to a round">${B.rounds.map((r,i)=>`<button data-fxr="${i}">${esc(r.name)}</button>`).join("")}<button data-fxr="c">Champion</button></div>
@@ -373,9 +377,9 @@ const LV=(()=>{
   setTimeout(()=>{fxHL="";const c=document.getElementById("fx-"+tid+"-"+k);if(c)c.classList.remove("hl")},3200);
  }
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fxOpenK)fxClose()});
- // another sport from the list: the same division if it has one (Men stays Men), else its first
+ // another event from the list: the same division if it has one (Men stays Men), else its first
  document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("#lv [data-fxsel]");if(!s)return;
-  const l=fxList().filter(t=>t.sp===s.value),cu=KT().find(t=>t.id===fxSel);fxSel=((cu&&l.find(t=>t.div===cu.div))||l[0]||{}).id||fxSel;renderLive()});
+  const l=fxList().filter(t=>t.ev===s.value),cu=KT().find(t=>t.id===fxSel);fxSel=((cu&&l.find(t=>t.div===cu.div))||l[0]||{}).id||fxSel;renderLive()});
 
  /* ---------- clicks ---------- */
  document.addEventListener("click",e=>{

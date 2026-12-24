@@ -290,7 +290,7 @@ ed.addEventListener("click",e=>{const x=e.target.closest("[data-kx]");if(x&&x.ta
 ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))return void kxChange(t);if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
 ed.addEventListener("toggle",e=>{if(e.target.id==="livebox")liveOpen=e.target.open},true);
-ed.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("ktmore")){d.open?kx.more.add(d.dataset.kt):kx.more.delete(d.dataset.kt)}},true);   // a fixture's "All matches and settings" stays as it was left
+ed.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("ktmore")){d.open?kx.more.add(d.dataset.kt):kx.more.delete(d.dataset.kt)}if(d.classList&&d.classList.contains("kts")){d.open?kx.card.add(d.dataset.kev):kx.card.delete(d.dataset.kev)}},true);   // a fixture's "All matches and settings" stays as it was left
 function act(a,el){
  const r=cur.rec,i=+el.dataset.r,n=el.dataset.n,d=el.dataset.d;
  if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
@@ -381,7 +381,7 @@ function divOpts(id){const S_=EKM.SPORTS[spOf(id)];return S_.divs||((cur&&cur.id
 /* ---------- KNOCKOUT FIXTURES (bracket.js): set up here, in the sport's event screen; the website shows them on LIVE › Fixtures.
    Creating one makes (or links) its matches; every later match is made (or changed) by the server as results come in.
    Each fixture shows a "Score a match" list on top (and its live matches as buttons); the rounds, switches and actions are folded below. ---------- */
-let kx={ed:null,more:new Set()};   // ed: the fixture being set up {ev, div, id, rev, pick (teams ticked), slots (first-round order), from (built from N matches), show, third}; more: fixtures whose "All matches" part is open
+let kx={ed:null,more:new Set(),card:new Set()};   // card: events whose Knockout fixture card is open (it opens when tapped)   // ed: the fixture being set up {ev, div, id, rev, pick (teams ticked), slots (first-round order), from (built from N matches), show, third}; more: fixtures whose "All matches" part is open
 const ktOf=(id,div)=>(S.kt||[]).find(t=>t.ev===id&&(t.div||"")===(div||""));
 const ktById=tid=>(S.kt||[]).find(t=>t.id===tid);
 const KST={bye:"BYE",wait:"TO BE DECIDED",up:"UPCOMING",ready:"READY",live:"LIVE",tie:"TIE",done:"FINAL"};
@@ -389,12 +389,13 @@ const side=s=>s.t||s.wait||"BYE";
 const gTitle=g=>{const n=g.m&&g.m.name||g.name;return(g.no&&!/^match\b/i.test(n)?"Match "+g.no+" · ":"")+n};   // "Match 3 · Semi-final 1", or just "Match 1" when the match is named so
 const loose=(id,d)=>S.mt.filter(m=>m.ev===id&&(m.div||"")===(d||"")&&!m.kt);   // this division's matches that are in no fixture
 function fixturesHTML(id){
- const D=divOpts(id),list=D.length?D:[""];
- return `<div class="card kts"><h3>Knockout fixture <small>on the website under LIVE › Fixtures</small></h3>${list.map(d=>{
+ const D=divOpts(id),list=D.length?D:[""],mine=(S.kt||[]).filter(t=>t.ev===id),live=S.mt.filter(m=>m.st==="live"&&mine.some(t=>t.id===m.kt)).length;
+ const sum=mine.length?mine.map(t=>t.div||"Fixture").join(", "):"not set up yet",op=kx.card.has(id)||!!(kx.ed&&kx.ed.ev===id);
+ return `<details class="card kts" data-kev="${esc(id)}"${op?" open":""}><summary><h3>Knockout fixture <small>${esc(sum)}${live?`<i class="kl">${live} LIVE</i>`:""}</small></h3></summary><p class="hint">Shown on the website under LIVE › Fixtures.</p>${list.map(d=>{
   if(kx.ed&&kx.ed.ev===id&&kx.ed.div===d)return ktEditHTML(d);
   const T=ktOf(id,d);if(T)return ktHTML(T);
   const n=loose(id,d).length;
-  return `<div class="ktnew">${n?`<button class="btn pri" data-kx="infer" data-d="${esc(d)}">Build from the ${n} match${n>1?"es":""} played${d?" · "+esc(d):""}</button>`:""}<button class="btn" data-kx="new" data-d="${esc(d)}">+ Create fixture${d?" · "+esc(d):""}</button></div>`}).join("")}</div>`;
+  return `<div class="ktnew">${n?`<button class="btn pri" data-kx="infer" data-d="${esc(d)}">Build from the ${n} match${n>1?"es":""} played${d?" · "+esc(d):""}</button>`:""}<button class="btn" data-kx="new" data-d="${esc(d)}">+ Create fixture${d?" · "+esc(d):""}</button></div>`}).join("")}</details>`;
 }
 function ktHTML(T){
  const B=EKB.resolve(T,S.mt),k=T.id,place=cur&&cur.rec.card&&cur.rec.card.mode==="place",n=loose(T.ev,T.div).length;
@@ -407,7 +408,7 @@ function ktHTML(T){
   const res=g.m&&(g.st==="done"||g.st==="live")?EKM.info(g.m).text||EKM.line(g.m):g.st==="tie"?"Level: open it and declare who goes through":"";
   return `<button class="ktb" data-kx="open" data-t="${k}" data-k="${g.k}"${g.st==="bye"?" disabled":""}><span class="pn"><b>${who}</b><small>${esc([g.no?gTitle(g):"",res].filter(Boolean).join(" · "))}</small></span><i class="kst ${g.st}">${KST[g.st]||""}</i></button>`};
  return `<div class="kto"><div class="ktoh"><b>${esc(T.div||"Fixture")}</b><i class="kst ${T.show?"done":"wait"}">${T.show?"ON THE WEBSITE":"NOT SHOWN YET"}</i><span>${B.teams.length} teams · ${B.rounds.map(r=>r.name).join(" → ")}</span></div>
-  <label class="ktgo">Score a match<select data-kx="go" data-t="${k}"><option value="">Choose a match…</option>${groups.map(([nm,gs])=>`<optgroup label="${esc(nm)}">${gs.map(opt).join("")}</optgroup>`).join("")}</select></label>
+  <label class="ktgo">Score a match<select data-kx="go" data-t="${k}"><option value="" data-ph>Choose a match…</option>${groups.map(([nm,gs])=>`<optgroup label="${esc(nm)}">${gs.map(opt).join("")}</optgroup>`).join("")}</select></label>
   ${lives.map(g=>`<button class="ktlv" data-kx="open" data-t="${k}" data-k="${g.k}"><i class="kst live">LIVE</i><span>${esc(gTitle(g))} · ${esc(EKM.line(g.m))}</span><b aria-hidden="true">›</b></button>`).join("")}
   ${B.champion?`<p class="ktc"><b>Champion: ${esc(B.champion)}</b>${B.runnerUp?` · Runner-up: ${esc(B.runnerUp)}`:""}${B.thirdPlace?` · Third: ${esc(B.thirdPlace)}`:""}</p>
    ${place?`<button class="btn" data-kx="fill" data-t="${k}">Fill placings from the fixture</button><p class="hint">Puts these teams in the placings on this event's card below. Check them, then tap Save.</p>`:""}`:""}

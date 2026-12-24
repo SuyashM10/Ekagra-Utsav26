@@ -484,16 +484,13 @@ header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,
 .fxp button{flex:none;min-height:40px;padding:0 14px;border:1px solid rgba(184,146,74,.55);color:var(--mut);font-family:var(--nu);font-size:11px;letter-spacing:.16em}
 .fxp button.a{background:var(--crim);border-color:var(--gold);color:var(--gold2)}
 .fxd button{min-height:36px}
-.fxbar .fxd button{min-height:40px}
+.fxbar .fxd button{min-height:48px}
+.fxsel .ddb{min-height:48px;padding:6px 14px}
 .fxbar{display:flex;align-items:center;gap:8px;padding:2px 0 8px}
 .fxbar .fxp{padding:0;min-width:0}
 .fxsel{position:relative;flex:none;display:flex}   /* the sport name is never cut: the divisions scroll sideways if the line is short */
-.fxsel select{appearance:none;-webkit-appearance:none;width:100%;min-height:40px;padding:0 34px 0 14px;border:1px solid var(--gold);border-radius:0;background:var(--crim);color:var(--gold2);font-family:var(--nu);font-size:11px;letter-spacing:.16em;cursor:pointer;text-overflow:ellipsis}
-.fxsel select:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
-.fxsel option{background:#0c0708;color:var(--tx)}
-.fxsel svg{position:absolute;right:12px;top:50%;width:12px;height:8px;margin-top:-4px;color:var(--gold2);pointer-events:none}
 .fxar{flex:none;width:8px;height:12px;color:var(--gold)}
-@media(max-width:360px){.fxbar{gap:6px}.fxsel select{padding:0 26px 0 11px;letter-spacing:.11em}.fxsel svg{right:9px}.fxbar .fxd button{padding:0 11px;letter-spacing:.11em}}
+@media(max-width:360px){.fxbar{gap:6px}.fxsel .ddb{padding:6px 11px;gap:9px;letter-spacing:.11em}.fxbar .fxd button{padding:0 11px;letter-spacing:.11em}}
 .fxh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:10px 0 6px}
 .fxh h3{font-family:Cinzel,serif;font-weight:700;font-size:20px;letter-spacing:.08em;color:var(--gold2)}
 .fxh p{font-family:var(--nu);font-size:12px;letter-spacing:.08em;color:var(--mut)}
@@ -585,3 +582,36 @@ header{background:radial-gradient(130% 160% at 50% -35%,rgba(255,150,60,.46) 0%,
 .fxdl dd{margin:0;color:var(--tx)}
 body.fxon{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.fgs.live,.fg.hl,.fr.adv,.fch.won,.fxsh{animation:none}}
+
+/* ---------- dropdowns (js/dd.js): a themed button in place of each <select>, and its themed list ---------- */
+select.ddx{position:fixed!important;left:-300vw!important;top:0!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.ddb{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 14px;border:1px solid var(--gold);background:var(--crim);color:var(--gold2);font-family:var(--nu);font-size:11px;letter-spacing:.16em;text-transform:uppercase;text-align:left;cursor:pointer;transition:box-shadow .2s,border-color .2s}
+.ddb:hover,.ddb.on{border-color:var(--gold2);box-shadow:0 0 14px rgba(192,24,42,.45)}
+.ddb:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.ddb:disabled{opacity:.5;cursor:default}
+.ddt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ddc{font-family:Cinzel,serif;font-size:8.5px;font-weight:700;letter-spacing:.26em;color:rgba(240,215,174,.72);line-height:1}.ddc:empty{display:none}
+.ddv{line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ddb.ph .ddv{color:var(--mut)}
+.ddi{flex:none;width:7px;height:7px;margin:-3px 0 0 auto;border-right:1.5px solid var(--gold2);border-bottom:1.5px solid var(--gold2);transform:rotate(45deg);transition:transform .2s,margin .2s}
+.ddb.on .ddi{transform:rotate(-135deg);margin-top:4px}
+.ddp{position:fixed;z-index:80;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(30,12,16,.985),rgba(9,4,5,.985));border:1px solid var(--gold);outline:1px solid rgba(184,146,74,.22);outline-offset:-5px;box-shadow:0 24px 54px rgba(0,0,0,.75),0 0 30px rgba(140,16,32,.3);opacity:0;transform:translateY(-6px);transition:opacity .14s,transform .14s}
+.ddp.up{transform:translateY(6px)}
+.ddp.in{opacity:1;transform:none}.ddp.out{opacity:0}
+.ddh{flex:none;margin:0;padding:13px 18px 11px;font-family:Cinzel,serif;font-size:10.5px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);text-align:center;border-bottom:1px solid rgba(184,146,74,.32)}
+.ddl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;list-style:none;margin:0;padding:6px 7px 7px;outline:0;scrollbar-width:thin;scrollbar-color:rgba(184,146,74,.5) transparent}
+.ddo{position:relative;display:flex;align-items:center;gap:12px;min-height:54px;padding:8px 14px 8px 16px;color:var(--tx);font-family:var(--nu);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;-webkit-tap-highlight-color:transparent;border-bottom:1px solid rgba(184,146,74,.12)}
+.ddo:last-child{border-bottom:0}
+.ddo:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;background:var(--gold2);opacity:0;transition:opacity .15s}
+.ddp.hl .ddo.act{background:linear-gradient(90deg,rgba(140,16,32,.6),rgba(140,16,32,.12))}
+.ddo.sel{color:var(--gold2);background:linear-gradient(90deg,rgba(140,16,32,.42),rgba(140,16,32,.06))}.ddo.sel:before{opacity:1}
+.ddo.dis{opacity:.4;cursor:default}.ddp.hl .ddo.dis.act{background:none}
+.ddn{flex:1;min-width:0}
+.ddm .ddg{margin-left:10px;vertical-align:1px}
+.ddn small{display:block;margin-top:4px;font-size:10px;letter-spacing:.12em;color:var(--mut)}
+.ddk{flex:none;width:14px;height:11px;fill:none;stroke:var(--gold2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.ddo.sel .ddk{opacity:1}
+.ddg{flex:none;padding:2px 7px 1px;border-radius:3px;border:1px solid var(--gold);font-family:var(--nu);font-weight:600;font-size:9.5px;letter-spacing:.14em;font-style:normal;line-height:1.5;color:var(--gold2)}
+.ddg.live{background:var(--red);border-color:var(--red);color:#fff;animation:kp 1.6s ease-in-out infinite}
+.ddgh{padding:12px 14px 6px;font-family:Cinzel,serif;font-size:10px;font-weight:700;letter-spacing:.24em;color:var(--gold);list-style:none}
+@media(prefers-reduced-motion:reduce){.ddp,.ddb,.ddi,.ddo:before{transition:none}.ddg.live{animation:none}}

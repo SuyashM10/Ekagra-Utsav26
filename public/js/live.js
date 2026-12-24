@@ -86,7 +86,7 @@ const LV=(()=>{
  }
  /* a match in a LIVE section: no LIVE tag (the section has it); men's matches tinted blue, women's pink */
  const gcl=m=>{const d=m.div||"";return/women|girl|iron-woman/i.test(d)?" gw":/\bmen\b|boys|iron-man/i.test(d)?" gm":""};
- const mItem=m=>`<div class="kmi${gcl(m)}"><div class="kmh"><b>${esc(mtTitle(m))}</b>${m.st==="done"?'<i class="kd">FINAL</i>':""}</div>${mBoard(m)}</div>`;
+ const mItem=m=>`<div class="kmi${gcl(m)}"><div class="kmh"><b>${esc(mtTitle(m))}</b>${m.st==="done"?'<i class="kd">FINAL</i>':""}</div>${mBoard(m)}${m.kt&&KT().some(t=>t.id===m.kt)?`<button class="kfx" data-fxgo="${esc(m.kt)}|${esc(m.kg)}">VIEW IN FIXTURES<span aria-hidden="true">›</span></button>`:""}</div>`;
  /* LIVE: one section per live event, earliest start first; tapping it shows its matches, the newest on top (a final above its semi-finals) */
  const start=(e,x)=>{const t=(x&&x.time)||e.t||"",m=/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(t);if(!m)return 1e4;
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
@@ -128,9 +128,11 @@ const LV=(()=>{
   const today=EK.ist(Date.now()),doneT=EK.order.filter(e=>{const x=X(e.id);return x&&x.st==="done"&&!x.nolv&&x.dn&&EK.ist(x.dn)===today&&!ids.has(e.id)&&e!==pin})
    .sort((a,b)=>X(b.id).dn-X(a.id).dn);   // completed today: stay on LIVE, tagged COMPLETED, newest first, until the day ends
   const soon=EK.order.filter(e=>!ids.has(e.id)&&e!==pin&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
-  el.innerHTML=(secs.length||doneT.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${doneT.map(liveSec).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+
-   `<div class="sub ksub">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
-   `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`+latest();
+  paintSw();
+  if(lvv==="fixtures")return renderFixtures(el);
+  if(lvv==="standings")return void(el.innerHTML=`<div class="sub ksub kst0">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
+   `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`);
+  el.innerHTML=(secs.length||doneT.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${doneT.map(liveSec).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+latest();
  }
 
  /* ---------- STANDINGS tab ---------- */
@@ -288,10 +290,96 @@ const LV=(()=>{
   return `<div class="klv kdv${o?" o":""}"><button class="klh" data-lv="${k}" aria-expanded="${o}">${th(x.c)}<div><h3>${esc(x.n+(x.day?" · "+x.day:""))}</h3><p>${esc(sub)}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
    (o?`<div class="klb kdb">${body}</div>`:"")+`</div>`;
  }
+ /* ---------- KNOCKOUT FIXTURES (bracket.js): LIVE › Fixtures ----------
+    Every fixture the scoring site switched on for the website, worked out from the matches each time new data arrives (every 10 s).
+    Rounds run left to right (sideways on a phone; the round buttons jump), winners move on in gold, the eliminated are struck through,
+    a match opens its details. A team that has just moved on glows once. */
+ let lvv="matches",fxSel="",fxHL="",fxOpenK="",fxBack=null,fxShown="";const fxPrev={};   // fxShown: the fixture drawn last (its sideways scroll is kept on refresh)
+ const KT=()=>D&&Array.isArray(D.kt)?D.kt.filter(t=>t&&t.id&&Array.isArray(t.slots)&&t.slots.length>=2&&EKM.SPORTS[t.sp]&&EK.byId[t.ev]):[];
+ const fxList=()=>KT().sort((a,b)=>EK.byId[a.ev].o-EK.byId[b.ev].o||(a.div||"").localeCompare(b.div||""));
+ const fxName=t=>EKM.SPORTS[t.sp].n+(t.div?" · "+t.div:"");
+ const FXS={bye:"BYE",wait:"TBD",up:"UPCOMING",ready:"READY",live:"LIVE",tie:"TIE",done:"FINAL"};
+ const flogo=(n,c)=>`<i class="tl ${TI[n]!==undefined?TEAMS[TI[n]].c:"kx"} ${c||"fl"}" aria-hidden="true"></i>`;
+ const cupI=`<svg class="fcup" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 20h7M10 17h4v3h-4z"/></svg>`;
+ const fxWhen=s=>s?[dshort(s.date),s.time].filter(Boolean).join(" · "):"";
+ function paintSw(){document.querySelectorAll("#lvsw [data-lvv]").forEach(b=>{const on=b.dataset.lvv===lvv;b.classList.toggle("a",on);b.setAttribute("aria-pressed",String(on))})}
+ /* the two sides' scores in bracket order (the match may list the teams the other way round) */
+ function fxScores(g){const m=g.m;if(!m||m.st==="up")return[null,null];const i=EKM.info(m);if(!i.sides)return[null,null];const f=m.a!==g.A.t;return[i.sides[f?1:0].main,i.sides[f?0:1].main]}
+ function fxRow(T,g,s,k,sc,adv){
+  if(s.bye)return `<span class="fr fbye"><i class="fl fl0" aria-hidden="true"></i><em>BYE</em></span>`;
+  if(!s.t)return `<span class="fr fwait"><i class="fl fl0" aria-hidden="true"></i><em>${esc(s.wait||"To be decided")}</em></span>`;
+  const c=g.w===s.t?" win":g.l===s.t?" out":"";
+  return `<span class="fr${c}${adv.has(g.k+k)?" adv":""}">${flogo(s.t)}<b>${esc(shn(s.t))}</b>${sc!=null?`<strong>${esc(sc)}</strong>`:""}</span>`;
+ }
+ function fxCard(T,g,adv){
+  const [sa,sb]=fxScores(g),when=fxWhen(g.sch),who=s=>s.t||s.wait||"bye";
+  const lab=[g.name,g.no?"match "+g.no:"",who(g.A)+" versus "+who(g.B),FXS[g.st],sa!=null?sa+" to "+sb:"",g.w?g.w+" won, "+g.l+" eliminated":"",when].filter(Boolean).join(", ");
+  return `<button class="fg ${g.st}${g.rn==="Final"?" fin":""}${fxHL===T.id+"|"+g.k?" hl":""}" data-fxg="${g.k}" id="fx-${T.id}-${g.k}" aria-label="${esc(lab)}"><span class="fgh"><b>${g.no?"MATCH "+g.no:""}</b><i class="fgs ${g.st}">${FXS[g.st]}</i></span>${fxRow(T,g,g.A,"A",sa,adv)}${fxRow(T,g,g.B,"B",sb,adv)}${when?`<span class="fgw">${esc(when)}</span>`:""}</button>`;
+ }
+ function fxChamp(B){
+  const H=D&&D.hidden;
+  if(!B.champion)return `<div class="fch tbd">${cupI}<b>To be decided</b><small>Winner of the final</small></div>`;
+  if(H&&(B.champion===H||B.runnerUp===H))return `<div class="fch">${cupI}<b>${lockI} Hidden</b><small>Enigma</small></div>`;
+  return `<div class="fch won">${cupI}${flogo(B.champion,"fcl")}<b>${esc(shn(B.champion))}</b><small>CHAMPION</small>${B.runnerUp?`<p>Runner-up · ${esc(shn(B.runnerUp))}</p>`:""}${B.thirdPlace?`<p>Third · ${esc(shn(B.thirdPlace))}</p>`:""}</div>`;
+ }
+ function renderFixtures(el){
+  const L=fxList();
+  if(!L.length)return void(el.innerHTML=none("No fixtures yet. Brackets appear here once the organisers publish them."));
+  if(!L.some(t=>t.id===fxSel))fxSel=(L.find(t=>MT().some(m=>m.kt===t.id&&m.st==="live"))||L[0]).id;
+  const T=L.find(t=>t.id===fxSel),B=EKB.resolve(T,MT()),sps=[...new Set(L.map(t=>t.sp))],divs=L.filter(t=>t.sp===T.sp);
+  // who has just moved on (a later-round place that was empty or someone else on the last look): glows once
+  const now={},adv=new Set(),old=fxPrev[T.id];B.games.forEach(g=>{if(g.r>0||g.k==="T")["A","B"].forEach(k=>{const s=g[k];now[g.k+k]=s&&s.t||"";if(old&&now[g.k+k]&&old[g.k+k]!==now[g.k+k])adv.add(g.k+k)})});fxPrev[T.id]=now;
+  const nLive=B.games.filter(g=>g.st==="live").length,cols=B.rounds.map((rd,r)=>{
+   const pairs=[];for(let i=0;i<rd.games.length;i+=2)pairs.push(rd.games.slice(i,i+2));
+   const body=rd.games.length===1?`<div class="bp solo"><div class="bg">${fxCard(T,rd.games[0],adv)}</div></div>`:pairs.map(p=>`<div class="bp">${p.map(g=>`<div class="bg${g.st==="none"?" emp":""}">${g.st==="none"?"":fxCard(T,g,adv)}</div>`).join("")}</div>`).join("");
+   return `<div class="brc${r===0?" first":""}" id="fxc-${r}"><h4>${esc(rd.name.toUpperCase())}</h4><div class="brb">${body}</div>${r===B.R-1&&B.third&&B.third.st!=="none"?`<div class="brt"><h4>THIRD PLACE</h4>${fxCard(T,B.third,adv)}</div>`:""}</div>`}).join("");
+  const w=document.getElementById("fxw"),sl=w&&fxShown===T.id?w.scrollLeft:0;fxShown=T.id;
+  el.innerHTML=`<div class="fxp" role="group" aria-label="Sport">${sps.map(sp=>`<button data-fxsp="${sp}" class="${T.sp===sp?"a":""}" aria-pressed="${T.sp===sp}">${esc(EKM.SPORTS[sp].n.toUpperCase())}</button>`).join("")}</div>
+   ${divs.length>1?`<div class="fxp fxd" role="group" aria-label="Division">${divs.map(t=>`<button data-fxt="${t.id}" class="${t.id===T.id?"a":""}" aria-pressed="${t.id===T.id}">${esc((t.div||"Open").toUpperCase())}</button>`).join("")}</div>`:""}
+   <div class="fxh"><h3>${esc(fxName(T))}</h3><p>${B.teams.length} teams · knockout${nLive?` · <i class="kl">${nLive} LIVE</i>`:""}</p></div>
+   <div class="fxj" role="group" aria-label="Jump to a round">${B.rounds.map((r,i)=>`<button data-fxr="${i}">${esc(r.name)}</button>`).join("")}<button data-fxr="c">Champion</button></div>
+   <div class="fxw" id="fxw" tabindex="0" aria-label="${esc(fxName(T))} bracket"><div class="br" style="--n:${B.size/2}">${cols}<div class="brc last champ" id="fxc-c"><h4>CHAMPION</h4><div class="brb"><div class="bp solo"><div class="bg">${fxChamp(B)}</div></div></div></div></div></div>
+   <p class="fxn">Tap a match for its details. The fixture updates by itself.</p>`;
+  const w2=document.getElementById("fxw");if(w2&&sl)w2.scrollLeft=sl;
+  if(fxOpenK)fxSheet();   // an open match updates too
+ }
+ /* a match's details: teams, number, status, date / time / venue, score, winner, where the winner goes */
+ function fxSheet(){
+  let s=document.getElementById("fxs");
+  if(!s){document.body.insertAdjacentHTML("beforeend",`<div class="fxs" id="fxs" hidden><div class="fxsh" role="dialog" aria-modal="true" aria-labelledby="fxst"><button class="fxx" data-fxx aria-label="Close">×</button><div id="fxsb"></div></div></div>`);s=document.getElementById("fxs")}
+  const [tid,k]=fxOpenK.split("|"),T=KT().find(t=>t.id===tid),B=T&&EKB.resolve(T,MT()),g=B&&B.byKey[k];
+  if(!g){fxClose();return}
+  const nx=g.k==="T"?null:g.r<B.R-1?B.rounds[g.r+1].games[Math.floor(g.i/2)]:null,dest=g.k==="T"?"third place":nx?nx.name+(nx.no?" (Match "+nx.no+")":""):"the title";
+  const side=x=>x.t?`${flogo(x.t)}<b>${esc(x.t)}</b>`:`<i class="fl fl0" aria-hidden="true"></i><em>${esc(x.bye?"Bye":x.wait||"To be decided")}</em>`;
+  const sch=g.sch||{},dd=(t,v)=>`<dt>${t}</dt><dd>${v?esc(v):"To be announced"}</dd>`;
+  const H=D&&D.hidden,hideW=g.rn==="Final"&&H&&(g.w===H||g.l===H);
+  const res=g.st==="bye"?`<p class="fxr"><b>${esc(g.out.t||"")}</b> goes straight to ${esc(dest)} (bye).</p>`:
+   g.w?`<p class="fxr">Winner: <b>${esc(g.w)}</b>${g.k==="T"?" (third place)":g.rn==="Final"?" (champion)":` · moves on to ${esc(dest)}`}</p><p class="fxr out">Eliminated: ${esc(g.l)}</p>`:
+   g.st==="tie"?`<p class="fxr">Level: the organisers will declare who goes through.</p>`:g.st==="wait"?`<p class="fxr">The teams come from the earlier matches.</p>`:"";
+  document.getElementById("fxsb").innerHTML=`<p class="fxk">${esc(fxName(T))}</p><h3 id="fxst">${esc(g.name)}${g.no?` · Match ${g.no}`:""}</h3><i class="fgs ${g.st}">${FXS[g.st]}</i>
+   ${g.m&&g.m.st!=="up"?`<div class="fxb">${mBoard(g.m)}</div>`:`<div class="fxt"><p>${side(g.A)}</p><small>VS</small><p>${side(g.B)}</p></div>`}
+   ${hideW?"":res}<dl class="fxdl">${dd("Date",sch.date?f(dt(sch.date),{weekday:"short",day:"numeric",month:"short"}):"")}${dd("Time",sch.time)}${dd("Venue",sch.venue)}</dl>`;
+  if(s.hidden){s.hidden=false;document.body.classList.add("fxon");const x=s.querySelector(".fxx");if(x)x.focus()}
+ }
+ function fxClose(){const s=document.getElementById("fxs");fxOpenK="";if(s&&!s.hidden){s.hidden=true;document.body.classList.remove("fxon");if(fxBack&&document.body.contains(fxBack))fxBack.focus()}fxBack=null}
+ function fxGo(tid,k){   // from a match on LIVE or an event card: open its place in the bracket
+  $("#sh").classList.remove("on");lvv="fixtures";fxSel=tid;fxHL=tid+"|"+k;goTab("live");renderLive();
+  setTimeout(()=>{const c=document.getElementById("fx-"+tid+"-"+k);if(c){c.scrollIntoView({behavior:"smooth",block:"center",inline:"center"})}},80);
+  setTimeout(()=>{fxHL="";const c=document.getElementById("fx-"+tid+"-"+k);if(c)c.classList.remove("hl")},3200);
+ }
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fxOpenK)fxClose()});
+
  /* ---------- clicks ---------- */
  document.addEventListener("click",e=>{
+  if(e.target.closest("[data-fxx]")||e.target.id==="fxs")return fxClose();
+  const sw=e.target.closest("#lvsw [data-lvv]");if(sw){lvv=sw.dataset.lvv;return renderLive()}
+  const fgo=e.target.closest("[data-fxgo]");if(fgo){const [t,k]=fgo.dataset.fxgo.split("|");return fxGo(t,k)}
+  const fsp=e.target.closest("#lv [data-fxsp]");if(fsp){const l=fxList().filter(t=>t.sp===fsp.dataset.fxsp),cu=KT().find(t=>t.id===fxSel);fxSel=((cu&&l.find(t=>t.div===cu.div))||l[0]||{}).id||"";return renderLive()}
+  const ft=e.target.closest("#lv [data-fxt]");if(ft){fxSel=ft.dataset.fxt;return renderLive()}
+  const fr=e.target.closest("#lv [data-fxr]");if(fr){const c=document.getElementById("fxc-"+fr.dataset.fxr),w=document.getElementById("fxw");if(c&&w)w.scrollTo({left:c.offsetLeft-8,behavior:"smooth"});return}
+  const fg=e.target.closest("#lv [data-fxg]");if(fg){fxBack=fg;fxOpenK=fxSel+"|"+fg.dataset.fxg;return fxSheet()}
   const gl=e.target.closest("[data-golive]");
-  if(gl){const id=gl.dataset.golive;$("#sh").classList.remove("on");pinL=id;openL.add(id);goTab("live");renderLive();
+  if(gl){const id=gl.dataset.golive;$("#sh").classList.remove("on");pinL=id;openL.add(id);lvv="matches";goTab("live");renderLive();
    return void setTimeout(()=>{const k=document.getElementById("kl-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const g=e.target.closest("[data-go]");
   if(g){const v=g.dataset.go;$("#sh").classList.remove("on");

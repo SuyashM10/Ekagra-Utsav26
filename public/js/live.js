@@ -313,7 +313,7 @@ const LV=(()=>{
  }
  function fxCard(T,g,adv){
   const [sa,sb]=fxScores(g),when=fxWhen(g.sch),who=s=>s.t||s.wait||"bye";
-  const lab=[g.name,g.no?"match "+g.no:"",who(g.A)+" versus "+who(g.B),FXS[g.st],sa!=null?sa+" to "+sb:"",g.w?g.w+" won, "+g.l+" eliminated":"",when].filter(Boolean).join(", ");
+  const lab=[g.m&&g.m.name||g.name,g.no?"match "+g.no:"",who(g.A)+" versus "+who(g.B),FXS[g.st],sa!=null?sa+" to "+sb:"",g.w?g.w+" won, "+g.l+" eliminated":"",when].filter(Boolean).join(", ");
   return `<button class="fg ${g.st}${g.rn==="Final"?" fin":""}${fxHL===T.id+"|"+g.k?" hl":""}" data-fxg="${g.k}" id="fx-${T.id}-${g.k}" aria-label="${esc(lab)}"><span class="fgh"><b>${g.no?"MATCH "+g.no:""}</b><i class="fgs ${g.st}">${FXS[g.st]}</i></span>${fxRow(T,g,g.A,"A",sa,adv)}${fxRow(T,g,g.B,"B",sb,adv)}${when?`<span class="fgw">${esc(when)}</span>`:""}</button>`;
  }
  function fxChamp(B){
@@ -356,7 +356,7 @@ const LV=(()=>{
   const res=g.st==="bye"?`<p class="fxr"><b>${esc(g.out.t||"")}</b> goes straight to ${esc(dest)} (bye).</p>`:
    g.w?`<p class="fxr">Winner: <b>${esc(g.w)}</b>${g.k==="T"?" (third place)":g.rn==="Final"?" (champion)":` · moves on to ${esc(dest)}`}</p><p class="fxr out">Eliminated: ${esc(g.l)}</p>`:
    g.st==="tie"?`<p class="fxr">Level: the organisers will declare who goes through.</p>`:g.st==="wait"?`<p class="fxr">The teams come from the earlier matches.</p>`:"";
-  document.getElementById("fxsb").innerHTML=`<p class="fxk">${esc(fxName(T))}</p><h3 id="fxst">${esc(g.name)}${g.no?` · Match ${g.no}`:""}</h3><i class="fgs ${g.st}">${FXS[g.st]}</i>
+  document.getElementById("fxsb").innerHTML=`<p class="fxk">${esc(fxName(T))}</p><h3 id="fxst">${esc(g.m&&g.m.name||g.name)}${g.no?` · Match ${g.no}`:""}</h3><i class="fgs ${g.st}">${FXS[g.st]}</i>
    ${g.m&&g.m.st!=="up"?`<div class="fxb">${mBoard(g.m)}</div>`:`<div class="fxt"><p>${side(g.A)}</p><small>VS</small><p>${side(g.B)}</p></div>`}
    ${hideW?"":res}<dl class="fxdl">${dd("Date",sch.date?f(dt(sch.date),{weekday:"short",day:"numeric",month:"short"}):"")}${dd("Time",sch.time)}${dd("Venue",sch.venue)}</dl>`;
   if(s.hidden){s.hidden=false;document.body.classList.add("fxon");const x=s.querySelector(".fxx");if(x)x.focus()}

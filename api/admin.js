@@ -22,23 +22,18 @@ const { EKS, K, redis, loadState, withLock, publish, readBody, send, parse } = r
 const EKM = require("../public/js/sports.js");
 const EKB = require("../public/js/bracket.js");
 const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const NOPLAN = { create: [], update: [], reset: [], remove: [] };
-/* the Redis commands for a fixture's sync plan (bracket.js); skip = the match being saved in the same request */
-function planCmds(plan, skip) {
-  const cmds = [], gone = new Set(plan.remove.map((m) => m.id)), now = Date.now();
-  plan.remove.forEach((m) => { if (m.id !== skip) cmds.push(["HDEL", K.mt, m.id]); });
-  plan.update.concat(plan.reset.filter((m) => !gone.has(m.id))).forEach((m) => {
-    if (m.id === skip) return;
+/* the Redis commands for a fixture's settled matches (bracket.js settle()); orig = the matches as stored before this request.
+   Every changed match gets the next rev; new ones get an id. Returns [commands, the saved version of each written match by its id in res] */
+function settleCmds(res, orig) {
+  const was = new Map(orig.map((m) => [m.id, m])), now = Date.now(), cmds = [], saved = {};
+  res.removed.forEach((id) => cmds.push(["HDEL", K.mt, id]));
+  res.write.forEach((m, i) => {
     const o = EKM.clean(m); if (!o) return;
-    Object.assign(o, { id: m.id, c: m.c || now, rev: (m.rev || 0) + 1, at: now });
-    cmds.push(["HSET", K.mt, o.id, JSON.stringify(o)]);
+    const w = was.get(m.id), id = w ? m.id : newId("m");
+    Object.assign(o, { id, c: (w && w.c) || now + i, rev: ((w && w.rev) || 0) + 1, at: now });
+    cmds.push(["HSET", K.mt, id, JSON.stringify(o)]); saved[m.id] = o;
   });
-  plan.create.forEach((m, i) => {
-    const o = EKM.clean(m); if (!o) return;
-    Object.assign(o, { id: newId("m"), c: now + i, rev: 1, at: now });
-    cmds.push(["HSET", K.mt, o.id, JSON.stringify(o)]);
-  });
-  return cmds;
+  return [cmds, saved];
 }
 /* the played matches a change would clear, as the scoring site lists them: "Semi-final 1 (Kyros vs Valerians)" */
 const confirmList = (plan, mts) => plan.reset.map((m) => { const o = mts.find((x) => x.id === m.id) || m; return (o.name || "A match") + (o.a && o.b ? " (" + o.a + " vs " + o.b + ")" : ""); });
@@ -138,12 +133,16 @@ module.exports = async (req, res) => {
           if (!EKB.same(m, g.A.t, g.B.t)) { m.a = g.A.t; m.b = g.B.t; }   // the fixture decides who plays
           m.fin = g.rn === "Final";
         }
-        Object.assign(m, { id, c: now.c || Date.now(), rev: (now.rev || 0) + 1, at: Date.now() });
-        const plan = T ? EKB.sync(T, st.mt.map((x) => (x.id === id ? m : x))) : NOPLAN;
-        if (plan.reset.filter((x) => x.id !== id).length && !b.cascade) return send(res, 409, { confirm: confirmList({ reset: plan.reset.filter((x) => x.id !== id) }, st.mt) });
-        await redis([["HSET", K.mt, id, JSON.stringify(m)], ...planCmds(plan, id)]);
+        Object.assign(m, { id, c: now.c || Date.now(), at: Date.now() });
+        const mts = st.mt.map((x) => (x.id === id ? m : x));
+        const r = T ? EKB.settle(T, mts) : { mts, write: [m], removed: [], reset: [] };
+        if (!r.write.some((x) => x.id === id)) r.write.push(m);
+        const clears = r.reset.filter((x) => x.id !== id);
+        if (clears.length && !b.cascade) return send(res, 409, { confirm: confirmList({ reset: clears }, st.mt) });
+        const [cmds, saved] = settleCmds(r, st.mt);
+        await redis(cmds);
         const s2 = await loadState(); await publish(s2);
-        return send(res, 200, { ok: true, m, mt: s2.mt, kt: s2.kt });
+        return send(res, 200, { ok: true, m: saved[id] || m, mt: s2.mt, kt: s2.kt });
       });
       m.id = id || "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       m.c = cur ? cur.c || Date.now() : Date.now();   // when it was added: keeps the order of matches
@@ -179,11 +178,11 @@ module.exports = async (req, res) => {
           if (st.kt.some((x) => x.id !== T.id && x.ev === T.ev && (x.div || "") === (T.div || ""))) return send(res, 400, { error: "This event already has a fixture" + (T.div ? " for " + T.div : "") + "." });
           if (cur && JSON.stringify(cur.slots) !== JSON.stringify(T.slots) && EKB.resolve(cur, st.mt).started) return send(res, 400, { error: "This fixture has started, so its teams and their order are fixed. Reset the fixture to change them." });
         }
-        const plan = EKB.sync(T, mts);
-        if (a === "saveTourney" && plan.reset.length && !b.cascade) return send(res, 409, { confirm: confirmList(plan, st.mt) });
+        const r = EKB.settle(T, mts);
+        if (a === "saveTourney" && r.reset.length && !b.cascade) return send(res, 409, { confirm: confirmList(r, st.mt) });
         const cmds = a === "resetTourney" ? st.mt.filter((m) => m.kt === id).map((m) => ["HDEL", K.mt, m.id]) : [];
         T.rev = (cur ? cur.rev || 0 : 0) + 1; T.at = Date.now();
-        cmds.push(["HSET", K.kt, T.id, JSON.stringify(T)], ...planCmds(plan));
+        cmds.push(["HSET", K.kt, T.id, JSON.stringify(T)], ...settleCmds(r, mts)[0]);
         await redis(cmds); const s2 = await loadState(); await publish(s2);
         return send(res, 200, { ok: true, t: T, mt: s2.mt, kt: s2.kt });
       });

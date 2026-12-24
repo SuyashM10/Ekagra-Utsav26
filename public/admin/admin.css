@@ -209,3 +209,5 @@ input.bad{border-color:#ff8a80}
 .ktpair small{color:var(--mut)}
 .ktpair select{margin:0;min-width:0}
 .mtx.bad{color:#ff9a8f}
+.ktnew{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ktnew .btn{margin:0}

@@ -658,7 +658,7 @@ function renderStand(){
 /* ---------- superpowers ---------- */
 function renderPowers(){const c=cfgDraft;
  $("#t-powers").innerHTML=`<div class="card"><h3>Superpowers</h3><p class="hint">The team chosen here appears under “Allotted to” on the website.</p>
- ${SP.map(p=>`<label class="row pw"><span>${esc(p.n)}<small>${esc(p.e)}</small></span><select data-pw="${esc(p.n)}"><option value="">Not allotted</option>${TN.map(n=>`<option value="${esc(n)}" ${c.powers[p.n]===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>${p.n==="ENIGMA"?`<label class="chk"><input type="checkbox" id="enig" ${c.enigma?"checked":""}> Enigma is active: hide ${esc(c.powers.ENIGMA||"the holder")}’s scores on the website</label>`:""}`).join("")}
+ ${SP.map(p=>`<label class="row pw"><span>${esc(p.n)}<small>${esc(p.e)}</small></span><select data-pw="${esc(p.n)}"><option value="">Not allotted</option>${TN.map(n=>`<option value="${esc(n)}" ${c.powers[p.n]===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>${p.n==="ENIGMA"?`<label class="chk"><input type="checkbox" id="enig" ${c.enigma?"checked":""}> Enigma is active: hide ${esc(c.powers.ENIGMA||"the holder")}’s scores on the website <small>(their points and results; a sports match being played still shows its live score)</small></label>`:""}`).join("")}
  <button class="btn pri" data-cfg="save">Save superpowers</button></div>
  <div class="card"><h3>Passcode</h3><p class="hint">To change it: Vercel → this project → Settings → Environment Variables → ADMIN_PASSCODE, then redeploy. Everyone using the old passcode is logged out.</p></div>`}
 {const el=$("#t-powers");

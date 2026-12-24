@@ -400,12 +400,15 @@ test("API: matches save on their own, with conflicts, and Enigma hides a team's 
   assert.equal((await post({ action: "saveMatch", m: { sp: "chess", ev: "e1abc" }, rev: 0 })).code, 400);
   assert.equal((await post({ action: "saveConfig", cfg: { powers: { ENIGMA: "Kyros" }, enigma: true }, rev: 0 })).code, 200);
   p = (await call(pub)).json;
-  assert.equal(p.mt[0].h, 1); assert.equal(p.mt[0].sc, null);
+  assert.equal(p.mt[0].h, undefined); assert.equal(p.mt[0].sc.a, 12);   // Enigma: a match being played still shows its score
+  assert.equal((await post({ action: "saveMatch", m: Object.assign({}, r.json.m, { id, st: "done", sc: Object.assign({}, m.sc, { a: 12 }) }), rev: 2 })).code, 200);
+  p = (await call(pub)).json;
+  assert.equal(p.mt[0].h, 1); assert.equal(p.mt[0].sc, null);   // …and none once it is final
   assert.equal(JSON.stringify(p.mt).includes('"a":12'), false);
-  assert.equal((await post({ action: "delMatch", mid: id, rev: 1 })).code, 409);   // someone saved since
-  assert.equal((await post({ action: "delMatch", mid: id, rev: 2 })).code, 200);
+  assert.equal((await post({ action: "delMatch", mid: id, rev: 2 })).code, 409);   // someone saved since
+  assert.equal((await post({ action: "delMatch", mid: id, rev: 3 })).code, 200);
   assert.equal((await call(pub)).json.mt.length, 0);
-  assert.equal((await post({ action: "saveMatch", m: Object.assign({}, m, { id }), rev: 2 })).code, 409);   // deleted meanwhile
+  assert.equal((await post({ action: "saveMatch", m: Object.assign({}, m, { id }), rev: 3 })).code, 409);   // deleted meanwhile
 });
 
 test("individual events (Athletics, Swimming): one per division, results kept and hidden by Enigma", () => {

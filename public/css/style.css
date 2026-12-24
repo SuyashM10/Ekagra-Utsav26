@@ -627,3 +627,15 @@ select.ddx{position:fixed!important;left:-300vw!important;top:0!important;width:
 .ddg.live{background:var(--red);border-color:var(--red);color:#fff;animation:kp 1.6s ease-in-out infinite}
 .ddgh{padding:12px 14px 6px;font-family:Cinzel,serif;font-size:10px;font-weight:700;letter-spacing:.24em;color:var(--gold);list-style:none}
 @media(prefers-reduced-motion:reduce){.ddp,.ddb,.ddi,.ddo:before{transition:none}.ddg.live{animation:none}}
+
+/* STANDINGS · Events: several winners (men, women) on one line, never wrapped; js fitWins steps --kf down until it fits */
+.kw.kwm{--kf:1;flex-wrap:nowrap;align-items:center;gap:calc(8px*var(--kf)*var(--kf));overflow:hidden}
+.kw.kwm>span{flex:none;padding-top:0;font-size:max(8.5px,calc(10px*var(--kf)));letter-spacing:calc(.18em*var(--kf))}
+.kw.kwm .kwl{flex-direction:row;align-items:center;gap:0;min-width:0;flex:0 1 auto}
+.kw.kwm .kwr{flex:none;gap:calc(6px*var(--kf)*var(--kf));white-space:nowrap}
+.kw.kwm .kwr+.kwr{margin-left:calc(10px*var(--kf)*var(--kf));padding-left:calc(10px*var(--kf)*var(--kf));border-left:1px solid rgba(184,146,74,.4)}
+.kw.kwm .kwl i{min-width:0;font-size:max(8.5px,calc(10px*var(--kf)));letter-spacing:calc(.12em*var(--kf))}
+.kw.kwm .kwl b{font-size:max(11px,calc(14px*var(--kf)))}
+.kw.kwm .kwl .tl.sm{width:max(19px,calc(24px*var(--kf)))}
+.kw.kwm.kwn>span{display:none}
+.kw.kwm.kwx .kwr{flex:0 1 auto;min-width:0}.kw.kwm.kwx .kwl b{min-width:0;overflow:hidden;text-overflow:ellipsis}

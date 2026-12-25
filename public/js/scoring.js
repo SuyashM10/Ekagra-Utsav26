@@ -26,7 +26,7 @@
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=12;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=13;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -203,7 +203,9 @@ function publicView(state,now){
   return o});
  /* knockout fixtures (bracket.js) switched on for the website; the main site works out each bracket from them and the matches */
  const kt=(Array.isArray(state.kt)?state.kt:[]).filter(t=>t&&t.id&&t.show&&t.ev&&!HELD.has(t.ev)).map(t=>({id:t.id,ev:t.ev,sp:t.sp,div:t.div||"",slots:t.slots,third:!!t.third,sch:t.sch||{},c:t.c||0}));
- return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,kt,ld:cfg.live,ldv:cfg.ldv};
+ /* adjustments not tied to an event, by batch and day (India time): the main site works out each batch's points of today from them */
+ const xadj={};adj.forEach(a=>{if(!a||a.ev||!a.n||a.n===H||!num(a.pts))return;const d=new Date(+a.at||0).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});const t=xadj[a.n]||(xadj[a.n]={});t[d]=Math.round(((t[d]||0)+a.pts)*100)/100});
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,kt,ld:cfg.live,ldv:cfg.ldv,xadj};
 }
 return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanNote,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

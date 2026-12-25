@@ -14,7 +14,9 @@ const G=(i,j)=>{const m={};R.filter(r=>r.c===i&&(i!==2||String(r.s)===String(j))
   return{g:x.g,d:one?ds([x.r[0].d]):"",e:x.r.map(r=>({n:r.n,d:one?"":ds([r.d]),t:r.t}))}})};
 $("#range").textContent=S.length+" festival days · "+f(dt(S[0][0]),{day:"numeric",month:"short"})+" – "+f(dt(S[S.length-1][0]),{day:"numeric",month:"short",year:"numeric"});
 const today=new Date().toLocaleDateString("en-CA");let sel=S.findIndex(x=>x[0]>=today);if(sel<0)sel=S.length-1;
-function days(){$("#days").innerHTML=S.map(([d],i)=>{const x=dt(d);return `<button class="dy ${i===sel?"a":""}" data-d="${i}"><span>${f(x,{weekday:"short"}).toUpperCase()}</span><b>${f(x,{day:"numeric"})}</b><span>${f(x,{month:"short"}).toUpperCase()}</span></button>`}).join("")}
+function days(){$("#days").innerHTML=S.map(([d],i)=>{const x=dt(d),td=d===today;return `<button class="dy${i===sel?" a":""}${td?" td":""}${d<today?" past":""}" data-d="${i}"${td?' aria-label="Today, '+f(x,{day:"numeric",month:"long"})+'"':""}><span>${td?"TODAY":f(x,{weekday:"short"}).toUpperCase()}</span><b>${f(x,{day:"numeric"})}</b><span>${f(x,{month:"short"}).toUpperCase()}</span></button>`}).join("")}
+/* the strip opens on the chosen day (today, or the next festival day): it is scrolled to the middle once the strip can be seen */
+function centerDay(){const c=$("#days"),b=c&&c.querySelector(".dy.a");if(!b||!c.clientWidth)return false;c.scrollLeft=Math.max(0,b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2);return true}
 const sub=r=>r.c===2?CATS[2].sec[r.s].n:r.c===3?r.g:r.c===5?"Alterverse · Submission date":r.c===4?"":CATS[r.c].n;
 /* schedule rows open the event card (live.js); LV adds the LIVE badge and any time set in the scoring site */
 const lv=()=>typeof LV!=="undefined"?LV:null;   // checked at call time: live.js loads after this file
@@ -89,9 +91,9 @@ $("#sh").onclick=e=>{if(e.target.id==="sh")close()};addEventListener("keydown",e
 /* NEW tag on POWERS (DECK_NEW): this phone stops showing it once its visitor has opened that tab */
 const NWK="ek-deck-new-seen";
 if(DECK_ON&&DECK_NEW){let seen=false;try{seen=localStorage.getItem(NWK)==="1"}catch(e){}if(!seen)$('nav button[data-v="powers"]').classList.add("nw")}
-$("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.classList.contains("nw")){b.classList.remove("nw");try{localStorage.setItem(NWK,"1")}catch(e){}}document.querySelectorAll("nav button,.view").forEach(x=>x.classList.remove("a"));b.classList.add("a");$("#"+b.dataset.v).classList.add("a");scrollTo({top:0})};
-days();day();
-let entered=0,entT=0;const enter=()=>{if(entered)return;entered=1;clearTimeout(entT);$("#intro").style.display="";$("#intro").classList.add("go");$("#app").classList.add("on");entT=setTimeout(()=>$("#intro").style.display="none",1500);boost=1};
+$("#nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.classList.contains("nw")){b.classList.remove("nw");try{localStorage.setItem(NWK,"1")}catch(e){}}document.querySelectorAll("nav button,.view").forEach(x=>x.classList.remove("a"));b.classList.add("a");$("#"+b.dataset.v).classList.add("a");scrollTo({top:0});if(b.dataset.v==="schedule"&&!dayDone)dayDone=centerDay()};
+let dayDone=false;days();day();
+let entered=0,entT=0;const enter=()=>{if(entered)return;entered=1;clearTimeout(entT);$("#intro").style.display="";$("#intro").classList.add("go");$("#app").classList.add("on");entT=setTimeout(()=>$("#intro").style.display="none",1500);boost=1;requestAnimationFrame(()=>{if(!dayDone)dayDone=centerDay()})};
 $("#enter").onclick=enter;
 /* the gate button (top left) goes back to the home page: the splash zooms back in */
 const home=()=>{if(!entered)return;entered=0;clearTimeout(entT);close();const i=$("#intro");i.style.display="";void i.offsetWidth;i.classList.remove("go");$("#app").classList.remove("on");boost=0;setTimeout(()=>$("#enter").focus({preventScroll:true}),600)};

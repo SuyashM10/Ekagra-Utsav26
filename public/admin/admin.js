@@ -30,6 +30,18 @@ const SLOTS=[{id:"xbmcelysium",g:"bmc",name:"Batch Money Collection ~ Elysium’
 const isSur=id=>isX(id)&&EK.xgrp(id,S.ev[id])==="sur";
 const surAt=id=>/^xsurn/.test(id)?parseInt(id.slice(5),36)||0:S.ev[id]&&S.ev[id].date?Date.parse(S.ev[id].date+"T00:00:00"):0;
 const surList=()=>Object.keys(S.ev).filter(isSur).sort((a,b)=>surAt(a)-surAt(b)||(a<b?-1:1));
+/* Cheering and Ace of the Day: the picker lists the days already saved (newest first) under "+ Add …"; adding opens today's
+   (or the nearest day not saved yet) and the Day list on the card moves it to another day. Names stay "Cheering (25 Dec)". */
+const DAYG={cheer:"cheering",ace:"Ace of the Day"};
+const dayAdd=g=>{const M=slotMap(),l=SLOTS.filter(x=>x.g===g),free=l.filter(x=>!S.ev[M.of[x.id]]),t=today();
+ const pick=free.find(x=>x.date===t)||free.filter(x=>x.date<t).pop()||free.find(x=>x.date>t)||l.find(x=>x.date===t)||l[l.length-1];return pick?M.of[pick.id]:""};
+function switchDay(d){   // a cheering / Ace of the Day entry not saved yet goes to another day, with the points typed so far
+ const sl=slotOf(cur.id),to=sl&&SLOTS.find(x=>x.g===sl.g&&x.date===d);if(!to)return;const id=slotMap().of[to.id];if(id===cur.id)return;
+ const keep=clone(cur.rec.dp||{}),had=Object.values(keep).some(v=>v!==""&&v!=null),was=dirty;dirty=false;   // nothing saved under the old day: nothing to lose
+ if(!openEvent(id)){dirty=was;return}
+ if(S.ev[id])return toast(SLNAME[sl.g]+" for "+dparts(d).dm+" is already saved: it is open now."+(had?" The points you typed were not moved.":""),had);
+ if(had){cur.rec.dp=keep;setDirty(true);renderEvent()}
+}
 const surNext=()=>{const used=new Set(surList().map(k=>(S.ev[k].name||"").trim().toLowerCase()));let n=surList().length+1;while(used.has("surprise event "+n))n++;return "Surprise Event "+n};
 const SLOTID=new Set(SLOTS.map(x=>x.id));
 const SURHINT="Type each batch’s points for this surprise event (minus for deductions). They count in the standings as soon as they are saved.";
@@ -193,10 +205,13 @@ function panelHTML(){
  const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),su=surList(),n=(k,one,many)=>k+" "+(k===1?one:many);
  let h=sec("bmc",ichip("bmc"),"Batch Money Collection","2 entries · no date · points by hand",()=>bm.map(x=>row(M.of[x.id],"",x.name,"Points by hand")).join(""));
  h+=sec("aw",ichip("aw"),"Overall awards",n(RULES.AWARDS.length,"category","categories")+" · counted at once",()=>RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return row(a.id,"",c,w||"")}).join(""));
- h+=sec("cheer",ichip("cheer"),"Cheering","Points by hand, day by day",()=>ch.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
- h+=sec("ace",ichip("ace"),"Ace of the Day","Points by hand, day by day",()=>ac.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
- h+=sec("sur",ichip("sur"),"Surprise Event",(su.length?n(su.length,"surprise event","surprise events"):"None yet")+" · each named, points by hand",()=>su.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("sur"),r.name||"Surprise Event",r.date?dparts(r.date).full:"")}).join("")+
-  `<button class="pe padd" data-addsur><span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON.other}</svg></span><span class="pn"><b>Add a surprise event</b><small>Give it a name, then each batch’s points</small></span></button>`);
+ // "+ Add" on top, then what is saved, newest first (no long list of empty days to scroll through)
+ const add=(attr,title,sub)=>`<button class="pe padd" ${attr}><span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON.other}</svg></span><span class="pn"><b>${title}</b><small>${sub}</small></span></button>`;
+ const days=(g,l)=>{const sv=l.filter(x=>S.ev[M.of[x.id]]).reverse();return{n:sv.length,body:()=>add(`data-addday="${g}"`,g==="cheer"?"Add cheering points":"Add Ace of the Day",(()=>{const sl=slotOf(dayAdd(g)),d=sl&&sl.date;return d?(d===today()?"Opens today":"Opens "+dparts(d).full)+" · the day can be changed":""})())+sv.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join("")}};
+ const dc=days("cheer",ch),da=days("ace",ac);
+ h+=sec("cheer",ichip("cheer"),"Cheering",(dc.n?n(dc.n,"day","days")+" saved":"None yet")+" · points by hand",dc.body);
+ h+=sec("ace",ichip("ace"),"Ace of the Day",(da.n?n(da.n,"day","days")+" saved":"None yet")+" · points by hand",da.body);
+ h+=sec("sur",ichip("sur"),"Surprise Event",(su.length?n(su.length,"surprise event","surprise events"):"None yet")+" · points by hand",()=>add("data-addsur","Add a surprise event","Give it a name, then each batch’s points")+su.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("sur"),r.name||"Surprise Event",r.date?dparts(r.date).full:"")}).join(""));
  if(M.other.length)h+=sec("other",ichip("other"),"Other points",n(M.other.length,"entry","entries")+" saved earlier",()=>M.other.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):"",r.name||"Points entry",r.date?dparts(r.date).full:"")}).join(""));
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
@@ -216,6 +231,7 @@ $("#evp").addEventListener("click",e=>{
  const h=e.target.closest("[data-g]");
  if(h){pk.g=pk.g===h.dataset.g?"":h.dataset.g;renderPicker();const n=pk.g&&$("#evp").querySelector(`[data-g="${CSS.escape(pk.g)}"]`);if(n)n.scrollIntoView({block:"start",behavior:"smooth"});return}
  const p=e.target.closest("[data-pick]");if(p&&openEvent(p.dataset.pick)){pk.open=false;renderPicker()}
+ {const ad=e.target.closest("[data-addday]");if(ad){const id=dayAdd(ad.dataset.addday);if(id&&openEvent(id)){pk.open=false;renderPicker()}return}}   // saved when Save is tapped
  if(e.target.closest("[data-addsur]")&&openEvent("xsurn"+Date.now().toString(36))){pk.open=false;renderPicker();   // saved when Save is tapped
   const i=$("#ed").querySelector('[data-f="cname"]');if(i){i.focus();i.select()}}
 });
@@ -252,6 +268,7 @@ function renderEvent(){
   cur.changed?`<div class="banner">${SL?`This entry now sits under <b>${SLNAME[SL.g]}</b>${SL.g==="bmc"?", with its new name and no date":""}. Check the points and tap <b>Save</b>: the totals do not change.`:"The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it."}</div>`:"";
  $("#ed").innerHTML=banner+`
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
+  ${SL&&DAYG[SL.g]&&!S.ev[cur.id]?`<label>Day<select data-sday>${SLOTS.filter(x=>x.g===SL.g).map(x=>{const sv=!!S.ev[slotMap().of[x.id]];return `<option value="${x.date}"${x.date===SL.date?" selected":""} data-sub="${esc(dparts(x.date).long+(x.date===today()?" · today":"")+(sv?" · saved already":""))}">${esc(dparts(x.date).full)}</option>`}).join("")}</select></label>`:""}
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="${SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
   ${A||SL||SR?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Show on the website’s LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves the LIVE tab by itself when the day it was completed ends (India time), and stays in Latest results. Untick to take it off sooner.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
@@ -330,7 +347,7 @@ function renderResult(){
 /* ---------- editing ---------- */
 const ed=$("#ed");
 ed.addEventListener("click",e=>{const x=e.target.closest("[data-kx]");if(x&&x.tagName!=="INPUT"&&x.tagName!=="SELECT")return void kxAct(x);const m=e.target.closest("[data-mt]");if(m)return openMatch(m.dataset.mt);const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;if(b.dataset.act==="madd")return addMatch(b);act(b.dataset.act,b)});
-ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))return void kxChange(t);if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
+ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))return void kxChange(t);if(t.matches("select[data-sday]"))return void switchDay(t.value);if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
 ed.addEventListener("toggle",e=>{if(e.target.id==="livebox")liveOpen=e.target.open},true);
 ed.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("ktmore")){d.open?kx.more.add(d.dataset.kt):kx.more.delete(d.dataset.kt)}if(d.classList&&d.classList.contains("kts")){d.open?kx.card.add(d.dataset.kev):kx.card.delete(d.dataset.kev)}},true);   // a fixture's "All matches and settings" stays as it was left

@@ -24,9 +24,9 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 |---|---|
 | **Batch Money Collection** | *Batch Money Collection ~ Elysium’26* and *~ Ekagra’26*: no date or time, points typed by hand. |
 | **Overall awards** | One line per category with an overall award (Carré Noir, வாகை சூடவா, Alankara, Simhastra). |
-| **Cheering** | One line per festival day: type that day’s cheering points by hand. |
-| **Ace of the Day** | One line per festival day, like Cheering: type that day’s Ace of the Day points by hand. |
-| **Surprise Event** | Your surprise events, oldest first, and **+ Add a surprise event**. Each has its own name (e.g. *Treasure Hunt*; a new one starts as *Surprise Event 4*, 5…), a date and each batch’s points typed by hand. |
+| **Cheering** | **+ Add cheering points** on top, then the days already saved, newest first. Adding opens today (or the nearest day not saved yet); the **Day** list on the card moves it to another day, keeping the points typed. Each day keeps its name, e.g. *Cheering (25 Dec)*. |
+| **Ace of the Day** | Like Cheering: **+ Add Ace of the Day** on top, then the days saved, newest first; named *Ace of the Day (25 Dec)*. |
+| **Surprise Event** | **+ Add a surprise event** on top, then your surprise events, newest first. Each has its own name (e.g. *Treasure Hunt*; a new one starts as *Surprise Event 4*, 5…), a date and each batch’s points typed by hand. |
 | **The days** (date in a box, today in red) | Tap a day to see its events, then tap the event. |
 
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).

@@ -180,9 +180,10 @@ input.bad{border-color:#ff8a80}
 .tapb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .tapb button{min-height:56px;border:1px solid var(--gold);border-radius:8px;background:var(--crim);color:#fff;font-size:19px;font-weight:700}
 .tapb button:active{background:var(--red)}
+.tapb button.w{grid-column:1/-1;min-height:48px;font-size:15px;font-weight:600;letter-spacing:.04em;background:#2a0d12}.tapb button.w b{font-size:18px;margin-left:4px}
 .tapm{width:100%;min-height:44px;margin-top:6px;border:1px solid #3a2a2e;border-radius:8px;color:var(--mut);font-size:15px}
 .tap button:disabled,.tapu:disabled{opacity:.4}
-.qtr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.qtr{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px}
 .qtr button{min-height:44px;border:1px solid #3a2a2e;border-radius:8px;color:var(--mut);font-size:14px;font-weight:600}
 .qtr button.on{background:#3a2c12;color:#ffe3a8;border-color:var(--gold)}
 

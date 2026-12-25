@@ -643,19 +643,32 @@ async function addMatch(b){
 
 /* the score form of one match: type the score as it stands, tap Save (the bottom bar); update it as often as needed */
 let mc=null,mtDel=0;
-/* LIVE SCORING (basketball). "Tap to score": +1 / +2 / +3 for a team, each tap saved by itself (quick taps go as one save);
+/* LIVE SCORING (basketball, kabaddi, football, volleyball, throwball). "Tap to score": the score's buttons, each tap saved by itself (quick taps go as one save);
    if another scorer saves the same match meanwhile, their score is kept and the taps made here are added to it.
    "Type the score" is the form above. The Quarter (basketball) or Half (kabaddi) buttons put e.g. "Quarter 3" or "2nd half" under the
    match's live score on the website. */
-/* the sports scored by tapping: their buttons ([points, label, wide]) and their periods (shown under the live score on the website).
-   Kabaddi: +1 / +2 / +3 for a raid's touch and bonus points or a tackle (a super tackle is +2), and All out (lona) +2. */
+/* the sports scored by tapping: their buttons ([points, label, size: 1 wide, 2 big]) and their periods (shown under the live score on
+   the website). Kabaddi: +1 / +2 / +3 for a raid's touch and bonus points or a tackle (a super tackle is +2), and All out (lona) +2.
+   Football: Goal +1, and the penalty shoot-out tapped the same way once Penalties is chosen. Volleyball and throwball (sets):
+   +1 per point in the set being played; a set won by its points (and 2 clear) moves the taps to the next set. */
 const TAPS={
  basketball:{btn:[[1],[2],[3]],per:"Quarter",pers:[["Q1","Quarter 1"],["Q2","Quarter 2"],["HT","Half-time"],["Q3","Quarter 3"],["Q4","Quarter 4"],["OT","Overtime"]]},
- kabaddi:{btn:[[1],[2],[3],[2,"All out",1]],per:"Half",pers:[["1st","1st half"],["HT","Half-time"],["2nd","2nd half"],["ET","Extra time"],["GR","Golden raid"]]}};
+ kabaddi:{btn:[[1],[2],[3],[2,"All out",1]],per:"Half",pers:[["1st","1st half"],["HT","Half-time"],["2nd","2nd half"],["ET","Extra time"],["GR","Golden raid"]]},
+ football:{btn:[[1,"Goal",2]],per:"Half",pers:[["1st","1st half"],["HT","Half-time"],["2nd","2nd half"],["ET","Extra time"],["PEN","Penalties"]],pens:1},
+ volleyball:{sets:1,btn:[[1,"Point",2]]},
+ throwball:{sets:1,btn:[[1,"Point",2]]}};
+/* what a tap changes: "a" / "b" (the score), "pa" / "pb" (penalty shoot-out), "s<set>a" / "s<set>b" (a set's points) */
+const kGet=(sc,k)=>{const x=/^s(\d+)([ab])$/.exec(k);if(x)return(sc.s[+x[1]]||[0,0])[x[2]==="a"?0:1];return +sc[k]||0};
+const kSet=(sc,k,v)=>{const x=/^s(\d+)([ab])$/.exec(k);if(x){if(sc.s[+x[1]])sc.s[+x[1]][x[2]==="a"?0:1]=v;return}sc[k]=v;
+ if(k==="pa"&&sc.pb==null)sc.pb=0;if(k==="pb"&&sc.pa==null)sc.pa=0};
+/* the set being played: the first not yet won, unless the match is decided (then its last set); mc.set when one was chosen */
+function setNow(m){const sc=m.sc,need=Math.ceil(sc.bo/2),w=[0,0];
+ for(let j=0;j<sc.s.length;j++){const k=EKM.setWin(sc.s[j],sc.to);if(k<0)return j;w[k]++;if(w[k]>=need)return j}return sc.s.length-1}
+const setOn=m=>mc&&mc.set!=null&&mc.set<m.sc.s.length?mc.set:setNow(m);
 const TAPSP=sp=>!!TAPS[sp];
 const MMK="ek-mmode",mmode=()=>{try{return localStorage.getItem(MMK)==="type"?"type":"tap"}catch(e){return"tap"}};   // each phone remembers its choice
 const tapOn=k=>!!k&&k.mode==="tap"&&TAPSP(k.m.sp);
-function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at,mode:mmode(),pend:{a:0,b:0},undo:[],ver:0};mtDel=0;showTab("match")}
+function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at,mode:mmode(),pend:{},undo:[],ver:0,set:null};mtDel=0;showTab("match")}
 function leaveMatch(){
  if(tapOn(mc)&&mc.dirty){clearTimeout(mc.tt);tapSave(mc)}   // taps still waiting go now; nothing to confirm
  else if(mc&&mc.dirty&&!confirm("This match has unsaved changes. Leave without saving?"))return;
@@ -664,25 +677,26 @@ function mDirty(v){mc.dirty=v;paintMBar()}
 function paintMBar(){if(tab!=="match"||!mc)return;const s=$("#bs"),busy=tapOn(mc)&&(mc.q||mc.saving);s.className=mc.dirty&&!busy?"dirty":"";
  s.textContent=busy?"Saving…":mc.dirty?(mc.err?"Not saved: tap Save to try again":"Unsaved changes"):mc.at?"Saved "+new Date(mc.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"Nothing saved yet"}
 /* tap scoring: change the score, then save a moment later (several quick taps go as one save) */
-function tapAdd(t,n,rec,lb){const m=mc.m;if(m.st==="done")return;const v=Math.max(0,m.sc[t]+n),d=v-m.sc[t];if(!d)return;
- m.sc[t]=v;mc.pend[t]+=d;if(rec){mc.undo.push({t,n:d,lb:lb||""});if(mc.undo.length>40)mc.undo.shift()}
+function tapAdd(t,n,rec,lb){const m=mc.m;if(m.st==="done")return;const was=kGet(m.sc,t),v=Math.max(0,was+n),d=v-was;if(!d)return;
+ kSet(m.sc,t,v);mc.pend[t]=(mc.pend[t]||0)+d;if(rec){mc.undo.push({t,n:d,lb:lb||""});if(mc.undo.length>40)mc.undo.shift()}
  if(m.st==="up"){m.st="live";mc.stSet=true}   // the first point starts the match
+ if(TAPS[m.sp].sets&&mc.set!=null&&EKM.setWin(m.sc.s[mc.set]||[0,0],m.sc.to)>=0)mc.set=null;   // a chosen set just won: back to the set being played
  queueTap(mc);renderMatch()}
 function queueTap(k,now){k.dirty=true;k.ver++;k.q=true;clearTimeout(k.tt);k.tt=setTimeout(()=>tapSave(k),now?0:500);if(mc===k)paintMBar()}
 async function tapSave(k){
  clearTimeout(k.tt);if(k.saving){k.again=true;return}
- k.saving=true;k.again=false;k.q=false;k.err=false;const ver=k.ver,sent={a:k.pend.a,b:k.pend.b};if(mc===k)paintMBar();
+ k.saving=true;k.again=false;k.q=false;k.err=false;const ver=k.ver,sent=Object.assign({},k.pend);if(mc===k)paintMBar();
  try{const cas=k.cascade;k.cascade=false;
   const j=await api("POST",Object.assign({action:"saveMatch",m:Object.assign(clone(k.m),{id:k.id}),rev:k.rev},cas?{cascade:true}:{}));
   if(j.status===409&&j.confirm){if(askClear(j.confirm)){k.cascade=true;k.again=true}else{k.err=true;toast("Not saved: nothing was changed.",1)}return}
   takeLists(j);
   if(j.status===409){
    if(!j.m){S.mt=S.mt.filter(x=>x.id!==k.id);k.dirty=false;if(mc===k){mc=null;showTab("scores");renderEvent()}return toast("This match was deleted on another device.",1)}
-   const m=clone(j.m);m.sc.a=Math.max(0,m.sc.a+k.pend.a);m.sc.b=Math.max(0,m.sc.b+k.pend.b);if(k.stSet)m.st=k.m.st;if(k.perSet)m.sc.per=k.m.sc.per;
+   const m=clone(j.m);Object.keys(k.pend).forEach(x=>kSet(m.sc,x,Math.max(0,kGet(m.sc,x)+k.pend[x])));if(k.stSet)m.st=k.m.st;if(k.perSet)m.sc.per=k.m.sc.per;
    Object.assign(k,{m,rev:j.m.rev,at:j.m.at});k.again=true;toast("Another scorer updated this match too: their points and yours are both kept.");
   }else{
    const i=S.mt.findIndex(x=>x.id===k.id);if(i>=0)S.mt[i]=j.m;else S.mt.push(j.m);
-   k.pend.a-=sent.a;k.pend.b-=sent.b;Object.assign(k,{rev:j.m.rev,at:j.m.at});
+   Object.keys(sent).forEach(x=>{k.pend[x]-=sent[x];if(!k.pend[x])delete k.pend[x]});Object.assign(k,{rev:j.m.rev,at:j.m.at});
    if(k.ver===ver){k.dirty=false;k.stSet=false;k.perSet=false}
   }
  }catch(e){k.err=true;if(!e.silent)toast(e.message,1)}
@@ -726,15 +740,27 @@ function detailsHTML(m){
   ${m.kt?"":`<button class="btn warn" data-m="mdel">${mtDel?"Tap again to delete this match":"Delete this match"}</button>`}</details>`;
 }
 function tapHTML(m){
- const fin=m.st==="done",u=mc.undo[mc.undo.length-1],N=t=>esc(m[t]||(t==="a"?"Team A":"Team B"));
- const col=t=>`<div class="tapc"><p class="tapn">${N(t)}</p><p class="taps" aria-live="polite">${m.sc[t]}</p>
-  <div class="tapb">${TAPS[m.sp].btn.map(([n,lb,w])=>`<button data-m="tap" data-t="${t}" data-n="${n}"${lb?` data-lb="${esc(lb)}"`:""}${w?' class="w"':""}${fin?" disabled":""} aria-label="${lb?esc(lb)+": add "+n:"Add "+n} to ${N(t)}">${lb?`${esc(lb)} <b>+${n}</b>`:"+"+n}</button>`).join("")}</div>
-  <button class="tapm" data-m="tap" data-t="${t}" data-n="-1"${fin||!m.sc[t]?" disabled":""} aria-label="Take 1 point off ${N(t)}">−1</button></div>`;
- return `<div class="tap">${col("a")}${col("b")}</div>
-  <button class="btn tapu" data-m="undo"${u&&!fin?"":" disabled"}>${u&&!fin?`Undo last: ${u.lb?esc(u.lb)+" ":""}${u.n>0?"+":"−"}${Math.abs(u.n)} ${N(u.t)}`:"Undo last tap"}</button>
+ const T=TAPS[m.sp],sc=m.sc,fin=m.st==="done",u=mc.undo[mc.undo.length-1],N=t=>esc(m[t]||(t==="a"?"Team A":"Team B")),side=k=>/a$/.test(k)?"a":"b";
+ const cs=T.sets?setOn(m):0,key=t=>T.sets?"s"+cs+t:t,tag=T.sets&&sc.bo>1?"Set "+(cs+1):"";
+ const btn=(k,n,lb,w,who)=>`<button data-m="tap" data-t="${k}" data-n="${n}"${lb||tag?` data-lb="${esc(lb&&!T.sets?lb:tag)}"`:""}${w===1?' class="w"':w===2?' class="big"':""}${fin?" disabled":""} aria-label="${lb?esc(lb)+": add "+n:"Add "+n} to ${who}">${lb?`${esc(lb)} <b>+${n}</b>`:"+"+n}</button>`;
+ const col=t=>{const k=key(t);return `<div class="tapc"><p class="tapn">${N(t)}</p><p class="taps" aria-live="polite">${kGet(sc,k)}</p>
+  <div class="tapb">${T.btn.map(([n,lb,w])=>btn(k,n,lb,w,N(t))).join("")}</div>
+  <button class="tapm" data-m="tap" data-t="${k}" data-n="-1"${tag?` data-lb="${tag}"`:""}${fin||!kGet(sc,k)?" disabled":""} aria-label="Take 1 off ${N(t)}">−1</button></div>`};
+ // sets: which set the taps go to (tap another set to correct it), and the sets won so far
+ const sets=T.sets?(()=>{const w=EKM.setsWon(sc,fin),win=EKM.setWin(sc.s[cs]||[0,0],sc.to);
+  return `${sc.bo>1?`<div class="tset" role="group" aria-label="Set">${sc.s.map((x,j)=>{const k=EKM.setWin(x,sc.to);return `<button data-m="set" data-v="${j}" class="${j===cs?"on":""}${k>=0?" won":""}" aria-pressed="${j===cs}">Set ${j+1}<small>${x[0]||x[1]?x[0]+"–"+x[1]:"–"}${k>=0?" · "+esc((TEAMS.find(z=>z.n===m[k?"b":"a"])||{}).sh||m[k?"b":"a"]||""):""}</small></button>`}).join("")}</div>`:""}
+   <p class="tsh">${sc.bo>1?`<b>Set ${cs+1}</b> of ${sc.bo} · to ${sc.to} points (2 clear) · Sets ${w[0]} – ${w[1]}`:`To ${sc.to} points (2 clear)`}</p>
+   ${win<0&&!fin&&cs>0&&!(sc.s[cs][0]||sc.s[cs][1])&&EKM.setWin(sc.s[cs-1],sc.to)>=0?`<p class="hint">Set ${cs} went to ${N(EKM.setWin(sc.s[cs-1],sc.to)?"b":"a")} (${sc.s[cs-1][0]}–${sc.s[cs-1][1]}). The taps now go to Set ${cs+1}.</p>`:""}
+   ${win>=0&&!fin?`<p class="hint">${sc.bo>1?"Set "+(cs+1)+" won by "+N(win?"b":"a")+". ":"Won by "+N(win?"b":"a")+": "}${sc.bo>1&&cs<sc.s.length-1&&Math.max(...w)<Math.ceil(sc.bo/2)?"The next point goes to Set "+(cs+2)+".":"Tap <b>Final</b> when the match is over."}</p>`:""}`})():"";
+ // football: the penalty shoot-out, tapped the same way, once Penalties is chosen below (or already started)
+ const pens=T.pens&&(sc.per==="Penalties"||sc.pa||sc.pb)?`<h4>Penalty shoot-out <small>penalties scored</small></h4><div class="tap tpen">${["a","b"].map(t=>{const k="p"+t;return `<div class="tapc"><p class="tapn">${N(t)}</p><p class="taps">${kGet(sc,k)}</p>
+  <div class="tapb">${btn(k,1,"Penalty scored",1,N(t))}</div><button class="tapm" data-m="tap" data-t="${k}" data-n="-1" data-lb="Penalty"${fin||!kGet(sc,k)?" disabled":""} aria-label="Take a penalty off ${N(t)}">−1</button></div>`}).join("")}</div>`:"";
+ return `${sets}<div class="tap">${col("a")}${col("b")}</div>${pens}
+  <button class="btn tapu" data-m="undo"${u&&!fin?"":" disabled"}>${u&&!fin?`Undo last: ${u.lb?esc(u.lb)+" ":""}${u.n>0?"+":"−"}${Math.abs(u.n)} ${N(side(u.t))}`:"Undo last tap"}</button>
+  ${T.pens&&!pens&&!fin?`<p class="hint">A shoot-out? Tap <b>PEN</b> below to tap the penalties here.</p>`:""}
   ${fin?`<p class="hint">This match is Final. Tap <b>Live now</b> to change the score, or use Type the score.</p>`:""}`;
 }
-const qtrHTML=m=>`<h4>${TAPS[m.sp].per} <small>shown under the live score on the website</small></h4><div class="qtr" style="--n:${TAPS[m.sp].pers.length}" role="group" aria-label="${TAPS[m.sp].per}">${TAPS[m.sp].pers.map(([s,l])=>`<button data-m="qtr" data-v="${l}" class="${m.sc.per===l?"on":""}" aria-pressed="${m.sc.per===l}" aria-label="${l}">${s}</button>`).join("")}</div>`;
+const qtrHTML=m=>!TAPS[m.sp].pers?"":`<h4>${TAPS[m.sp].per} <small>shown under the live score on the website</small></h4><div class="qtr" style="--n:${TAPS[m.sp].pers.length}" role="group" aria-label="${TAPS[m.sp].per}">${TAPS[m.sp].pers.map(([s,l])=>`<button data-m="qtr" data-v="${l}" class="${m.sc.per===l?"on":""}" aria-pressed="${m.sc.per===l}" aria-label="${l}">${s}</button>`).join("")}</div>`;
 const MHINT={up:"Not started: tap Live now when it starts (it then shows on the LIVE tab), or Final when it is over.",live:"On the LIVE tab of the website. Update the score whenever you like.",done:"Final: shown with the event’s results."};
 function renderMatch(){
  const box=$("#t-match");if(!mc){box.innerHTML="";return}
@@ -772,9 +798,10 @@ mbox.addEventListener("click",async e=>{
   if(!mc)return;mc.mode=v;mc.undo=[];try{localStorage.setItem(MMK,v)}catch(err){}return renderMatch()}
  if(a==="win"){const v=b.dataset.v;mc.m.w=v==="a"||v==="b"?(mc.m.w===v?"":v):"";if(tapOn(mc))queueTap(mc,true);else mDirty(true);return renderMatch()}
  if(a==="kreset"){if(!confirm("Reset this match? Its score is cleared and it goes back to not started."))return;
-  const o=mc.m;mc.m=Object.assign(EKM.newMatch(o.sp,{ev:o.ev,name:o.name,div:o.div,fin:o.fin,a:o.a,b:o.b}),{kt:o.kt,kg:o.kg,note:""});mc.undo=[];mc.pend={a:0,b:0};
+  const o=mc.m;mc.m=Object.assign(EKM.newMatch(o.sp,{ev:o.ev,name:o.name,div:o.div,fin:o.fin,a:o.a,b:o.b}),{kt:o.kt,kg:o.kg,note:""});mc.undo=[];mc.pend={};mc.set=null;
   if(tapOn(mc)){mc.stSet=true;mc.perSet=true;queueTap(mc,true)}else{mDirty(true);saveMatch()}return renderMatch()}
- if(a==="tap")return tapAdd(b.dataset.t==="b"?"b":"a",+b.dataset.n,true,b.dataset.lb);
+ if(a==="tap"){const t=b.dataset.t;if(!/^(a|b|pa|pb|s\d+[ab])$/.test(t))return;return tapAdd(t,+b.dataset.n,true,b.dataset.lb)}
+ if(a==="set"){const j=+b.dataset.v;mc.set=j===setNow(mc.m)?null:j;return renderMatch()}   // taps go to that set (to correct it); the set being played again when it is
  if(a==="undo"){const u=mc.undo.pop();if(u)tapAdd(u.t,-u.n,false);return}
  if(a==="qtr"){const v=b.dataset.v;mc.m.sc.per=mc.m.sc.per===v?"":v;if(tapOn(mc)){mc.perSet=true;queueTap(mc,true)}else mDirty(true);return renderMatch()}
  if(a==="mdel"){if(!mtDel){mtDel=setTimeout(()=>{mtDel=0;if(mc)renderMatch()},5000);return renderMatch()}

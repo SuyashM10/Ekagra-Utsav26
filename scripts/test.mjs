@@ -215,7 +215,8 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   assert.deepEqual(cardOf("கருத்துக் கச்சேரி – இறுதிச்சுற்று").pts, [100, 50, 20]);
   assert.deepEqual(cardOf("Cricket (M/W)").div, ["Men", "Women"]);
   assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 30]);
-  for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "Iron-man/woman", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
+  for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
+  assert.deepEqual(cardOf("Iron-man/woman").pts, [50, 30, 20], "Iron-man/woman");   // organisers, 25 Dec: a 3rd place of 20
   for (const n of ["Chess", "Carrom", "Table Tennis", "Badminton", "Pickleball", "Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
   assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n).join(), "Golden Glove,Golden Boot");
   assert.equal(cardOf("Chess").jp, false);
@@ -809,4 +810,15 @@ test("surprise events: the id decides the group, so a surprise event can be name
   const v = EKS.publicView({ ev, adj: [], cfg: {} }, 1);
   assert.equal(v.ev.xsurnm4k2a1b.name, "Treasure Hunt");
   assert.equal(v.teams.find((t) => t.n === "Kyros").total, 30);
+});
+
+test("rules: Iron-man / Iron-woman place three (50 / 30 / 20) in each division", () => {
+  const e = R.EK.order.find((x) => /iron/i.test(x.n));
+  const c = JSON.parse(JSON.stringify(R.RULES.cardFor(e)));
+  assert.deepEqual(c.pts, [50, 30, 20]);
+  assert.deepEqual(c.div, ["Iron-man", "Iron-woman"]);
+  assert.equal(c.jp, false);
+  const r = EKS.computeEvent({ st: "done", card: c, teams: [], rounds: [], res: { "Iron-man": ["Kyros", "Valerians", "Zephyrians"], "Iron-woman": ["Centaurians", "Kyros", "Gregorians"] } }, {});
+  const pts = Object.fromEntries(r.lines.reduce((m, l) => (m.set(l.n, (m.get(l.n) || 0) + l.pts), m), new Map()));
+  assert.deepEqual(JSON.parse(JSON.stringify(pts)), { Kyros: 80, Valerians: 30, Zephyrians: 20, Centaurians: 50, Gregorians: 20 });
 });

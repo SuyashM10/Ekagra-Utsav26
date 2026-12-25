@@ -268,3 +268,17 @@ label>.ddb{margin-top:4px}
 details.kts>summary h3 small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px}
 details.kts>summary h3 small .kl{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;font-style:normal;letter-spacing:.1em;vertical-align:1px}
 details.kts[open]>summary{margin-bottom:8px}
+
+/* Standings › at the end of a day */
+.sday label{margin-top:10px}
+.sdt{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sdr{display:grid;grid-template-columns:44px minmax(0,1fr) 76px 62px;align-items:center;gap:6px;min-height:46px;padding:6px 12px;border-top:1px solid var(--line)}
+.sdr:first-child{border-top:0}
+.sdh{min-height:34px;white-space:nowrap;background:rgba(184,146,74,.08);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.sdh span:nth-child(n+3),.sdr .sdg,.sdr b{text-align:right}
+.sdr .srk{display:flex;align-items:baseline;gap:4px;font-weight:700;color:var(--gold2)}
+.sdr .srk i{font-style:normal;font-size:10.5px;font-weight:600}.sdr .srk i.up{color:#5fd08a}.sdr .srk i.dn{color:#ff7a86}
+.sdr .snm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdr .sdg{color:var(--mut);font-variant-numeric:tabular-nums}.sdr .sdg.pos{color:#5fd08a}.sdr .sdg.neg{color:#ff7a86}
+.sdr b{font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums}
+.sdo b{color:var(--gold2)}

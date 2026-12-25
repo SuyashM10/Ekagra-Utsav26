@@ -121,6 +121,8 @@ Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the te
 
 **Keep off the main site:** tick a category (Simhastra, Kalakrithi, Akshara, Alankara, Alterverse) and tap **Save**. Its results are still entered and saved as usual and count in this Standings tab, but the main site shows **nothing** of them: no LIVE, no results, no points in its totals. Saving an event in a held category says so in the message. To **reveal**, untick it and **Save**: everything appears on the main site within about 10 seconds. (Use it for Alankara’s two days.)
 
+**Standings at the end of a day** (below Overall standings): choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. Events count on their date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day they were added. Under the table: what was counted on that day, and that day’s events not completed yet (they are counted on their day once they are).
+
 ## Notice board
 
 **Notices** tab: type the notice (up to 280 characters; line breaks are kept), tick **Important** to highlight it in red, and tap **Post notice**. It shows at the top of the main site’s schedule page within about 10 seconds, newest first, with its day and time. The site shows the **5 newest**; older ones stay in the list here (● marks those on the site). **×** then **✓?** deletes one.

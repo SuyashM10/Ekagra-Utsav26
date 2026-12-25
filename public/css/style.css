@@ -8,7 +8,7 @@ h1,h2,h3,button,.cz{font-family:Cinzel,"Times New Roman",serif}
 button{cursor:pointer;color:inherit;background:none;border:0}
 .a0{background-image:url(../assets/img/symbols/symbol-kalakrithi-heart.webp)}.a1{background-image:url(../assets/img/symbols/symbol-alankara-diamond.webp)}
 .a2{background-image:url(../assets/img/symbols/symbol-literature-quadra.webp)}.a3{background-image:url(../assets/img/symbols/symbol-simhastra-club.webp)}
-.a4{background-image:url(../assets/img/symbols/symbol-spade-main.webp)}.a5{background-image:url(../assets/img/symbols/symbol-alterverse-jack.webp)}.a7{background-image:url(../assets/img/symbols/symbol-ace-card.webp)}
+.a4{background-image:url(../assets/img/symbols/symbol-spade-main.webp)}.a5{background-image:url(../assets/img/symbols/symbol-alterverse-jack.webp)}.a7{background-image:url(../assets/img/symbols/symbol-ace-card.webp)}.a8{background-image:url(../assets/img/symbols/symbol-cheering-card.webp)}.a9{background-image:url(../assets/img/symbols/symbol-surprise-card.webp)}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 /* intro */
 #intro{position:fixed;inset:0;z-index:40;background:var(--bg) url(../assets/img/home/home-splash.webp) center/cover no-repeat;transition:transform 1.4s cubic-bezier(.7,0,.2,1),opacity 1.4s,filter 1.4s}
@@ -176,6 +176,7 @@ nav button{font-size:9.5px;letter-spacing:.06em}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 /* ===== live scores (live.js): LIVE and STANDINGS tabs, tappable schedule rows, event cards ===== */
 nav button{font-size:8.5px;letter-spacing:.03em;white-space:nowrap;min-width:0;padding:9px 0 8px}
+@media(min-width:370px){nav button{font-size:9.5px;letter-spacing:.02em}}   /* most phones: a size that can be read; the 320-px ones keep 8.5 */
 nav svg{width:21px;height:21px}
 @media(min-width:480px){nav button{font-size:9.5px;letter-spacing:.06em}}
 nav button[data-v=live]{position:relative}
@@ -640,3 +641,33 @@ select.ddx{position:fixed!important;left:-300vw!important;top:0!important;width:
 .kw.kwm .kwl .tl.sm{width:max(19px,calc(24px*var(--kf)))}
 .kw.kwm.kwn>span{display:none}
 .kw.kwm.kwx .kwr{flex:0 1 auto;min-width:0}.kw.kwm.kwx .kwl b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* schedule strip: today marked, past days dimmed */
+.dy.past{opacity:.5}.dy.past.a{opacity:1}
+.dy.td span:first-child{color:var(--gold2)}
+.nb[hidden]{display:none}
+
+/* LIVE, an opened event: division buttons, one fixture link, finished matches as short rows */
+.kdvf{display:flex;gap:6px;margin:4px 0 8px;overflow-x:auto;scrollbar-width:none}.kdvf::-webkit-scrollbar{display:none}
+.kdvf button{flex:none;display:flex;align-items:center;min-height:34px;padding:0 10px;border:1px solid #3a2a2e;background:#0c0708;color:var(--mut);font-family:var(--nu);font-weight:600;font-size:10px;letter-spacing:.08em;white-space:nowrap}
+.kdvf button.a{border-color:var(--gold2);background:var(--crim);color:#fff}
+.kdvf .kl{margin-left:6px;font-size:8.5px;letter-spacing:.06em;padding:1px 5px}
+.kfxe{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0 0 8px}
+.kmg{margin:12px 0 2px;font-family:var(--nu);font-weight:600;font-size:10px;letter-spacing:.16em;color:var(--mut)}
+.kmc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;width:100%;margin-top:6px;padding:7px 10px 8px;border:1px solid #2a1e21;border-left-width:2px;text-align:left;color:var(--tx);background:transparent}
+.kmc.gm{border-left-color:rgba(110,165,255,.8)}.kmc.gw{border-left-color:rgba(245,125,195,.8)}
+.kmct{display:flex;align-items:center;gap:8px;grid-column:1}
+.kmct small{flex:1;min-width:0;font-family:var(--nu);font-weight:600;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kmcs{grid-column:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px;font-family:var(--nm);font-size:15px}
+.kmcs b{font-family:var(--cz);font-weight:700}.kmcs em{font-style:normal;color:var(--mut)}
+.kmcs .w{color:var(--gold2)}.kmcs small{flex-basis:100%;font-family:var(--nu);font-size:11px;letter-spacing:.06em;color:var(--mut)}
+.kmc .ka{grid-column:2;grid-row:1/3;color:var(--gold);font-size:20px}
+button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
+
+/* STANDINGS · Teams: points of today and places moved since yesterday */
+.kth .kn{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.kn i{font-style:normal;font-family:var(--nu);font-weight:700;font-size:9.5px;letter-spacing:0;margin-top:2px}
+.kn .kup{color:#6fd18a}.kn .kdn{color:#ff7a86}
+.ktn small.ktg{display:block;margin-top:2px;font-family:var(--nu);font-weight:600;font-size:10.5px;letter-spacing:.06em;color:#6fd18a}
+.ktn small.ktg.neg{color:#ff7a86}
+

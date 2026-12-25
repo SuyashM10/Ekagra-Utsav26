@@ -822,3 +822,13 @@ test("rules: Iron-man / Iron-woman place three (50 / 30 / 20) in each division",
   const pts = Object.fromEntries(r.lines.reduce((m, l) => (m.set(l.n, (m.get(l.n) || 0) + l.pts), m), new Map()));
   assert.deepEqual(JSON.parse(JSON.stringify(pts)), { Kyros: 80, Valerians: 30, Zephyrians: 20, Centaurians: 50, Gregorians: 20 });
 });
+
+test("public view: adjustments not tied to an event, by batch and day, without the hidden batch", () => {
+  const at = (d) => Date.parse(d + "T12:00:00+05:30");
+  const adj = [{ n: "Kyros", pts: 10, ev: "", at: at("2026-12-25") }, { n: "Kyros", pts: -5, ev: "", at: at("2026-12-26") }, { n: "Kyros", pts: 7, ev: "", at: at("2026-12-26") },
+    { n: "Valerians", pts: 3, ev: "e1somo2r", at: at("2026-12-26") }, { n: "Gregorians", pts: 9, ev: "", at: at("2026-12-26") }];
+  const v = EKS.publicView({ ev: {}, adj, cfg: { powers: { ENIGMA: "Gregorians" }, enigma: true } }, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(v.xadj.Kyros)), { "2026-12-25": 10, "2026-12-26": 2 });
+  assert.equal(v.xadj.Valerians, undefined);   // tied to an event: counted with that event
+  assert.equal(v.xadj.Gregorians, undefined);   // Enigma: nothing of the hidden batch
+});

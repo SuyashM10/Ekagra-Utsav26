@@ -16,17 +16,27 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 1. Open the address above on a phone or laptop, enter the passcode and tap **Open**. With *Remember on this device* ticked, you stay logged in on that device.
 2. **Log out** (top right) on shared devices.
 
+## Today (the Scores tab)
+
+The Scores tab opens on **Today**:
+
+* **Find any event…**: type part of a name (or a category) and tap a result; **Enter** opens the first one.
+* **To do**: Cheering or Ace of the Day not added yet for today (**Add ›** opens it), events from earlier days not marked *Completed* (**Show** lists them), and events marked *Completed* that give no points yet.
+* **Today**: the day's live-day switches (see *Live days*), then today's events with their status (LIVE, UPCOMING, DONE) and, for sports, how many matches are live and up next. An event whose results come later (the Queen's Gambit) shows on its results day as *Results today*. On a day with no events, the next day's events are listed.
+* **Recently opened**: the last events you opened on this phone.
+* **All days** opens the full list at today; **Points entries** opens it at Batch Money Collection, Overall awards, Cheering, Ace of the Day and Surprise Event.
+
 
 ## Finding your way on an event's screen
 
 Each part of an event (Knockout fixture, Matches, Scoring card, Points, Venue and time, Live scores and marks, Start over) has a highlighted bar: tap it to fold or unfold that part. Your choice is remembered for each event on this phone. The badge on each bar says where it stands: **2 LIVE**, **1 of 4 placed**, **All placed**, **In standings**, **Counts once Completed**…
 
-The row of chips at the top (**↑ · Fixture · Matches · Scoring · Points · Venue & time**) stays on screen while you scroll. Tap one to jump to that part, opening it if folded; the chip of the part on screen is lit, and **↑** goes back to the event's name and status.
+The event's header has **‹** (back to Today: it asks first if something is not saved), the event's name, **Change** (the full list, open at the event's day) and the status buttons. Under it, the row of chips (**↑ · Fixture · Matches · Scoring · Points · Venue & time**) stays on screen while you scroll. Tap one to jump to that part, opening it if folded; the chip of the part on screen is lit, and **↑** goes back to the header.
 
 **Matches:** live matches come first (red), then *Up next*; *Completed* is folded (tap it to show them). With men and women, **All · Men · Women** shows one division only. The **Jackpot** part of a scoring card stays folded, with a one-line summary, until a team is recorded or you open it.
 ## Scoring an event: the scoring card
 
-Tap **Change** under *Event*. The list opens with these sections; tap one to open it (one at a time):
+Open the event from Today, or tap **All days** / **Points entries** (or **Change** on an event). The full list has these sections; tap one to open it (one at a time):
 
 | Section | What it holds |
 |---|---|
@@ -35,7 +45,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 | **Cheering** | **+ Add cheering points** on top, then the days already saved, newest first. Adding opens today (or the nearest day not saved yet); the **Day** list on the card moves it to another day, keeping the points typed. Each day keeps its name, e.g. *Cheering (25 Dec)*. |
 | **Ace of the Day** | Like Cheering: **+ Add Ace of the Day** on top, then the days saved, newest first; named *Ace of the Day (25 Dec)*. |
 | **Surprise Event** | **+ Add a surprise event** on top, then your surprise events, newest first. Each has its own name (e.g. *Treasure Hunt*; a new one starts as *Surprise Event 4*, 5…), a date and each batch’s points typed by hand. |
-| **The days** (date in a box, today in red) | Tap a day to see its events, then tap the event. |
+| **The days** (date in a box, today in red) | Tap a day to see its live-day switches (if it has any) and its events, then tap the event. **All days** opens it at today. |
 
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
 
@@ -64,11 +74,11 @@ If a card shows *“The scoring card for this event has been updated”*, the ru
 
 ## Live days (Akshara, Kalakrithi, Alankara, Indoor events, Athletics, Esports)
 
-When many events run on one day, show the **whole day** as live instead of each event: open **Live days** at the top of the **Scores** tab and tap the day (Akshara Day 1–2, Kalakrithi Day 1–3, Alankara Day 1–2, Indoor events, Athletics, Esports). It turns red and says **LIVE**. On the main site’s LIVE tab it appears as one section, e.g. **Akshara · Day 1** with a LIVE tag; tapped, it lists that day’s events with their times (Akshara grouped by Carré Noir, साहित्य, வாகை சூடவா; Athletics shows its track and field events), with no LIVE tag on each. Tapping an event there shows its date, time and venue.
+When many events run on one day, show the **whole day** as live instead of each event: tap its switch on **Today** (*Live days today*, above the events) or at the top of that day in the full list (Akshara Day 1–2, Kalakrithi Day 1–3, Alankara Day 1–2, Indoor events, Athletics, Esports; a group shows on each of its days). It turns red and says **LIVE**. On the main site’s LIVE tab it appears as one section, e.g. **Akshara · Day 1** with a LIVE tag; tapped, it lists that day’s events with their times (Akshara grouped by Carré Noir, साहित्य, வாகை சூடவா; Athletics shows its track and field events), with no LIVE tag on each.
 
-Tap the day again to switch it off; it also goes off **by itself after the day** it was switched on (India time). Results are still entered event by event and count once each event is **Completed**. A day of a category kept off the main site (Standings tab) can still be shown live: the section lists only the schedule, never results.
+Tap the day again to switch it off; it also goes off **by itself after the day** it was switched on (India time). Results are still entered event by event and count once each event is **Completed**. A day of a category kept off the main site (Powers tab) can still be shown live: the section lists only the schedule, never results.
 
-**Time and venue of a day.** Under the day buttons: choose the day, type its time and/or venue, tap **Save time and venue**. Every event of that day then shows them on the website (LIVE, the schedule and the event's card), and the day's LIVE section shows them under its name. An event that has its own time or venue (typed in its own screen, *On the schedule card*) keeps its own; left empty there, it uses the day's (shown as the placeholder). **Clear** removes the day's time and venue: its events go back to their own or the schedule's times. Each day button shows what is set.
+**Time and venue of a day.** Under each day's switch, tap **Time and venue of the day**, type its time and/or venue, tap **Save time and venue**. Every event of that day then shows them on the website (LIVE, the schedule and the event's card), and the day's LIVE section shows them under its name. An event that has its own time or venue (typed in its own screen, *On the schedule card*) keeps its own; left empty there, it uses the day's (shown as the placeholder). **Clear** removes the day's time and venue: its events go back to their own or the schedule's times. The line under the switch shows what is set.
 
 ## Match scores (Simhastra team sports)
 
@@ -78,7 +88,7 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
 2. Type the score as it stands:
    * **Cricket:** who bats first, then runs, wickets and overs (like 5.3) for each innings. The result is worked out: *need 15 runs from 17 balls*, *won by 14 runs*, *won by 7 wickets*. Overs per innings come from the rulebook (men 6, final 8; women 3, final 5).
    * **Basketball, Football, Kabaddi, Kho-Kho, Dodgeball:** each team's score. Football: the penalty shoot-out score, only if the match is tied.
-   * **Tap to score** (Basketball, Kabaddi, Football, Volleyball, Throwball; or *Type the score*, each phone remembers which). Tap the buttons as points come; **−1** and **Undo last** fix a wrong tap; each tap saves by itself and the first one marks the match *Live now*.
+   * **Tap to score** (Basketball, Kabaddi, Football, Volleyball, Throwball; or *Type the score*, each phone remembers which). Each team's buttons are in its own colour, with its logo. Tap the buttons as points come; **−1** and **Undo** fix a wrong tap; each tap saves by itself (the bar shows *✓ Saved*, with no Save button) and the first one marks the match *Live now*. **⇄ Swap ends** puts the teams' buttons on the other sides when they change ends (remembered on this phone for that match). **Save** appears only for changes typed in *Match details*.
      * **Basketball:** +1 / +2 / +3. **Kabaddi:** +1 / +2 / +3 for a raid's touch and bonus points or a tackle (a super tackle is +2), **All out +2** for a lona.
      * **Football:** **Goal +1**. For a shoot-out, tap **PEN** (under Half) and tap **Penalty scored** for each team; the result reads e.g. *won on penalties 4 – 3*.
      * **Volleyball and Throwball:** **Point +1** for the set being played. A set is won at its points (21, or 15 in the volleyball final) with 2 clear; the taps then move to the next set by themselves. The **Set 1 · Set 2 · Set 3** buttons (best of 3) show each set's score and winner; tap one to correct it.
@@ -87,6 +97,7 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
    * **Tennis:** games won by each player.
 3. Set the status (**Live now** or **Final**; a new match has neither until it starts, and tapping *Live now* again switches it off) and tap **Save** (bottom bar). Update the score and save again whenever you like; the website shows the last saved score within about 10 seconds.
 4. **Match details**: change the name, division, teams or format (set points, best of, games to win), add a note, or delete the match.
+   **Next match** (under the score) opens the next match of the same event to score: live ones first, then those not started, same division first.
 5. A match's result does not change the standings: enter the event's placings on its scoring card as usual.
 
 On the main site, an event with a match marked *Live now* shows as a section on the **LIVE** tab; tapping it shows its matches (live and final), the newest on top, with the scores side by side (cricket: *100/2 · 6 ov  VS  61/5 · 3.4 ov · batting*, then *SUPER GIANTS OF SAVEETHA NEED 40 RUNS FROM 14 BALLS*). Finished matches also show in **Latest results**. The event's card in the schedule shows a **VIEW N MATCHES ON LIVE** button (with how many are live) instead of the list: it opens the LIVE tab at that event, its matches shown even when none is live (tagged FINAL once all are over), until the visitor leaves the LIVE tab. With Enigma on, the holder's matches show no score.
@@ -124,27 +135,30 @@ Athletics and Swimming have an **Individual events** card under the scoring card
 
 ## Adjust scores
 
-Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the team, the points (minus to take away) and a reason, then **Add adjustment**.
+Open it from the event: **± Adjust points for this event** (under *Points from this event*): the event is filled in. Or tap **± Adjust** in the top bar and choose the event (or *General*): it starts with no event chosen. Then tap the **batch** and a **reason**, check the points (minus to take away) and tap the button, which says what it does (*Take 6 points from Kyros*).
+
+* **Participants short:** set how many with **− / +**; the points are worked out (**−3 each**, or **−2 each** for Battle Dance, chosen by itself for that event) and the note says e.g. *2 participants short*.
+* *Walkover*, *Misconduct*, *Correction* fill the note; type the points.
 
 * Adjustments **count at once**, whatever the event’s status, and show with the event on the main site.
-* Use them for anything the cards don’t cover: penalties (walkovers, misconduct, participants short: −3 each in Imperium Royale, −2 each in Battle Dance), corrections, one-off points.
+* Use them for anything the cards don’t cover: penalties, corrections, one-off points.
 * The list below the form shows every adjustment and the net per team. **×** then **✓?** deletes one.
 
 ## Standings (scoring site)
 
-**Standings** tab: the true overall standings from everything saved here (completed events and adjustments), **including what the main site doesn’t show**: the Enigma holder’s points and any category kept off the main site. Where the main site shows a different total, it is written under the team (*Main site: 120 pts* or *Main site: hidden (Enigma)*). Tap a team to see the points from each event; events kept off the main site are tagged *Off main site*. It updates when you open the tab; **Refresh** picks up what others saved since.
+**Standings** tab: one table. **As of: Now** is the true overall standings from everything saved here (completed events and adjustments), **including what the main site doesn’t show**: the Enigma holder’s points and any category kept off the main site. Where the main site shows a different total, it is written under the team (*Main site: 120* or *Main site: hidden (Enigma)*). Each row has **Today** (points counted today), the move since yesterday (▲ / ▼), the **Gap** to the leader and the **Total**. Tap a team to see the points from each event, newest first; events kept off the main site are tagged *Off main site*. It updates when you open the tab; **Refresh** fetches the latest.
 
-**Keep off the main site:** tick a category (Simhastra, Kalakrithi, Akshara, Alankara, Alterverse) and tap **Save**. Its results are still entered and saved as usual and count in this Standings tab, but the main site shows **nothing** of them: no LIVE, no results, no points in its totals. Saving an event in a held category says so in the message. To **reveal**, untick it and **Save**: everything appears on the main site within about 10 seconds. (Use it for Alankara’s two days.)
+**Keep off the main site** (now on the **Powers** tab, under the superpowers): tick a category (Simhastra, Kalakrithi, Akshara, Alankara, Alterverse) and tap **Save**. Its results are still entered and saved as usual and count in the Standings tab, but the main site shows **nothing** of them: no LIVE, no results, no points in its totals. Saving an event in a held category says so in the message. To **reveal**, untick it and **Save**: everything appears on the main site within about 10 seconds. (Use it for Alankara’s two days.)
 
-**Standings at the end of a day** (below Overall standings): choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day they were added. Under the table: what was counted on that day, and that day’s events not completed yet (they are counted on their day once they are).
+**As of: End of a day:** choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. **How it’s counted** (under the table): events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added. Under the table: what was counted that day, and the day’s events not completed yet.
 
 ## Notice board
 
-**Notices** tab: type the notice (up to 280 characters; line breaks are kept), tick **Important** to highlight it in red, and tap **Post notice**. It shows at the top of the main site’s schedule page within about 10 seconds, newest first, with its day and time. The site shows the **5 newest**; older ones stay in the list here (● marks those on the site). **×** then **✓?** deletes one.
+**Notices** tab: type the notice (up to 280 characters; line breaks are kept), tick **Important** to highlight it in red, and tap **Post notice**. It shows at the top of the main site’s schedule page within about 10 seconds, newest first, with its day and time. The site shows the **5 newest**; older ones stay in the list here (● marks those on the site). **✎** puts a notice back in the form to correct it: **Save changes** keeps its place and time on the main site. **×** then **✓?** deletes one.
 
 ## Superpowers
 
-**Powers** tab: choose the team that holds each power and tap **Save superpowers**.
+**Powers** tab: choose the team that holds each power and tap **Save superpowers**. *Keep off the main site* is on this tab too (see Standings).
 
 **Enigma:** tick *Enigma is active* to hide the holder’s scorecard. While it is on, the main site shows that team as *Hidden*: no placings, points, mentions, jackpots, adjustments or total, and it is listed last in the standings. The numbers are removed before they leave the server, so they cannot be found in the page either. The scoring site still shows everything. Untick it when the power ends: everything reappears.
 

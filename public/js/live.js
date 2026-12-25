@@ -88,12 +88,15 @@ const LV=(()=>{
  const gcl=m=>{const d=m.div||"";return/women|girl|iron-woman/i.test(d)?" gw":/\bmen\b|boys|iron-man/i.test(d)?" gm":""};
  const mItem=m=>`<div class="kmi${gcl(m)}"><div class="kmh"><b>${esc(mtTitle(m))}</b>${m.st==="done"?'<i class="kd">FINAL</i>':""}</div>${mBoard(m)}${m.kt&&KT().some(t=>t.id===m.kt)?`<button class="kfx" data-fxgo="${esc(m.kt)}|${esc(m.kg)}">VIEW IN FIXTURES<span aria-hidden="true">›</span></button>`:""}</div>`;
  /* LIVE: one section per live event, earliest start first; tapping it shows its matches, the newest on top (a final above its semi-finals) */
- const start=(e,x)=>{const t=(x&&x.time)||e.t||"",m=/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(t);if(!m)return 1e4;
+ /* an event's time and venue: its own (scoring site), else its live day's (Live days › Time and venue), else the schedule's time */
+ const dayV=(id,f)=>{const k=EK.dayFor(id),v=k&&D&&D.ldv&&D.ldv[k];return v&&v[f]||""};
+ const tmOf=(e,x)=>(x&&x.time)||dayV(e.id,"time")||e.t||"",vnOf=(e,x)=>(x&&x.venue)||dayV(e.id,"venue")||"";
+ const start=(e,x)=>{const t=tmOf(e,x),m=/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i.exec(t);if(!m)return 1e4;
   let h=+m[1];const ap=(m[3]||(/PM/i.test(t)?"PM":/AM/i.test(t)?"AM":"")).toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;return h*60+(+m[2]||0)};
  /* the lines under an event's name on LIVE: category · group · date, then time · venue (from the scoring site, else the schedule) */
  /* each piece stays whole (a line breaks only between pieces, the dot stays at the end of a line); a long venue may wrap */
  const pcs=l=>l.filter(v=>v&&v.t).map((v,i,a)=>`<span${v.w?' class="kvw"':""}>${esc(v.t)}${i<a.length-1?" ·":""}</span>`).join(" ");
- const subL=(e,x,more)=>{const a=pcs([...(e.c===4?[]:EK.cat(e).split(" · ").map(t=>({t}))),{t:dshort(e.d)},{t:more}]),b=pcs([{t:(x&&x.time)||e.t||""},{t:(x&&x.venue)||"",w:1}]);
+ const subL=(e,x,more)=>{const a=pcs([...(e.c===4?[]:EK.cat(e).split(" · ").map(t=>({t}))),{t:dshort(e.d)},{t:more}]),b=pcs([{t:tmOf(e,x)},{t:vnOf(e,x),w:1}]);
   return `<p>${a}</p>${b?`<p class="kwv">${b}</p>`:""}`};
  function liveSec(e){
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
@@ -269,12 +272,12 @@ const LV=(()=>{
   const kc=e.c===4?"":`<p class="kcat">${esc(EK.cat(e))}</p>`;
   if(brief)return head(e.c,esc(nmOf(id)))+`<div class="kbr">${kc}`+
    `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long"})}</span></div>`+
-   `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
-   `<div class="lt"><b>Venue</b><span>${esc((x&&x.venue)||(e.c===5?"Online":"To be announced"))}</span></div></div>`;
+   `<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`+
+   `<div class="lt"><b>Venue</b><span>${esc(vnOf(e,x)||(e.c===5?"Online":"To be announced"))}</span></div></div>`;
   let h=head(e.c,esc(nmOf(id))).replace('class="sh-h"','class="sh-h kevh"')+`<div class="kev">${kc}`+
    `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`+
-   `<div class="lt"><b>Time</b><span>${esc((x&&x.time)||e.t||"To be announced")}</span></div>`+
-   `<div class="lt"><b>Venue</b><span>${esc((x&&x.venue)||(e.c===5?"Online":"To be announced"))}</span></div>`;
+   `<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`+
+   `<div class="lt"><b>Venue</b><span>${esc(vnOf(e,x)||(e.c===5?"Online":"To be announced"))}</span></div>`;
   const sb=EK.subs(e.n);
   if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&x.sub[s.k],t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
    return `<div class="ksr"><b>${esc(s.k)}</b>${t?`<small>${esc(t)}</small>`:""}</div>`}).join("")).join("");
@@ -292,14 +295,16 @@ const LV=(()=>{
  const dayKey=()=>liveDays().map(x=>x.k).join();
  const dayStart=x=>Math.min(...x.ids.map(id=>start(EK.byId[id],X(id))));
  function daySec(x){
-  const k="d:"+x.k,o=openL.has(k),tm=id=>(X(id)&&X(id).time)||EK.byId[id].t||"";
+  const k="d:"+x.k,o=openL.has(k),dv=D&&D.ldv&&D.ldv[x.k]||{};
+  const tm=id=>dv.time?(X(id)&&X(id).time)||"":tmOf(EK.byId[id],X(id));   // the day's own time is on top, so a row shows only an event's different one
   const row=id=>`<button class="kdi" data-evd="${id}"><span>${esc(nmOf(id))}</span>${tm(id)?`<small>${esc(tm(id))}</small>`:""}<i aria-hidden="true">›</i></button>`;
   const ath=x.k==="athletics"&&typeof SUB!=="undefined"&&SUB[EK.byId[x.ids[0]].n];
   const body=ath?ath.map(([h,l])=>(h?`<div class="kdh">${esc(h.toUpperCase())}</div>`:"")+l.map(v=>`<div class="kdi kds"><span>${esc(v)}</span></div>`).join("")).join("")+`<div class="kmf"><button class="kmo" data-evd="${x.ids[0]}">EVENT DETAILS<span>›</span></button></div>`
    :x.c===2?CATS[2].sec.map((s,i)=>{const l=x.ids.filter(id=>String(EK.byId[id].s)===String(i));return l.length?`<div class="kdh">${esc(s.n.toUpperCase())}</div>`+l.map(row).join(""):""}).join("")
    :x.ids.map(row).join("");
   const sub=[f(dt(x.d),{weekday:"short",day:"numeric",month:"short"}),ath?"Track and field events":x.ids.length+" events"].join(" · ");
-  return `<div class="klv kdv${o?" o":""}"><button class="klh" data-lv="${k}" aria-expanded="${o}">${th(x.c)}<div><h3>${esc(x.n+(x.day?" · "+x.day:""))}</h3><p>${esc(sub)}</p></div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
+  const tv=pcs([{t:dv.time||""},{t:dv.venue||"",w:1}]);   // the day's time · venue (Live days on the scoring site)
+  return `<div class="klv kdv${o?" o":""}"><button class="klh" data-lv="${k}" aria-expanded="${o}">${th(x.c)}<div><h3>${esc(x.n+(x.day?" · "+x.day:""))}</h3><p>${esc(sub)}</p>${tv?`<p class="kwv">${tv}</p>`:""}</div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
    (o?`<div class="klb kdb">${body}</div>`:"")+`</div>`;
  }
  /* ---------- KNOCKOUT FIXTURES (bracket.js): LIVE › Fixtures ----------
@@ -465,7 +470,7 @@ const LV=(()=>{
  return{
   badge:id=>X(id)&&X(id).st==="live"||liveM(id)?`<i class="kl">LIVE</i>`:"",
   isLive:id=>!!(X(id)&&X(id).st==="live"||liveM(id)),
-  time:id=>X(id)&&X(id).time||"",
+  time:id=>X(id)&&X(id).time||dayV(id,"time")||"",
   power:n=>D&&D.powers&&Object.prototype.hasOwnProperty.call(D.powers,n)?D.powers[n]:undefined,
  };
 })();

@@ -96,25 +96,51 @@ async function start(){
  openEvent(defaultEvent());showTab("scores");
 }
 /* ---------- live days: one switch shows a whole day of Akshara, Kalakrithi or Alankara (or Indoor events, Athletics, Esports) as LIVE on the main site ---------- */
-let ldOpen=null,ldBusy=false;
+let ldOpen=null,ldBusy=false,ldSel="",ldDraft=null;   // ldSel: the day in "Time and venue"; ldDraft: what is typed there, not saved yet
 const ldName=x=>x.n+(x.day?" · "+x.day:"");
+const ldDate=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+/* each day's time and venue: shown on the website for every event of that day (an event's own, set in its screen, comes first) */
+function ldvHTML(cfg,on,td){
+ if(!EK.days.some(x=>x.k===ldSel))ldSel=(on[0]||EK.days.find(x=>x.d===td)||EK.days.find(x=>x.d>td)||EK.days[0]||{}).k||"";
+ const v=ldDraft&&ldDraft.k===ldSel?ldDraft:cfg.ldv[ldSel]||{time:"",venue:""},set=!!cfg.ldv[ldSel];
+ return `<div class="ldv"><h4>Time and venue of a day</h4><p class="hint">Shown on the website for every event of that day. An event that has its own time or venue (in its screen below) keeps its own.</p>
+  <label>Day<select data-ldk>${EK.days.map(x=>`<option value="${x.k}"${x.k===ldSel?" selected":""} data-sub="${esc((x.day?x.day+" · ":"")+ldDate(x.d)+(cfg.ldv[x.k]?" · set":""))}">${esc(x.n)}${x.day?" · "+esc(x.day):""}</option>`).join("")}</select></label>
+  <label>Time<input data-ldf="time" value="${esc(v.time||"")}" maxlength="60" placeholder="e.g. 9:00 AM – 5:00 PM"></label>
+  <label>Venue<input data-ldf="venue" value="${esc(v.venue||"")}" maxlength="120" placeholder="e.g. Main Auditorium"></label>
+  <div class="ldva"><button class="btn pri" data-lds>Save time and venue</button>${set?`<button class="btn" data-ldx>Clear</button>`:""}</div></div>`;
+}
 function renderDays(){
- const live=EKS.cfgOf(S.cfg).live,on=EK.days.filter(x=>EK.dayOn(live,x.k)),td=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+ const cfg=EKS.cfgOf(S.cfg),live=cfg.live,on=EK.days.filter(x=>EK.dayOn(live,x.k)),td=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
  if(ldOpen===null)ldOpen=on.length>0||EK.days.some(x=>x.d===td);
  $("#ldays").innerHTML=`<div class="card ldc"><button class="ldh" data-ldo aria-expanded="${ldOpen}"><span><b>Live days</b><small>${on.length?esc(on.map(ldName).join(", "))+(on.length===1?" is":" are")+" live on the website":"Show a whole day as live on the website"}</small></span><i class="cv" aria-hidden="true"></i></button>`+
   (ldOpen?`<p class="hint">Turn a day on when it starts: the LIVE tab shows it as one section listing that day’s events. It goes off when you turn it off, or by itself after the day. Results are still entered event by event below.</p>
-  <div class="ldg">${EK.days.map(x=>{const o=EK.dayOn(live,x.k);return `<button class="ldb${o?" on":""}" data-ld="${x.k}" aria-pressed="${o}"><span>${esc(x.n)}<small>${x.day?esc(x.day)+" · ":""}${new Date(x.d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}${x.d===td?" · today":""}</small></span><i>${o?"LIVE":"OFF"}</i></button>`}).join("")}</div>`:"")+`</div>`;
+  <div class="ldg">${EK.days.map(x=>{const o=EK.dayOn(live,x.k),tv=cfg.ldv[x.k];return `<button class="ldb${o?" on":""}" data-ld="${x.k}" aria-pressed="${o}"><span>${esc(x.n)}<small>${x.day?esc(x.day)+" · ":""}${ldDate(x.d)}${x.d===td?" · today":""}</small>${tv?`<small class="ldt">${esc([tv.time,tv.venue].filter(Boolean).join(" · "))}</small>`:""}</span><i>${o?"LIVE":"OFF"}</i></button>`}).join("")}</div>${ldvHTML(cfg,on,td)}`:"")+`</div>`;
 }
+/* saves the settings with one change; someone else's save just now is taken in and the change made again on it */
+async function ldSend(change){
+ const send=()=>{const c=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});Object.keys(c.live).forEach(q=>{if(!EK.dayOn(c.live,q))delete c.live[q]});   // drop days that have run out
+  change(c);return api("POST",{action:"saveConfig",cfg:c,rev:c.rev})};
+ let j=await send();if(j.status===409){S.cfg=j.cfg||{};j=await send()}
+ if(j.status===409)throw new Error("The settings are being changed right now. Tap it again.");
+ S.cfg=j.cfg;return j;
+}
+$("#ldays").addEventListener("change",e=>{if(e.target.matches("[data-ldk]")){ldSel=e.target.value;ldDraft=null;renderDays()}});
+$("#ldays").addEventListener("input",e=>{const f=e.target.dataset&&e.target.dataset.ldf;if(!f)return;const r=$("#ldays");
+ ldDraft={k:ldSel,time:r.querySelector('[data-ldf="time"]').value,venue:r.querySelector('[data-ldf="venue"]').value}});
 $("#ldays").addEventListener("click",async e=>{
  if(e.target.closest("[data-ldo]")){ldOpen=!ldOpen;return renderDays()}
+ const sv=e.target.closest("[data-lds],[data-ldx]");
+ if(sv&&!ldBusy){const k=ldSel,x=EK.days.find(d=>d.k===k);if(!x)return;const r=$("#ldays"),clear=sv.hasAttribute("data-ldx");
+  const time=clear?"":r.querySelector('[data-ldf="time"]').value.trim().slice(0,60),venue=clear?"":r.querySelector('[data-ldf="venue"]').value.trim().slice(0,120);
+  ldBusy=true;sv.disabled=true;
+  try{await ldSend(c=>{if(time||venue)c.ldv[k]={time,venue};else delete c.ldv[k]});ldDraft=null;
+   toast(time||venue?`${ldName(x)}: ${[time,venue].filter(Boolean).join(" · ")}. Every event of that day shows it on the website within about 10 seconds.`:`${ldName(x)}: time and venue cleared. Its events show their own again.`)}
+  catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;renderDays()}return}
  const b=e.target.closest("[data-ld]");if(!b||ldBusy)return;
  const k=b.dataset.ld,x=EK.days.find(d=>d.k===k),on=!EK.dayOn(EKS.cfgOf(S.cfg).live,k);
- const send=()=>{const c=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});Object.keys(c.live).forEach(q=>{if(!EK.dayOn(c.live,q))delete c.live[q]});   // drop days that have run out
-  if(on)c.live[k]=Date.now();else delete c.live[k];return api("POST",{action:"saveConfig",cfg:c,rev:c.rev})};
  ldBusy=true;b.disabled=true;
- try{let j=await send();if(j.status===409){S.cfg=j.cfg||{};j=await send()}   // someone saved the settings just now: apply the switch to theirs
-  if(j.status===409)throw new Error("The settings are being changed right now. Tap it again.");
-  S.cfg=j.cfg;toast(on?`${ldName(x)} is live on the website within about 10 seconds.`:`${ldName(x)} is no longer live.`)}
+ try{await ldSend(c=>{if(on)c.live[k]=Date.now();else delete c.live[k]});   // someone saved the settings just now: the switch is applied to theirs
+  toast(on?`${ldName(x)} is live on the website within about 10 seconds.`:`${ldName(x)} is no longer live.`)}
  catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;renderDays()}});
 {const k=store.get("ek-admin-key");if(k){KEY=k;$("#le").textContent="Opening…";api("POST",{action:"check"}).then(()=>{$("#le").textContent="";start()}).catch(e=>{if(!e.silent)$("#le").textContent=e.message})}}
 
@@ -218,8 +244,10 @@ function renderEvent(){
  ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
  <div class="card"><h3>Points from this ${W}</h3><div id="res" class="reswrap"></div></div>
  ${E?`<div class="card"><h3>On the schedule card</h3>
-  <label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${e.c===5?"Online":"e.g. Main Auditorium"}" maxlength="120"></label>
-  <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
+  ${(()=>{const dk=EK.dayFor(cur.id),dv=dk&&EKS.cfgOf(S.cfg).ldv[dk]||{},dx=dk&&EK.days.find(x=>x.k===dk);
+   return `<label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${esc(dv.venue||(e.c===5?"Online":"e.g. Main Auditorium"))}" maxlength="120"></label>
+  <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(dv.time||e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
+  ${dv.time||dv.venue?`<p class="hint">Left empty, this event shows the time and venue of ${esc(ldName(dx))} (Live days, at the top of Scores).</p>`:""}`})()}
   <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>
  ${spOf(cur.id)&&!r.rounds.some(x=>Object.keys(x.sc||{}).length||x.live)?"":`<details class="card" id="livebox" ${liveOpen?"open":""}><summary><h3>Live scores and marks <small>(optional)</small></h3></summary>
   <p class="hint">For the LIVE tab and to fill the placings from marks. Not needed if you only enter the result.</p>

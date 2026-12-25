@@ -785,3 +785,15 @@ test("public standings: each team's points carry when they were added (newest fi
   assert.deepEqual(at, { eold: 1000, enew: 3000, "": 4000 });   // completed time, not a later save; an event's own adjustment does not move it
   assert.deepEqual(t.ev.slice().sort((a, b) => b.at - a.at).map((e) => e.id), ["", "enew", "eold"]);
 });
+
+test("settings: each live day keeps a time and venue, and the public view carries them", async () => {
+  const c = EKS.cleanCfg({ ldv: { c2d1: { time: " 9:00 AM – 5:00 PM ", venue: "Main Auditorium" }, esports: { time: "", venue: "Lab 3" }, empty: { time: "", venue: "" }, "Bad Key!": { time: "x" } } });
+  assert.deepEqual(c.ldv, { c2d1: { time: "9:00 AM – 5:00 PM", venue: "Main Auditorium" }, esports: { time: "", venue: "Lab 3" } });
+  assert.deepEqual(EKS.publicView({ ev: {}, adj: [], cfg: c }, 1).ldv, c.ldv);
+  process.env.ADMIN_PASSCODE = "pw"; process.env.KV_REST_API_URL = "https://fake.upstash"; process.env.KV_REST_API_TOKEN = "t";
+  globalThis.fetch = fakeRedis();
+  const admin = require(path.join(root, "api/admin.js"));
+  const r = await call(admin, { method: "POST", key: "pw", body: { action: "saveConfig", cfg: { ldv: { c0d1: { time: "10 AM", venue: "Open Air Theatre" } } }, rev: 0 } });
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.json.cfg.ldv, { c0d1: { time: "10 AM", venue: "Open Air Theatre" } });
+});

@@ -36,10 +36,11 @@ const EK=(()=>{
   days.push({k:"c"+c+"d"+(i+1),n,day:"Day "+(i+1),c,d,ids:order.filter(e=>e.c===c&&e.d===d).map(e=>e.id)})));
  [["indoor","Indoor events",e=>e.c===3&&e.g==="Indoor"],["athletics","Athletics",e=>e.c===3&&/^athletics$/i.test(e.n)],["esports","Esports",e=>e.c===3&&e.g==="Esports"]].forEach(([k,n,f])=>{
   const l=order.filter(f);if(l.length)days.push({k,n,day:"",c:3,d:l[0].d,ids:l.map(e=>e.id)})});
+ const dayK={};days.forEach(x=>x.ids.forEach(i=>{if(!dayK[i])dayK[i]=x.k}));const dayFor=i=>dayK[i]||"";   // an event's live day (key), if it has one
  const ist=t=>new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
  const dayOn=(ld,k,now)=>!!(ld&&ld[k]&&ist(ld[k])===ist(now||Date.now()));   // on until switched off, or until the day it was switched on is over (India time)
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
  const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
- return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs,days,dayOn,ist};
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs,days,dayOn,dayFor,ist};
 })();

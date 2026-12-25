@@ -21,11 +21,12 @@
      They count at once, whatever the event's status.
    Settings: { powers: {"POWER NAME": "Team"}, enigma: true | false, hold: [category numbers kept off the main site],
                hid: [ids of those categories' events, worked out by the scoring site], live: {live-day key: time switched on},
+               ldv: {live-day key: {time, venue}} (shown for every event of that day unless the event has its own),
                mode/pts (old records only), rev }
      Enigma active: the ENIGMA holder's numbers are removed from the public view. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=11;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=12;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -93,7 +94,8 @@ function cleanCfg(x){
  const hold=[...new Set((Array.isArray(x.hold)?x.hold:[]).map(Number).filter(v=>Number.isInteger(v)&&v>=0&&v<10))].sort();
  const hid=hold.length?[...new Set((Array.isArray(x.hid)?x.hid:[]).map(v=>str(v,40)).filter(v=>/^[a-z][0-9a-z]{1,39}$/.test(v)))].slice(0,600):[];
  const live={};Object.keys(obj(x.live)).slice(0,30).forEach(k=>{const v=+x.live[k];if(/^[a-z0-9]{1,16}$/.test(k)&&Number.isFinite(v)&&v>0)live[k]=v});
- return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid,live};
+ const ldv={};Object.keys(obj(x.ldv)).slice(0,30).forEach(k=>{const v=obj(x.ldv[k]),time=str(v.time,60),venue=str(v.venue,120);if(/^[a-z0-9]{1,16}$/.test(k)&&(time||venue))ldv[k]={time,venue}});
+ return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid,live,ldv};
 }
 function cfgOf(c){const o=cleanCfg(c);o.rev=c&&c.rev||0;return o}
 
@@ -201,7 +203,7 @@ function publicView(state,now){
   return o});
  /* knockout fixtures (bracket.js) switched on for the website; the main site works out each bracket from them and the matches */
  const kt=(Array.isArray(state.kt)?state.kt:[]).filter(t=>t&&t.id&&t.show&&t.ev&&!HELD.has(t.ev)).map(t=>({id:t.id,ev:t.ev,sp:t.sp,div:t.div||"",slots:t.slots,third:!!t.third,sch:t.sch||{},c:t.c||0}));
- return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,kt,ld:cfg.live};
+ return{cv:CV,v:now||0,powers:cfg.powers,hidden:H,ev,teams,notes,mt,kt,ld:cfg.live,ldv:cfg.ldv};
 }
 return{CV,DEF_PTS,cleanEvent,cleanCard,cleanAdj,cleanNote,cleanCfg,cfgOf,computeEvent,overall,publicView,hiddenTeam,divsOf};
 });

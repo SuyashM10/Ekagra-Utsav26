@@ -56,7 +56,11 @@ const V={
  list:(i,j)=>{const c=CATS[i],g=G(i,j);
   return head(i,j!==""?c.sec[j].n:c.n.toUpperCase(),1)+`<div class="sub">LIST OF EVENTS</div>`+(i===5?`<div class="ch"><span>EVENT</span><span>SUBMISSION DATE</span></div>`:"")+(g.length?g.map(x=>(x.g?`<div class="sub">${x.g.toUpperCase()}${x.d?" · "+x.d:""}</div>`:"")+x.e.map(e=>`<div class="ln"><span>${e.n}</span>${e.d||e.t?`<small>${[e.d,e.t].filter(Boolean).join(" · ")}</small>`:""}</div>`+subl(i,e.n)).join("")).join(""):none("Events will be announced here soon."))}
 };
-$("#grid").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const i=+b.dataset.c;st=[()=>V.menu(i)];paint()};
+/* a card flips like a playing card as its panel opens (none for visitors whose phone asks for less motion) */
+const RMQ=matchMedia("(prefers-reduced-motion:reduce)");
+function flipOpen(c,open,again){if(RMQ.matches||c.classList.contains("flp")){open();return}
+ c.classList.add("flp");setTimeout(()=>{open();const n=again&&again();if(n&&n!==c){n.classList.add("flpb");setTimeout(()=>n.classList.remove("flpb"),320)}},230);setTimeout(()=>c.classList.remove("flp"),560)}
+$("#grid").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const i=+b.dataset.c;flipOpen(b,()=>{st=[()=>V.menu(i)];paint()})};
 const SPV=i=>{const p=SP[i],pt=lv()&&lv().power(p.n)!==undefined?lv().power(p.n):p.team,ti=TEAMS.findIndex(m=>m.n===pt);   // holder set in the scoring site wins over data.js
  return `<div class="sh-h"><div class="th ${p.c}"></div><h2>${p.n}</h2><button class="x" data-a="cl" aria-label="Close">×</button></div><div class="sub">POWER</div><div class="ln"><span>${p.e}</span></div><div class="sub">ALLOTTED TO</div>`+(ti>=0?(TEAMS[ti].bn?`<div class="ta"><img class="tab" src="assets/img/teams/${TEAMS[ti].bn}" alt="${TEAMS[ti].n}" decoding="async"></div>`:`<div class="ta"><div class="tl ${TEAMS[ti].c}"></div><span>${TEAMS[ti].n}</span></div>`):none("Not allotted yet."))+`<div class="sub">RULES</div>`+(p.rules&&p.rules.length?`<ul class="rul">${p.rules.map(x=>`<li>${x}</li>`).join("")}</ul>`:none("Rules will be announced soon."))+(p.ex?`<div class="sub">EXAMPLE</div><p class="rt">${p.ex}</p>`:"")};
 const GC={"Kalakrithi":"#e8604f","Alankara":"#e0b872","Alterverse":"#e29a52","Simhastra":"#d3b25f"};
@@ -65,14 +69,14 @@ const TV=i=>{const m=TEAMS[i],d=LOTS[m.n]||{},ks=Object.keys(d).filter(k=>d[k].l
 $("#sheet").addEventListener("click",e=>{const h=e.target.closest(".ah");if(!h)return;const was=h.getAttribute("aria-expanded")==="true";
  document.querySelectorAll("#sheet .ah").forEach(x=>{x.setAttribute("aria-expanded","false");x.nextElementSibling.hidden=true});
  if(!was){h.setAttribute("aria-expanded","true");h.nextElementSibling.hidden=false;setTimeout(()=>h.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}});
-$("#pgrid").onclick=e=>{const b=e.target.closest("[data-p]");if(b){st=[()=>SPV(+b.dataset.p)];paint()}};
+$("#pgrid").onclick=e=>{const b=e.target.closest("[data-p]");if(b)flipOpen(b,()=>{st=[()=>SPV(+b.dataset.p)];paint()})};
 /* The Royal Deck: the three suits; the tapped one opens its five cards in a panel under the row, pointing at it */
 let deckOpen=-1;
 const deckHTML=()=>DECK.map((d,i)=>`<button class="cd dk-${d.k}" data-dk="${i}" aria-expanded="${deckOpen===i}" aria-controls="dkp"><i><h3>${d.n}</h3><p>${d.t}</p></i></button>`).join("")+
  (deckOpen<0?"":`<div class="kcp p${deckOpen} dkp" id="dkp" role="region" aria-label="${DECK[deckOpen].n}: ${DECK[deckOpen].t}"><div class="dkg">${DECK[deckOpen].cards.map((n,j)=>`<div class="cd dk-${DECK[deckOpen].k}-${j+1}"><i><h3>${n}</h3></i></div>`).join("")}</div></div>`);
 if(DECK_ON){$(".rdh").hidden=false;$("#deck").hidden=false;$("#deck").innerHTML=deckHTML()}   // DECK_ON (data.js) keeps the whole section hidden until it is revealed
-$("#deck").onclick=e=>{const b=e.target.closest("[data-dk]");if(!b)return;const i=+b.dataset.dk;deckOpen=deckOpen===i?-1:i;$("#deck").innerHTML=deckHTML();
- const p=document.getElementById("dkp");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
+$("#deck").onclick=e=>{const b=e.target.closest("[data-dk]");if(!b)return;const i=+b.dataset.dk;
+ flipOpen(b,()=>{deckOpen=deckOpen===i?-1:i;$("#deck").innerHTML=deckHTML();const p=document.getElementById("dkp");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"})},()=>$(`#deck [data-dk="${i}"]`))};   // the suit is drawn again: the new one finishes the flip
 $("#tgrid").onclick=e=>{const b=e.target.closest("[data-t]");if(b){st=[()=>TV(+b.dataset.t)];paint()}};
 let lt=0,lx=0,ly=0,lf=0;const cardOf=e=>e.target.closest&&e.target.closest(".cd");
 const zoom=c=>{const k=[...c.classList].find(x=>/^([as]\d|dk-[a-z]+(-\d)?)$/.test(x));   // category, power and Royal Deck art

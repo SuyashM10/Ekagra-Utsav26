@@ -816,6 +816,43 @@ let holdDraft=null,openSt="";
 const holdIds=h=>[...EK.ev.filter(e=>h.has(e.c)).map(e=>e.id),...RULES.AWARDS.filter(a=>h.has(a.c)).map(a=>a.id)];
 function heldCat(id){const c=EKS.cfgOf(S.cfg);if(!c.hid.includes(id))return"";const m=meta(id);return CATS[m.c]?CATS[m.c].n:"This category"}
 const host=n=>{const t=TEAMS.find(x=>x.n===n);return t&&t.with||n};   // marks of a team counted under another (Invincibles → SOS)
+/* ---------- the standings at the end of a day: everything counted up to and including that day.
+   An event counts on its date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards
+   (and entries with no date) on the day they were saved; Batch Money Collection from the start; an adjustment on its event's
+   day, else on the day it was added. ---------- */
+let stDay="";
+const istDay=t=>t?new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}):"";
+function dayOfId(id){   // "0": counted from the start
+ if(!id)return"";const e=EK.byId[id];if(e)return e.d||"";const r=S.ev[id]||{};
+ if(isX(id))return EK.xgrp(id,r)==="bmc"?"0":r.date||istDay(r.dn||r.at)||"0";
+ return istDay(r.dn||r.at);
+}
+const adjDay=a=>a.ev&&dayOfId(a.ev)||istDay(a.at);
+function totalsTo(D,before){   // each batch's total up to the end of day D (before: up to the day before)
+ const ok=d=>!d||(before?d<D:d<=D),ev={};Object.keys(S.ev).forEach(id=>{if(ok(dayOfId(id)))ev[id]=S.ev[id]});
+ const all=EKS.overall(Object.assign({},S,{ev,adj:S.adj.filter(a=>ok(adjDay(a)))})),T={};TN.forEach(n=>T[n]=0);
+ Object.values(all).forEach(t=>{const n=host(t.n);T[n]=Math.round(((T[n]||0)+t.total)*100)/100});return T;
+}
+function dayHTML(){
+ const td=istDay(Date.now()),days=DAYS.filter(d=>d<=td);if(!days.length)return"";
+ if(!days.includes(stDay))stDay=days[days.length-1];
+ const T=totalsTo(stDay),P=totalsTo(stDay,true),rank=X=>{const l=Object.keys(X).sort((a,b)=>X[b]-X[a]||TN.indexOf(a)-TN.indexOf(b)),r={};l.forEach((n,i)=>r[n]=i&&X[l[i-1]]===X[n]?r[l[i-1]]:i+1);return[l,r]};
+ const[l,R]=rank(T),[,R0]=rank(P),first=stDay===days[0]||!Object.values(P).some(Boolean);
+ const done=id=>{const r=S.ev[id];return r&&(r.st==="done"||isX(id)||isA(id))};
+ const gives=id=>Object.values(EKS.overall({ev:{[id]:S.ev[id]},adj:[],cfg:S.cfg})).some(t=>t.total);
+ const on=Object.keys(S.ev).filter(id=>dayOfId(id)===stDay&&done(id)&&gives(id)).map(id=>meta(id).title||meta(id).name),na=S.adj.filter(a=>adjDay(a)===stDay).length;
+ if(na)on.push(na+" adjustment"+(na>1?"s":""));
+ const open=EK.order.filter(e=>e.d===stDay&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
+ const dd=dparts(stDay);
+ return `<div class="card sday"><h3>Standings at the end of a day</h3>
+  <p class="hint">Each batch’s total once everything up to that day is in. Events count on their date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p>
+  <label>Day<select data-sday2>${days.slice().reverse().map(d=>`<option value="${d}"${d===stDay?" selected":""} data-sub="${esc(dparts(d).long+(d===td?" · today":""))}">${esc(dparts(d).full)}</option>`).join("")}</select></label>
+  <div class="sdt" role="table" aria-label="Standings at the end of ${esc(dd.full)}"><div class="sdr sdh" role="row"><span role="columnheader">#</span><span role="columnheader">Batch</span><span role="columnheader">That day</span><span role="columnheader">Total</span></div>
+  ${l.map(n=>{const g=Math.round((T[n]-P[n])*100)/100,mv=first?0:R0[n]-R[n];
+   return `<div class="sdr" role="row"><span class="srk" role="cell">${R[n]}${mv?`<i class="${mv>0?"up":"dn"}" aria-label="${mv>0?"up":"down"} ${Math.abs(mv)}">${mv>0?"▲":"▼"}${Math.abs(mv)}</i>`:""}</span><span class="snm" role="cell">${esc((TEAMS.find(t=>t.n===n)||{}).sh||n)}</span><span class="sdg${g>0?" pos":g<0?" neg":""}" role="cell">${g?(g>0?"+":"")+EK.fmt(g):"–"}</span><b role="cell">${EK.fmt(T[n])}</b></div>`}).join("")}</div>
+  <p class="hint"><b>Counted on ${esc(dd.dm)}:</b> ${on.length?esc(on.join(", ")):"nothing yet"}.</p>
+  ${open.length?`<p class="hint sdo"><b>Not completed yet${stDay<td?" (counted on its day once it is)":""}:</b> ${esc(open.map(e=>e.n).join(", "))}.</p>`:""}</div>`;
+}
 function renderStand(){
  const cfg=EKS.cfgOf(S.cfg),H=EKS.hiddenTeam(cfg),held=new Set(cfg.hid),hold=holdDraft||(holdDraft=new Set(cfg.hold));
  const all=EKS.overall(S),T={};TN.forEach(n=>T[n]={n,total:0,ev:{}});
@@ -835,13 +872,14 @@ function renderStand(){
    return `<div class="str${o?" o":""}"><button class="sthd" data-st="${esc(r.n)}" aria-expanded="${o}"><span class="srk">${r.rank}</span><span class="snm">${esc(r.n)}${diff?`<small>${diff}</small>`:""}</span><b class="stt">${EK.fmt(r.total)}<small>pts</small></b><i class="cv" aria-hidden="true"></i></button>`+
     (o?`<div class="stb">${ids.length?ids.map(id=>{const [a,c]=evName(id),t=when(id,r.n);return `<div class="ste"><div>${esc(a)}${held.has(id)?'<span class="tag">Off main site</span>':""}<small>${esc([c,t?"added "+tlabel(t):""].filter(Boolean).join(" · "))}</small></div><b class="${r.ev[id]<0?"neg":"pos"}">${pts(r.ev[id])}</b></div>`}).join(""):`<p class="hint">No points yet.</p>`}</div>`:"")+`</div>`}).join("")}</div>
   <button class="btn" data-sa="ref">Refresh</button></div>
+ ${dayHTML()}
  <div class="card"><h3>Keep off the main site</h3>
   <p class="hint">Results in a ticked category are saved and counted in the standings above, but the main site shows nothing of them (no LIVE, results or points) until you untick it and save. Use it to keep Alankara a surprise, then reveal everything at once.</p>
   ${HOLDC.map(c=>`<label class="chk"><input type="checkbox" data-hold="${c}" ${hold.has(c)?"checked":""}> ${esc(CATS[c].n)}${cfg.hold.includes(c)?' <span class="tag">Kept off now</span>':""}</label>`).join("")}
   <button class="btn pri" data-sa="hold">Save</button></div>`;
 }
 {const el=$("#t-stand");
- el.addEventListener("change",e=>{const t=e.target;if(t.dataset.hold===undefined)return;const c=+t.dataset.hold;t.checked?holdDraft.add(c):holdDraft.delete(c)});
+ el.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-sday2]")){stDay=t.value;return renderStand()}if(t.dataset.hold===undefined)return;const c=+t.dataset.hold;t.checked?holdDraft.add(c):holdDraft.delete(c)});
  el.addEventListener("click",async e=>{
   const h=e.target.closest("[data-st]");if(h){openSt=openSt===h.dataset.st?"":h.dataset.st;return renderStand()}
   const b=e.target.closest("[data-sa]");if(!b)return;

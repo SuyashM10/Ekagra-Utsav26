@@ -8,6 +8,7 @@
 //   POST {action:"addAdj", adj:{ev, n, pts, note}} -> { ok, adj }   adjustment (Adjust scores page); counts at once
 //   POST {action:"delAdj", aid}           -> { ok }
 //   POST {action:"addNote", note:{text, imp}} -> { ok, note }   notice board on the main site (the 5 newest are shown)
+//   POST {action:"editNote", nid, note:{text, imp}} -> { ok, note }   a posted notice, corrected (keeps its place and time)
 //   POST {action:"delNote", nid}          -> { ok }
 //   POST {action:"saveMatch", m, rev}    -> { ok, m }       409 { conflict, m }   a match scoreboard (sports.js); no m.id = new match
 //   POST {action:"delMatch", mid, rev}    -> { ok }          409 { conflict, m }   (a match of a knockout fixture cannot be deleted: reset it)
@@ -96,6 +97,18 @@ module.exports = async (req, res) => {
       if (!note) return send(res, 400, { error: "Write the notice first." });
       note.id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
       note.at = Date.now();
+      await redis([["HSET", K.nb, note.id, JSON.stringify(note)]]);
+      await publish(await loadState());
+      return send(res, 200, { ok: true, note });
+    }
+    if (a === "editNote") {
+      if (!NID.test(String(b.nid))) return send(res, 400, { error: "Unknown notice." });
+      const note = EKS.cleanNote(b.note);
+      if (!note) return send(res, 400, { error: "Write the notice first." });
+      const [was] = await redis([["HGET", K.nb, b.nid]]);
+      const old = parse(was, null);
+      if (!old) return send(res, 404, { error: "This notice was deleted on another device." });
+      Object.assign(note, { id: b.nid, at: old.at || Date.now(), ed: Date.now() });
       await redis([["HSET", K.nb, note.id, JSON.stringify(note)]]);
       await publish(await loadState());
       return send(res, 200, { ok: true, note });

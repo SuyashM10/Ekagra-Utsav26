@@ -338,6 +338,13 @@ test("API: notices can be posted and deleted", async () => {
   assert.equal((await call(admin, { key: "pw" })).json.notes.length, 1);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addNote", note: { text: " " } } })).code, 400);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "delNote", nid: "bad id" } })).code, 400);
+  // a notice corrected: same id and time, new text, still one notice
+  const e = await call(admin, { method: "POST", key: "pw", body: { action: "editNote", nid: r.json.note.id, note: { text: "Cricket final at 5 PM", imp: false } } });
+  assert.equal(e.code, 200);
+  assert.deepEqual([e.json.note.id, e.json.note.at, e.json.note.text, e.json.note.imp], [r.json.note.id, r.json.note.at, "Cricket final at 5 PM", false]);
+  assert.deepEqual((await call(pub)).json.notes.map((n) => [n.text, n.imp]), [["Cricket final at 5 PM", false]]);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "editNote", nid: r.json.note.id, note: { text: "" } } })).code, 400);
+  assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "editNote", nid: "n" + "zzzz9", note: { text: "x" } } })).code, 404);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "delNote", nid: r.json.note.id } })).code, 200);
   assert.equal((await call(pub)).json.notes.length, 0);
   assert.equal((await call(admin, { method: "POST", key: "pw", body: { action: "addNote", note: { text: "x" } } })).code, 200);

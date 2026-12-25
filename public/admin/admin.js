@@ -1,8 +1,10 @@
 /* EKAGRA UTSAV’26 - scoring site (/admin).
-   Scores tab: pick an event (Batch Money Collection, Overall awards, Cheering, Ace of the Day, Surprise Event, or a day, then its event) and its scoring card loads (rules.js: placings, special mentions, jackpot, marathon, direct points),
+   Scores tab: opens on Today (search, what is still to do, today's events and live days, recently opened); "All days" / "Points entries" open the full list.
+   Picking an event (Batch Money Collection, Overall awards, Cheering, Ace of the Day, Surprise Event, or a day, then its event) loads its scoring card (rules.js: placings, special mentions, jackpot, marathon, direct points),
    plus optional live scores (teams, rounds, marks) for the LIVE tab. Save writes to /api/admin; the public site shows it within ~10 s.
-   Adjust scores (button in the top bar): manual +/- points for any team, tied to an event or general; they count at once.
-   Superpowers tab: who holds each power, and Enigma on/off. Notices tab: the notice board on the main site's schedule page.
+   Adjust scores (from an event, filled in, or the top-bar button): manual +/- points for any team, tied to an event or general; they count at once.
+   Standings tab: one table, as of now or the end of a day. Powers tab: who holds each power, Enigma on/off, categories kept off the main site.
+   Notices tab: the notice board on the main site's schedule page (post, correct, delete).
    Needs data.js, core.js (EK), rules.js (RULES) and scoring.js (EKS) loaded first. */
 (()=>{
 const $=s=>document.querySelector(s),esc=EK.esc,TN=TEAMS.filter(t=>!t.with).map(t=>t.n);   // teams scored on their own (with:"…" in data.js = marks entered under that team)
@@ -90,7 +92,7 @@ function prepare(id,r){
  return changed;
 }
 
-let KEY="",S={ev:{},cfg:{},adj:[],notes:[],mt:[],kt:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="";
+let KEY="",S={ev:{},cfg:{},adj:[],notes:[],mt:[],kt:[]},cur=null,dirty=false,saving=false,clearArm=0,conflictRec=undefined,cfgDraft=null,tab="scores",liveOpen=false,adjDel="",view="home";   // view: "home" (Today) or "event" (an event open)
 
 /* ---------- talking to the API ---------- */
 async function api(method,body){
@@ -115,29 +117,25 @@ $("#out").onclick=()=>{if(dirty&&!confirm("You have unsaved changes. Log out any
 async function start(){
  $("#login").hidden=true;$("#app").hidden=false;$("#out").hidden=false;$("#adjcta").hidden=false;
  try{await refresh()}catch(e){if(!e.silent)toast(e.message,1);return}
- openEvent(defaultEvent());showTab("scores");
+ view="home";showTab("scores");
 }
-/* ---------- live days: one switch shows a whole day of Akshara, Kalakrithi or Alankara (or Indoor events, Athletics, Esports) as LIVE on the main site ---------- */
-let ldOpen=null,ldBusy=false,ldSel="",ldDraft=null;   // ldSel: the day in "Time and venue"; ldDraft: what is typed there, not saved yet
+/* ---------- live days: one switch shows a whole day of Akshara, Kalakrithi or Alankara (or Indoor events, Athletics, Esports) as LIVE on the main site.
+   The switches sit on Today (today's) and at the top of each day in the event list, each with that day's time and venue. ---------- */
+let ldBusy=false,ldEd="",ldDraft=null;   // ldEd: the live day whose time and venue are open; ldDraft: what is typed there, not saved yet
 const ldName=x=>x.n+(x.day?" · "+x.day:"");
-const ldDate=d=>new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
-/* each day's time and venue: shown on the website for every event of that day (an event's own, set in its screen, comes first) */
-function ldvHTML(cfg,on,td){
- if(!EK.days.some(x=>x.k===ldSel))ldSel=(on[0]||EK.days.find(x=>x.d===td)||EK.days.find(x=>x.d>td)||EK.days[0]||{}).k||"";
- const v=ldDraft&&ldDraft.k===ldSel?ldDraft:cfg.ldv[ldSel]||{time:"",venue:""},set=!!cfg.ldv[ldSel];
- return `<div class="ldv"><h4>Time and venue of a day</h4><p class="hint">Shown on the website for every event of that day. An event that has its own time or venue (in its screen below) keeps its own.</p>
-  <label>Day<select data-ldk>${EK.days.map(x=>`<option value="${x.k}"${x.k===ldSel?" selected":""} data-sub="${esc((x.day?x.day+" · ":"")+ldDate(x.d)+(cfg.ldv[x.k]?" · set":""))}">${esc(x.n)}${x.day?" · "+esc(x.day):""}</option>`).join("")}</select></label>
+const ldOfDate=d=>EK.days.filter(x=>x.d===d||x.ids.some(i=>EK.byId[i]&&EK.byId[i].d===d));   // a group (Esports…) shows on each of its days
+function ldBlock(d,title){
+ const l=ldOfDate(d);if(!l.length)return"";const cfg=EKS.cfgOf(S.cfg);
+ return `<div class="ldk">${title?`<p class="hlab">${title}</p>`:""}${l.map(x=>{const o=EK.dayOn(cfg.live,x.k),tv=cfg.ldv[x.k],ed=ldEd===x.k,tvs=tv?[tv.time,tv.venue].filter(Boolean).join(" · "):"";
+  return `<div class="ldr${o?" on":""}"><button class="ldb${o?" on":""}" data-ld="${x.k}" aria-pressed="${o}"><span>${esc(ldName(x))}<small>${o?"Live on the website now: tap to turn off":"Tap to show the whole day as live"}</small></span><i>${o?"LIVE":"OFF"}</i></button>
+   <button class="ldtv${tv?" set":""}" data-ldedit="${x.k}" aria-expanded="${ed}"><span>${tvs?esc(tvs):"Time and venue of the day"}</span><i class="cv" aria-hidden="true"></i></button>${ed?ldForm(x,cfg):""}</div>`}).join("")}</div>`;
+}
+function ldForm(x,cfg){const v=ldDraft&&ldDraft.k===x.k?ldDraft:cfg.ldv[x.k]||{time:"",venue:""},set=!!cfg.ldv[x.k];
+ return `<div class="ldv"><p class="hint">Shown on the website for every event of ${esc(ldName(x))}. An event with its own time or venue (in its screen) keeps its own.</p>
   <label>Time<input data-ldf="time" value="${esc(v.time||"")}" maxlength="60" placeholder="e.g. 9:00 AM – 5:00 PM"></label>
   <label>Venue<input data-ldf="venue" value="${esc(v.venue||"")}" maxlength="120" placeholder="e.g. Main Auditorium"></label>
-  <div class="ldva"><button class="btn pri" data-lds>Save time and venue</button>${set?`<button class="btn" data-ldx>Clear</button>`:""}</div></div>`;
-}
-function renderDays(){
- const cfg=EKS.cfgOf(S.cfg),live=cfg.live,on=EK.days.filter(x=>EK.dayOn(live,x.k)),td=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
- if(ldOpen===null)ldOpen=on.length>0||EK.days.some(x=>x.d===td);
- $("#ldays").innerHTML=`<div class="card ldc"><button class="ldh" data-ldo aria-expanded="${ldOpen}"><span><b>Live days</b><small>${on.length?esc(on.map(ldName).join(", "))+(on.length===1?" is":" are")+" live on the website":"Show a whole day as live on the website"}</small></span><i class="cv" aria-hidden="true"></i></button>`+
-  (ldOpen?`<p class="hint">Turn a day on when it starts: the LIVE tab shows it as one section listing that day’s events. It goes off when you turn it off, or by itself after the day. Results are still entered event by event below.</p>
-  <div class="ldg">${EK.days.map(x=>{const o=EK.dayOn(live,x.k),tv=cfg.ldv[x.k];return `<button class="ldb${o?" on":""}" data-ld="${x.k}" aria-pressed="${o}"><span>${esc(x.n)}<small>${x.day?esc(x.day)+" · ":""}${ldDate(x.d)}${x.d===td?" · today":""}</small>${tv?`<small class="ldt">${esc([tv.time,tv.venue].filter(Boolean).join(" · "))}</small>`:""}</span><i>${o?"LIVE":"OFF"}</i></button>`}).join("")}</div>${ldvHTML(cfg,on,td)}`:"")+`</div>`;
-}
+  <div class="ldva"><button class="btn pri" data-lds="${x.k}">Save time and venue</button>${set?`<button class="btn" data-ldx="${x.k}">Clear</button>`:""}</div></div>`}
+const ldRedraw=()=>{if(pk.open)renderPicker();else if(view==="home")renderHome()};
 /* saves the settings with one change; someone else's save just now is taken in and the change made again on it */
 async function ldSend(change){
  const send=()=>{const c=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});Object.keys(c.live).forEach(q=>{if(!EK.dayOn(c.live,q))delete c.live[q]});   // drop days that have run out
@@ -146,35 +144,36 @@ async function ldSend(change){
  if(j.status===409)throw new Error("The settings are being changed right now. Tap it again.");
  S.cfg=j.cfg;return j;
 }
-$("#ldays").addEventListener("change",e=>{if(e.target.matches("[data-ldk]")){ldSel=e.target.value;ldDraft=null;renderDays()}});
-$("#ldays").addEventListener("input",e=>{const f=e.target.dataset&&e.target.dataset.ldf;if(!f)return;const r=$("#ldays");
- ldDraft={k:ldSel,time:r.querySelector('[data-ldf="time"]').value,venue:r.querySelector('[data-ldf="venue"]').value}});
-$("#ldays").addEventListener("click",async e=>{
- if(e.target.closest("[data-ldo]")){ldOpen=!ldOpen;return renderDays()}
- const sv=e.target.closest("[data-lds],[data-ldx]");
- if(sv&&!ldBusy){const k=ldSel,x=EK.days.find(d=>d.k===k);if(!x)return;const r=$("#ldays"),clear=sv.hasAttribute("data-ldx");
-  const time=clear?"":r.querySelector('[data-ldf="time"]').value.trim().slice(0,60),venue=clear?"":r.querySelector('[data-ldf="venue"]').value.trim().slice(0,120);
-  ldBusy=true;sv.disabled=true;
-  try{await ldSend(c=>{if(time||venue)c.ldv[k]={time,venue};else delete c.ldv[k]});ldDraft=null;
-   toast(time||venue?`${ldName(x)}: ${[time,venue].filter(Boolean).join(" · ")}. Every event of that day shows it on the website within about 10 seconds.`:`${ldName(x)}: time and venue cleared. Its events show their own again.`)}
-  catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;renderDays()}return}
- const b=e.target.closest("[data-ld]");if(!b||ldBusy)return;
- const k=b.dataset.ld,x=EK.days.find(d=>d.k===k),on=!EK.dayOn(EKS.cfgOf(S.cfg).live,k);
- ldBusy=true;b.disabled=true;
- try{await ldSend(c=>{if(on)c.live[k]=Date.now();else delete c.live[k]});   // someone saved the settings just now: the switch is applied to theirs
-  toast(on?`${ldName(x)} is live on the website within about 10 seconds.`:`${ldName(x)} is no longer live.`)}
- catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;renderDays()}});
+{const ts=$("#t-scores");
+ ts.addEventListener("input",e=>{const f=e.target.dataset&&e.target.dataset.ldf;if(!f||!ldEd)return;const r=e.target.closest(".ldv");
+  ldDraft={k:ldEd,time:r.querySelector('[data-ldf="time"]').value,venue:r.querySelector('[data-ldf="venue"]').value}});
+ ts.addEventListener("click",async e=>{
+  const te=e.target.closest("[data-ldedit]");if(te){const k=te.dataset.ldedit;ldEd=ldEd===k?"":k;ldDraft=null;return ldRedraw()}
+  const sv=e.target.closest("[data-lds],[data-ldx]");
+  if(sv&&!ldBusy){const clear=sv.hasAttribute("data-ldx"),k=clear?sv.dataset.ldx:sv.dataset.lds,x=EK.days.find(d=>d.k===k);if(!x)return;const r=sv.closest(".ldv");
+   const time=clear?"":r.querySelector('[data-ldf="time"]').value.trim().slice(0,60),venue=clear?"":r.querySelector('[data-ldf="venue"]').value.trim().slice(0,120);
+   ldBusy=true;sv.disabled=true;
+   try{await ldSend(c=>{if(time||venue)c.ldv[k]={time,venue};else delete c.ldv[k]});ldDraft=null;ldEd="";
+    toast(time||venue?`${ldName(x)}: ${[time,venue].filter(Boolean).join(" · ")}. Every event of that day shows it on the website within about 10 seconds.`:`${ldName(x)}: time and venue cleared. Its events show their own again.`)}
+   catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;ldRedraw()}return}
+  const b=e.target.closest("[data-ld]");if(!b||ldBusy)return;
+  const k=b.dataset.ld,x=EK.days.find(d=>d.k===k),on=!EK.dayOn(EKS.cfgOf(S.cfg).live,k);
+  ldBusy=true;b.disabled=true;
+  try{await ldSend(c=>{if(on)c.live[k]=Date.now();else delete c.live[k]});   // someone saved the settings just now: the switch is applied to theirs
+   toast(on?`${ldName(x)} is live on the website within about 10 seconds.`:`${ldName(x)} is no longer live.`)}
+  catch(err){if(!err.silent)toast(err.message,1)}finally{ldBusy=false;ldRedraw()}});
+}
 {const k=store.get("ek-admin-key");if(k){KEY=k;$("#le").textContent="Opening…";api("POST",{action:"check"}).then(()=>{$("#le").textContent="";start()}).catch(e=>{if(!e.silent)$("#le").textContent=e.message})}}
 
 /* ---------- tabs (Adjust scores opens from the top-bar button) ---------- */
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)showTab(b.dataset.tab)};
-$("#adjcta").onclick=()=>showTab("adjust");
+$("#adjcta").onclick=()=>openAdjust("");
 function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
- ["scores","stand","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);if(t==="scores")renderDays();$("#bar").hidden=!(t==="scores"&&!pk.open||t==="match");if(t==="scores"&&cur)setDirty(dirty);$("#adjcta").classList.toggle("on",t==="adjust");
- if(t==="powers"){cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
+ ["scores","stand","powers","adjust","notes","match"].forEach(x=>$("#t-"+x).hidden=x!==t);$("#save").hidden=false;$("#bar").hidden=!(t==="scores"&&view==="event"&&cur&&!pk.open||t==="match");if(t==="scores")paintScores();if(t==="scores"&&cur)setDirty(dirty);$("#adjcta").classList.toggle("on",t==="adjust");
+ if(t==="powers"){holdDraft=new Set(EKS.cfgOf(S.cfg).hold);cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0});SP.forEach(p=>{if(!(p.n in cfgDraft.powers))cfgDraft.powers[p.n]=p.team||""});renderPowers()}
  if(t==="adjust")renderAdjust();
  if(t==="notes")renderNotices();
- if(t==="stand"){holdDraft=null;renderStand();refresh().then(()=>{if(tab==="stand")renderStand()}).catch(e=>{if(!e.silent)toast(e.message,1)})}   // show at once, then with everyone's latest saves
+ if(t==="stand"){renderStand();refresh().then(()=>{if(tab==="stand")renderStand()}).catch(e=>{if(!e.silent)toast(e.message,1)})}   // show at once, then with everyone's latest saves
  if(t==="match")renderMatch();
  scrollTo({top:0});
 }
@@ -217,17 +216,15 @@ function panelHTML(){
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
   return sec(d,dchip(d),p.long+(d===today()?'<em class="tg">Today</em>':""),p.full+" · "+n(l.length,"event","events")+(lv?` · <span class="lvn">${lv} live</span>`:"")+(dn?` · ${dn} done`:""),
-   ()=>l.map(e=>row(e.id,"",nm(e),EK.cat(e)+(e.t?" · "+EK.t12(e.t):""))).join(""),d===cd?" cur":"")}).join("");
+   ()=>ldBlock(d,"Live day")+l.map(e=>row(e.id,"",nm(e),EK.cat(e)+(e.t?" · "+EK.t12(e.t):""))).join(""),d===cd?" cur":"")}).join("");
  return h+`<p class="legend"><span class="pm soon">◷</span> upcoming <span class="pm live">●</span> live <span class="pm done">✓</span> completed <span class="pm saved">◦</span> saved</p>`;
 }
-function renderPicker(){
- const b=$("#evbtn"),i=cur?info(cur.id):{chip:"",title:"Choose an event",sub:""};
- b.innerHTML=`${i.chip}<span class="pn"><b>${esc(i.title)}</b><small>${esc(i.sub)}</small></span><span class="evx">${pk.open?"Close":"Change"}</span>`;
- b.setAttribute("aria-expanded",pk.open);$("#evp").hidden=!pk.open;$("#evp").innerHTML=pk.open?panelHTML():"";$("#ed").hidden=pk.open;$("#bar").hidden=pk.open||tab!=="scores";
-}
-function defaultEvent(){const live=EK.order.find(e=>S.ev[e.id]&&S.ev[e.id].st==="live");if(live)return live.id;
- return(EK.order.find(e=>e.d>=today())||EK.order[0]).id}
-$("#evbtn").onclick=()=>{pk.open=!pk.open;pk.g="";renderPicker();if(!pk.open)scrollTo({top:0})};
+function renderPicker(){$("#evp").innerHTML=pk.open?panelHTML():"";paintScores()}
+/* the full list: "All days" opens it at today (or the event's day), "Points entries" at the top */
+function openPicker(g){pk.open=true;pk.g=g||"";renderPicker();
+ const n=pk.g&&$("#evp").querySelector(`[data-g="${CSS.escape(pk.g)}"]`);if(n)n.scrollIntoView({block:"start"});else scrollTo({top:0})}
+const closePicker=()=>{pk.open=false;renderPicker();scrollTo({top:0})};
+$("#pkx").onclick=closePicker;
 $("#evp").addEventListener("click",e=>{
  const h=e.target.closest("[data-g]");
  if(h){pk.g=pk.g===h.dataset.g?"":h.dataset.g;renderPicker();const n=pk.g&&$("#evp").querySelector(`[data-g="${CSS.escape(pk.g)}"]`);if(n)n.scrollIntoView({block:"start",behavior:"smooth"});return}
@@ -236,7 +233,67 @@ $("#evp").addEventListener("click",e=>{
  if(e.target.closest("[data-addsur]")&&openEvent("xsurn"+Date.now().toString(36))){pk.open=false;renderPicker();   // saved when Save is tapped
   const i=$("#ed").querySelector('[data-f="cname"]');if(i){i.focus();i.select()}}
 });
-addEventListener("keydown",e=>{if(e.key==="Escape"&&pk.open){pk.open=false;renderPicker();$("#evbtn").focus()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&pk.open)closePicker()});
+/* which screen of the Scores tab shows: Today, an event, or the full list over either */
+function paintScores(){const ev=view==="event"&&!!cur&&!pk.open,hm=!ev&&!pk.open;
+ $("#home").hidden=!hm;$("#ed").hidden=!ev;$("#pickc").hidden=!pk.open;if(tab==="scores")$("#bar").hidden=!ev;if(hm)renderHome()}
+function goHome(){
+ if(dirty&&cur&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?"))return;
+ dirty=false;view="home";pk.open=false;renderPicker();scrollTo({top:0});
+}
+
+/* ---------- Today: search, what is still to do, today's events and live days, recently opened ---------- */
+let homeQ="",todoOpen=false;
+const RK="ek-recent",recent=()=>{try{const l=JSON.parse(store.get(RK)||"[]");return Array.isArray(l)?l:[]}catch(e){return[]}};
+const known=id=>!!(EK.byId[id]||S.ev[id]||RULES.awardById[id]||slotOf(id));
+const evChip=id=>{const v=stOf(id);return v==="live"?'<i class="mst live">LIVE</i>':v==="done"?'<i class="mst done">DONE</i>':v==="soon"?'<i class="mst up">UPCOMING</i>':""};
+const hrow=(id,chip,title,sub,tail)=>`<button class="pe hr" data-pick="${esc(id)}">${chip||""}<span class="pn"><b>${esc(title)}</b>${sub?`<small>${sub}</small>`:""}</span>${tail===undefined?evChip(id):tail}<span class="ka" aria-hidden="true">›</span></button>`;
+const fold=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\u0900-\u0dff]+/g," ").trim();
+function searchHTML(q){
+ q=fold(q);if(!q)return"";const M=slotMap();
+ const items=[...EK.order.map(e=>({id:e.id,t:nm(e),s:EK.cat(e)+" · "+dparts(e.d).dm,k:fold(nm(e)+" "+EK.cat(e))})),
+  ...RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return{id:a.id,t:c,s:"Overall awards"+(w?" · "+w:""),k:fold(a.name+" overall awards")}}),
+  ...SLOTS.filter(x=>x.g==="bmc").map(x=>({id:M.of[x.id],t:x.name,s:"Points by hand",k:fold(x.name)})),
+  ...SLOTS.filter(x=>x.g!=="bmc"&&S.ev[M.of[x.id]]).map(x=>({id:M.of[x.id],t:x.name,s:"Saved · points by hand",k:fold(x.name)})),
+  ...surList().map(id=>({id,t:S.ev[id].name||"Surprise Event",s:"Surprise Event"+(S.ev[id].date?" · "+dparts(S.ev[id].date).dm:""),k:fold((S.ev[id].name||"")+" surprise event")}))];
+ const w=q.split(" "),hit=items.filter(x=>w.every(p=>x.k.includes(p)));
+ return hit.length?`<div class="hl">${hit.slice(0,12).map(x=>hrow(x.id,"",x.t,esc(x.s))).join("")}</div>`+(hit.length>12?`<p class="hint">${hit.length-12} more: type more of the name.</p>`:""):`<p class="hint">Nothing matches “${esc(q)}”.</p>`;
+}
+const sportSub=id=>{const l=S.mt.filter(m=>m.ev===id),lv=l.filter(m=>m.st==="live").length,up=l.filter(m=>m.st!=="live"&&m.st!=="done").length;
+ return l.length?[lv?`<span class="lvn">${lv} match${lv>1?"es":""} live</span>`:"",up?up+" up next":"",!lv&&!up?l.length+" played":""].filter(Boolean).join(" · "):""};
+function todoHTML(){
+ const td=today(),M=slotMap(),cfg=EKS.cfgOf(S.cfg),T=[];
+ if(DAYS.includes(td))["cheer","ace"].forEach(g=>{const sl=SLOTS.find(x=>x.g===g&&x.date===td);if(sl&&!S.ev[M.of[sl.id]])T.push(`<button class="td" data-addday="${g}"><i aria-hidden="true">!</i><span>${SLNAME[g]} · ${dparts(td).dm}: not added yet</span><b>Add ›</b></button>`)});
+ const open=EK.order.filter(e=>(e.rd||e.d)<td&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
+ if(open.length)T.push(`<button class="td" data-todo aria-expanded="${todoOpen}"><i aria-hidden="true">◷</i><span>${open.length} event${open.length>1?"s":""} from earlier days not Completed</span><b>${todoOpen?"Hide":"Show"}</b></button>`+
+  (todoOpen?`<div class="hl tdl">${open.slice(-15).reverse().map(e=>hrow(e.id,dchip(e.d),nm(e),esc(EK.cat(e)))).join("")}</div>`:""));
+ const empty=EK.order.filter(e=>{const r=S.ev[e.id];return r&&r.st==="done"&&r.card&&r.card.mode!=="none"&&!EKS.computeEvent(r,cfg).lines.length});
+ empty.slice(0,4).forEach(e=>T.push(`<button class="td" data-pick="${e.id}"><i aria-hidden="true">!</i><span>Completed with no points yet: ${esc(nm(e))}</span><b>Open ›</b></button>`));
+ return T.length?T.join(""):`<p class="hint hok">✓ Nothing waiting: every earlier event is Completed.</p>`;
+}
+function renderHome(){
+ const box=$("#home");if(!box.querySelector("#hq")){box.innerHTML=`<div class="card hs"><label class="hsq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="hq" type="search" placeholder="Find any event…" autocomplete="off" enterkeyhint="go" aria-label="Find an event"></label><div id="hres"></div></div><div id="hbody"></div>`;$("#hq").value=homeQ}
+ $("#hres").innerHTML=searchHTML(homeQ);
+ const td=today(),p=dparts(td),tl=EK.order.filter(e=>e.d===td||e.rd===td),nd=tl.length?"":DAYS.find(d=>d>td);
+ const sub=e=>e.rd===td&&e.d!==td?"Results today · "+esc(EK.cat(e)):sportSub(e.id)||esc(EK.cat(e)+(e.t?" · "+EK.t12(e.t):""));
+ const rc=recent().filter(id=>known(id)&&!tl.some(e=>e.id===id)).slice(0,4);
+ $("#hbody").innerHTML=`<div class="card hc"><h3>To do</h3>${todoHTML()}</div>
+ <div class="card hc"><h3>Today <small>${esc(p.long+", "+p.full)}</small></h3>
+  ${ldBlock(td,"Live days today")}${tl.length?`${ldOfDate(td).length?`<p class="hlab">Events</p>`:""}<div class="hl">${tl.map(e=>hrow(e.id,"",nm(e),sub(e))).join("")}</div>`:`<p class="hint">No events today.</p>`}
+  ${nd?`<p class="hlab">Next · ${esc(dparts(nd).long+", "+dparts(nd).full)}</p><div class="hl">${EK.order.filter(e=>e.d===nd).map(e=>hrow(e.id,"",nm(e),esc(EK.cat(e)+(e.t?" · "+EK.t12(e.t):"")))).join("")}</div>`:""}</div>
+ ${rc.length?`<div class="card hc"><h3>Recently opened</h3><div class="hl">${rc.map(id=>{const i=info(id);return hrow(id,i.chip,i.title,esc(i.sub))}).join("")}</div></div>`:""}
+ <div class="hbt"><button class="btn" data-home="all">All days</button><button class="btn" data-home="pts">Points entries</button></div>`;
+}
+{const hm=$("#home");
+ hm.addEventListener("input",e=>{if(e.target.id==="hq"){homeQ=e.target.value;$("#hres").innerHTML=searchHTML(homeQ)}});
+ hm.addEventListener("keydown",e=>{if(e.target.id==="hq"&&e.key==="Enter"){const f=$("#hres [data-pick]");if(f){e.preventDefault();f.click()}}});
+ hm.addEventListener("click",e=>{
+  const p=e.target.closest("[data-pick]");if(p){openEvent(p.dataset.pick);return}
+  const ad=e.target.closest("[data-addday]");if(ad){const id=dayAdd(ad.dataset.addday);if(id)openEvent(id);return}
+  if(e.target.closest("[data-todo]")){todoOpen=!todoOpen;return renderHome()}
+  const h=e.target.closest("[data-home]");if(!h)return;const td=today();
+  if(h.dataset.home==="all")openPicker(DAYS.includes(td)?td:DAYS.find(d=>d>td)||DAYS[DAYS.length-1]);else openPicker("")});
+}
 
 function openEvent(id){
  if(dirty&&cur&&cur.id!==id&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?"))return false;
@@ -252,6 +309,7 @@ function openEvent(id){
   if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}
  {const sl=slotOf(id);if(sl){const want={custom:true,name:sl.name,date:sl.date,st:"done"};Object.keys(want).forEach(k=>{if(r[k]!==want[k]){r[k]=want[k];if(saved)changed=true}})}}   // fixed entries keep their fixed name and date
  if(isSur(id)&&(r.custom!==true||r.st!=="done")){r.custom=true;r.st="done";if(saved)changed=true}   // a surprise event counts as soon as it is saved
+ view="event";if(!id.startsWith("xsurn")||saved)store.set(RK,JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,8)));   // a new surprise event only once saved
  cur={id,rev:saved?saved.rev||0:0,rec:r,changed};liveOpen=!!(r.rounds||[]).some(x=>Object.keys(x.sc||{}).length||x.live);
  conflictRec=undefined;clearArm=0;setDirty(changed);renderEvent();renderPicker();scrollTo({top:0});return true;
 }
@@ -262,25 +320,25 @@ addEventListener("beforeunload",e=>{if(dirty||(mc&&mc.dirty)){e.preventDefault()
 /* ---------- event editor ---------- */
 const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
-const HINT={up:"Not started: tap Upcoming to show it on the website’s LIVE tab with an UPCOMING tag, Live now when it starts, or Completed when its results are final.",soon:"Shows on the website’s LIVE tab with an UPCOMING tag. Tap Live now when it starts (the tag then goes), or Upcoming again to take it off.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
+const HINT={up:"Not started. Upcoming puts it on the website’s LIVE tab with an UPCOMING tag.",soon:"On the LIVE tab, tagged UPCOMING. Tap Live now when it starts.",live:"On the website’s LIVE tab.",done:"Final: its points count in the standings."};
 function renderEvent(){
  const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),SR=isSur(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":SR?"surprise event":X?"entry":"event";
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
   cur.changed?`<div class="banner">${SL?`This entry now sits under <b>${SLNAME[SL.g]}</b>${SL.g==="bmc"?", with its new name and no date":""}. Check the points and tap <b>Save</b>: the totals do not change.`:"The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it."}</div>`:"";
  $("#ed").innerHTML=banner+`
- <div class="card ehc"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
+ <div class="card ehc"><div class="ehr"><button class="ehb" data-home="back" aria-label="Back to Today">‹</button>${info(cur.id).chip}<div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${e.t?" · "+esc(EK.t12(e.t)):""}</p></div><button id="evbtn" class="evx" aria-haspopup="true">Change</button></div>
   ${SL&&DAYG[SL.g]&&!S.ev[cur.id]?`<label>Day<select data-sday>${SLOTS.filter(x=>x.g===SL.g).map(x=>{const sv=!!S.ev[slotMap().of[x.id]];return `<option value="${x.date}"${x.date===SL.date?" selected":""} data-sub="${esc(dparts(x.date).long+(x.date===today()?" · today":"")+(sv?" · saved already":""))}">${esc(dparts(x.date).full)}</option>`}).join("")}</select></label>`:""}
   ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="${SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
-  ${A||SL||SR?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Show on the website’s LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves the LIVE tab by itself when the day it was completed ends (India time), and stays in Latest results. Untick to take it off sooner.</p>`:""}`}</div>
+  ${A||SL||SR?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Keep on the LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves by itself when the day ends, and stays in Latest results.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
- <div class="card" data-sec="pts" data-lab="Points"><h3>Points from this ${W}</h3><div id="res" class="reswrap"></div></div>
+ <div class="card" data-sec="pts" data-lab="Points"><h3>Points from this ${W}</h3><div id="res" class="reswrap"></div>${E||A||SL||S.ev[cur.id]?`<button class="btn ajb" data-act="adj">± Adjust points for this ${W}</button>`:""}</div>
  ${E?`<div class="card" data-sec="sch" data-lab="Venue & time" data-def="shut"><h3>On the schedule card <small>venue and time</small></h3>
   ${(()=>{const dk=EK.dayFor(cur.id),dv=dk&&EKS.cfgOf(S.cfg).ldv[dk]||{},dx=dk&&EK.days.find(x=>x.k===dk);
    return `<label>Venue<input data-f="venue" value="${esc(r.venue)}" placeholder="${esc(dv.venue||(e.c===5?"Online":"e.g. Main Auditorium"))}" maxlength="120"></label>
   <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(dv.time||e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
-  ${dv.time||dv.venue?`<p class="hint">Left empty, this event shows the time and venue of ${esc(ldName(dx))} (Live days, at the top of Scores).</p>`:""}`})()}
+  ${dv.time||dv.venue?`<p class="hint">Left empty, this event shows the time and venue of ${esc(ldName(dx))} (set on Today or in the day’s list).</p>`:""}`})()}
   <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>
  ${spOf(cur.id)&&!r.rounds.some(x=>Object.keys(x.sc||{}).length||x.live)?"":`<div class="card" id="livebox" data-sec="marks" data-lab="Marks" data-def="${liveOpen?"open":"shut"}"><h3>Live scores and marks <small>optional</small></h3>
   <p class="hint">For the LIVE tab and to fill the placings from marks. Not needed if you only enter the result.</p>
@@ -369,7 +427,7 @@ function sectionize(){
  const J=L.filter(c=>c.dataset.lab);
  if(J.length>=3){const nav=document.createElement("nav");nav.className="jump";nav.setAttribute("aria-label","Parts of this event");
   nav.innerHTML=`<button data-jump="top" class="jt" aria-label="Back to the event’s name and status">↑</button>`+J.map(c=>`<button data-jump="${c.dataset.sec}">${esc(c.dataset.lab)}<i></i></button>`).join("");
-  const head=ed.querySelector(":scope > .ehc");ed.insertBefore(nav,head||ed.firstChild)}
+  const head=ed.querySelector(":scope > .ehc");ed.insertBefore(nav,head?head.nextSibling:ed.firstChild)}
  spyOn="";setToph();secBadges();requestAnimationFrame(spy);
 }
 /* the badges on the bars (and LIVE on the jump chips), kept up to date as things are typed: renderResult calls this */
@@ -413,6 +471,8 @@ const setToph=()=>document.documentElement.style.setProperty("--toph",($(".top")
 /* ---------- editing ---------- */
 const ed=$("#ed");
 ed.addEventListener("click",e=>{
+ if(e.target.closest("[data-home=back]"))return goHome();
+ if(e.target.closest("#evbtn")){const x=EK.byId[cur.id],sl=slotOf(cur.id);return openPicker(x?x.d:sl?sl.g:isSur(cur.id)?"sur":isA(cur.id)?"aw":"")}
  const sx=e.target.closest("[data-secx]");if(sx)return secToggle(sx.dataset.secx);
  const jp=e.target.closest("[data-jump]");if(jp)return jumpTo(jp.dataset.jump);
  const md=e.target.closest("[data-mtdiv]");if(md){mtView[cur.id].div=md.dataset.mtdiv;return renderEvent()}
@@ -422,6 +482,7 @@ ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))retu
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
 ed.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("ktmore")){d.open?kx.more.add(d.dataset.kt):kx.more.delete(d.dataset.kt)}if(d.classList&&d.classList.contains("jpx")&&cur){d.open?jpOpen.add(cur.id):jpOpen.delete(cur.id)}},true);   // a fixture's "All matches and settings" stays as it was left
 function act(a,el){
+ if(a==="adj")return openAdjust(cur.id);
  const r=cur.rec,i=+el.dataset.r,n=el.dataset.n,d=el.dataset.d;
  if(a==="cload"){const cr=conflictRec;cur.rec=cr?clone(cr):blank(cur.id);cur.rev=cr?cr.rev:0;if(cr)S.ev[cur.id]=cr;else delete S.ev[cur.id];delete cur.rec.rev;delete cur.rec.at;cur.changed=prepare(cur.id,cur.rec);conflictRec=undefined;setDirty(cur.changed);renderPicker();return renderEvent()}
  if(a==="cmine"){cur.rev=conflictRec?conflictRec.rev:0;conflictRec=undefined;renderEvent();return save()}
@@ -487,7 +548,7 @@ async function save(){
 }
 async function clearEvent(){
  const sl=slotOf(cur.id),X=isX(cur.id)&&!sl,w=isA(cur.id)?"card":isX(cur.id)?"entry":"event";
- const next=()=>{dirty=false;const id=sl?slotMap().of[sl.id]:X?defaultEvent():cur.id;cur=null;openEvent(id)};
+ const next=()=>{dirty=false;if(X&&!sl){cur=null;view="home";return renderPicker()}const id=sl?slotMap().of[sl.id]:cur.id;cur=null;openEvent(id)};
  if(!S.ev[cur.id])return next();
  try{const j=await api("POST",{action:"clearEvent",id:cur.id,rev:cur.rev});
   if(j.status===409){conflictRec=j.rec||null;renderEvent();return toast("Not cleared: someone else changed this "+w+" just now.",1)}
@@ -501,7 +562,7 @@ setInterval(async()=>{if(!KEY||document.hidden||saving)return;if(tab==="scores"&
   if(tab==="notes")return renderNotices(true);
   if(tab==="match"){const s=mc&&S.mt.find(x=>x.id===mc.id);if(mc&&!s&&!mc.saving){mc=null;showTab("scores");return renderEvent()}
    if(s&&(s.rev||0)>mc.rev&&!mc.dirty&&!mc.saving){Object.assign(mc,{m:clone(s),rev:s.rev,at:s.at});renderMatch()}return}
-  if(tab!=="scores")return;renderPicker();const now=cur&&S.ev[cur.id]?S.ev[cur.id].rev:0;if(cur&&now!==before)openEvent(cur.id);else renderResult()}catch(e){}},20000);
+  if(tab!=="scores")return;renderPicker();if(view!=="event"||!cur||pk.open)return;const now=S.ev[cur.id]?S.ev[cur.id].rev:0;if(now!==before)openEvent(cur.id);else renderResult()}catch(e){}},20000);
 
 /* ---------- match scores (sports.js): the Simhastra team sports; the overall score of each match is typed in and saved ---------- */
 const spOf=id=>{const e=EK.byId[id];return e&&e.c===3?EKM.sportOf(e.n):""};
@@ -673,14 +734,25 @@ const setOn=m=>mc&&mc.set!=null&&mc.set<m.sc.s.length?mc.set:setNow(m);
 const TAPSP=sp=>!!TAPS[sp];
 const MMK="ek-mmode",mmode=()=>{try{return localStorage.getItem(MMK)==="type"?"type":"tap"}catch(e){return"tap"}};   // each phone remembers its choice
 const tapOn=k=>!!k&&k.mode==="tap"&&TAPSP(k.m.sp);
+/* a team's colour (data.js rc) on its tap pad, with the text colour that reads best on it; its logo beside its name */
+const TCOL={};TEAMS.forEach(t=>{const c=(t.rc||"184,146,74").split(",").map(Number),L=c.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}),l=.2126*L[0]+.7152*L[1]+.0722*L[2];
+ TCOL[t.n]={rc:c.join(","),tx:1.05/(l+.05)>=(l+.05)/.056?"#fff":"#160a0c"}});
+const tlogo=n=>{const t=TEAMS.find(x=>x.n===n);return t?`<img class="tapl" src="/assets/img/teams/team-${t.n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}.webp" alt="" width="26" height="26">`:""};
+const tstyle=n=>{const c=TCOL[n];return c?` style="--tc:${c.rc};--tt:${c.tx}"`:""};
+/* Swap ends: the two pads change sides (when teams change ends), remembered on this phone for that match */
+const SWK="ek-swap",swapped=id=>{try{return(JSON.parse(store.get(SWK)||"[]")||[]).includes(id)}catch(e){return false}};
+function swapSet(id,on){let l=[];try{l=JSON.parse(store.get(SWK)||"[]")||[]}catch(e){}l=l.filter(x=>x!==id);if(on)l.push(id);store.set(SWK,JSON.stringify(l.slice(-60)))}
+/* the next match of the same event to score: live first, then not started, same division first */
+function nextMatch(m){const l=S.mt.filter(x=>x.ev===m.ev&&x.id!==m.id&&x.st!=="done"),w=x=>(x.st==="live"?0:2)+((x.div||"")===(m.div||"")?0:1);return l.sort((a,b)=>w(a)-w(b))[0]||null}
 function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at,mode:mmode(),pend:{},undo:[],ver:0,set:null};mtDel=0;showTab("match")}
 function leaveMatch(){
  if(tapOn(mc)&&mc.dirty){clearTimeout(mc.tt);tapSave(mc)}   // taps still waiting go now; nothing to confirm
  else if(mc&&mc.dirty&&!confirm("This match has unsaved changes. Leave without saving?"))return;
  mc=null;showTab("scores");renderEvent();renderPicker();setDirty(dirty)}
 function mDirty(v){mc.dirty=v;paintMBar()}
-function paintMBar(){if(tab!=="match"||!mc)return;const s=$("#bs"),busy=tapOn(mc)&&(mc.q||mc.saving);s.className=mc.dirty&&!busy?"dirty":"";
- s.textContent=busy?"Saving…":mc.dirty?(mc.err?"Not saved: tap Save to try again":"Unsaved changes"):mc.at?"Saved "+new Date(mc.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"Nothing saved yet"}
+function paintMBar(){if(tab!=="match"||!mc)return;const s=$("#bs"),tap=tapOn(mc),busy=tap&&(mc.q||mc.saving),at=mc.at?new Date(mc.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):"";
+ $("#save").hidden=tap&&(busy||!mc.dirty);s.className=mc.dirty&&!busy?"dirty":tap&&at?"ok":"";
+ s.textContent=busy?"Saving…":mc.dirty?(mc.err?"Not saved: tap Save to try again":"Unsaved changes"):at?(tap?"✓ Saved "+at+" · each tap saves itself":"Saved "+at):tap?"Each tap saves itself":"Nothing saved yet"}
 /* tap scoring: change the score, then save a moment later (several quick taps go as one save) */
 function tapAdd(t,n,rec,lb){const m=mc.m;if(m.st==="done")return;const was=kGet(m.sc,t),v=Math.max(0,was+n),d=v-was;if(!d)return;
  kSet(m.sc,t,v);mc.pend[t]=(mc.pend[t]||0)+d;if(rec){mc.undo.push({t,n:d,lb:lb||""});if(mc.undo.length>40)mc.undo.shift()}
@@ -748,7 +820,8 @@ function tapHTML(m){
  const T=TAPS[m.sp],sc=m.sc,fin=m.st==="done",u=mc.undo[mc.undo.length-1],N=t=>esc(m[t]||(t==="a"?"Team A":"Team B")),side=k=>/a$/.test(k)?"a":"b";
  const cs=T.sets?setOn(m):0,key=t=>T.sets?"s"+cs+t:t,tag=T.sets&&sc.bo>1?"Set "+(cs+1):"";
  const btn=(k,n,lb,w,who)=>`<button data-m="tap" data-t="${k}" data-n="${n}"${lb||tag?` data-lb="${esc(lb&&!T.sets?lb:tag)}"`:""}${w===1?' class="w"':w===2?' class="big"':""}${fin?" disabled":""} aria-label="${lb?esc(lb)+": add "+n:"Add "+n} to ${who}">${lb?`${esc(lb)} <b>+${n}</b>`:"+"+n}</button>`;
- const col=t=>{const k=key(t);return `<div class="tapc"><p class="tapn">${N(t)}</p><p class="taps" aria-live="polite">${kGet(sc,k)}</p>
+ const sw=swapped(mc.id),sides=sw?["b","a"]:["a","b"];
+ const col=t=>{const k=key(t);return `<div class="tapc tm"${tstyle(m[t])}><p class="tapn">${tlogo(m[t])}<span>${N(t)}</span></p><p class="taps" aria-live="polite">${kGet(sc,k)}</p>
   <div class="tapb">${T.btn.map(([n,lb,w])=>btn(k,n,lb,w,N(t))).join("")}</div>
   <button class="tapm" data-m="tap" data-t="${k}" data-n="-1"${tag?` data-lb="${tag}"`:""}${fin||!kGet(sc,k)?" disabled":""} aria-label="Take 1 off ${N(t)}">−1</button></div>`};
  // sets: which set the taps go to (tap another set to correct it), and the sets won so far
@@ -758,10 +831,10 @@ function tapHTML(m){
    ${win<0&&!fin&&cs>0&&!(sc.s[cs][0]||sc.s[cs][1])&&EKM.setWin(sc.s[cs-1],sc.to)>=0?`<p class="hint">Set ${cs} went to ${N(EKM.setWin(sc.s[cs-1],sc.to)?"b":"a")} (${sc.s[cs-1][0]}–${sc.s[cs-1][1]}). The taps now go to Set ${cs+1}.</p>`:""}
    ${win>=0&&!fin?`<p class="hint">${sc.bo>1?"Set "+(cs+1)+" won by "+N(win?"b":"a")+". ":"Won by "+N(win?"b":"a")+": "}${sc.bo>1&&cs<sc.s.length-1&&Math.max(...w)<Math.ceil(sc.bo/2)?"The next point goes to Set "+(cs+2)+".":"Tap <b>Final</b> when the match is over."}</p>`:""}`})():"";
  // football: the penalty shoot-out, tapped the same way, once Penalties is chosen below (or already started)
- const pens=T.pens&&(sc.per==="Penalties"||sc.pa||sc.pb)?`<h4>Penalty shoot-out <small>penalties scored</small></h4><div class="tap tpen">${["a","b"].map(t=>{const k="p"+t;return `<div class="tapc"><p class="tapn">${N(t)}</p><p class="taps">${kGet(sc,k)}</p>
+ const pens=T.pens&&(sc.per==="Penalties"||sc.pa||sc.pb)?`<h4>Penalty shoot-out <small>penalties scored</small></h4><div class="tap tpen">${sides.map(t=>{const k="p"+t;return `<div class="tapc tm"${tstyle(m[t])}><p class="tapn">${tlogo(m[t])}<span>${N(t)}</span></p><p class="taps">${kGet(sc,k)}</p>
   <div class="tapb">${btn(k,1,"Penalty scored",1,N(t))}</div><button class="tapm" data-m="tap" data-t="${k}" data-n="-1" data-lb="Penalty"${fin||!kGet(sc,k)?" disabled":""} aria-label="Take a penalty off ${N(t)}">−1</button></div>`}).join("")}</div>`:"";
- return `${sets}<div class="tap">${col("a")}${col("b")}</div>${pens}
-  <button class="btn tapu" data-m="undo"${u&&!fin?"":" disabled"}>${u&&!fin?`Undo last: ${u.lb?esc(u.lb)+" ":""}${u.n>0?"+":"−"}${Math.abs(u.n)} ${N(side(u.t))}`:"Undo last tap"}</button>
+ return `${sets}<div class="tap">${sides.map(col).join("")}</div>${pens}
+  <div class="tapx"><button class="btn tapsw" data-m="swap" aria-pressed="${sw}">⇄ Swap ends</button><button class="btn tapu" data-m="undo"${u&&!fin?"":" disabled"}>${u&&!fin?`Undo: ${u.lb?esc(u.lb)+" ":""}${u.n>0?"+":"−"}${Math.abs(u.n)} ${N(side(u.t))}`:"Undo last tap"}</button></div>
   ${T.pens&&!pens&&!fin?`<p class="hint">A shoot-out? Tap <b>PEN</b> below to tap the penalties here.</p>`:""}
   ${fin?`<p class="hint">This match is Final. Tap <b>Live now</b> to change the score, or use Type the score.</p>`:""}`;
 }
@@ -776,8 +849,8 @@ function renderMatch(){
   <p class="hint">${MHINT[m.st]}</p></div>
  <div class="card"><h3>Score</h3>${TAPSP(m.sp)?`<div class="seg mmode" role="group" aria-label="How to score">${[["tap","Tap to score"],["type","Type the score"]].map(([v,t])=>`<button data-m="mode" data-v="${v}" class="${mc.mode===v?"on soon":""}" aria-pressed="${mc.mode===v}">${t}</button>`).join("")}</div>`:""}
   ${tapOn(mc)?tapHTML(m):scoreHTML(m)}${TAPSP(m.sp)?qtrHTML(m):""}<p class="mtx res" id="mt-prev">${esc(EKM.info(m).text||"")}</p>
-  <p class="hint">${tapOn(mc)?"Each tap is saved by itself, with no need to tap Save: the website shows it within about 10–20 seconds.":"Type the overall score as it stands and tap <b>Save</b>."}</p></div>
- ${m.kt?winHTML(m):""}${detailsHTML(m)}`;
+  <p class="hint">${tapOn(mc)?"Each tap is saved by itself: the website shows it within about 10–20 seconds.":"Type the overall score as it stands and tap <b>Save</b>."}</p></div>
+ ${m.kt?winHTML(m):""}${(()=>{const n=nextMatch(m);return n?`<button class="card mnext${m.st==="done"?" hot":""}" data-m="next" data-id="${esc(n.id)}"><span class="pn"><small>${m.st==="done"?"Next match to score":"Next match"}</small><b>${esc(mtitle(n))}</b><small>${esc(n.a||"Team A")} vs ${esc(n.b||"Team B")}${n.st==="live"?" · live now":""}</small></span><span class="ka" aria-hidden="true">›</span></button>`:""})()}${detailsHTML(m)}`;
  paintMBar();
 }
 /* a game of a knockout fixture: who goes through (from the score, or declared for a tie-break or walkover) and Reset match */
@@ -796,6 +869,8 @@ mbox.addEventListener("toggle",e=>{if(e.target.id==="mdet"&&mc)mc.det=e.target.o
 mbox.addEventListener("click",async e=>{
  const b=e.target.closest("[data-m]");if(!b||!mc||b.disabled)return;const a=b.dataset.m;
  if(a==="back")return leaveMatch();
+ if(a==="swap"){swapSet(mc.id,!swapped(mc.id));return renderMatch()}
+ if(a==="next"){const id=b.dataset.id;if(tapOn(mc)&&mc.dirty){clearTimeout(mc.tt);tapSave(mc)}else if(mc.dirty&&!confirm("This match has unsaved changes. Leave without saving?"))return;openMatch(id);return}
  if(a==="st"){const v=b.dataset.v;mc.m.st=v==="live"&&mc.m.st==="live"?"up":v;if(tapOn(mc)){mc.stSet=true;queueTap(mc,true)}else mDirty(true);return renderMatch()}   // tapping Live now again switches it off; in Tap to score it saves at once
  if(a==="mode"){const v=b.dataset.v==="type"?"type":"tap";if(v===mc.mode)return;
   if(v==="tap"&&mc.dirty){await saveMatch();if(!mc||mc.dirty)return}   // a typed score is saved before tapping starts
@@ -848,31 +923,49 @@ function adjOptions(){   // same order as the picker: Batch Money Collection, Ov
   DAYS.map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>o(e.id,nm(e)+" — "+EK.cat(e))).join("")}</optgroup>`).join("");
 }
 const evName=id=>id?meta(id).name:"General (not tied to an event)";
+/* the form: ev "" = not chosen yet, "-" = general; from = the event it was opened from (filled in, Back goes there) */
+let ajS={ev:"",from:"",team:"",why:"",n:1,per:3,p:"",note:""};
+const AJR=[["short","Participants short"],["walk","Walkover"],["mis","Misconduct"],["corr","Correction"],["other","Other"]];
+const shn=n=>(TEAMS.find(t=>t.n===n)||{}).sh||n;
+const perOf=id=>/battle\s*dance/i.test(id&&EK.byId[id]?EK.byId[id].n:"")?2:3;   // per participant short: −3 (Imperium Royale rulebook), −2 in Battle Dance
+function openAdjust(ev){ajS={ev:ev||"",from:ev||"",team:"",why:"",n:1,per:perOf(ev),p:"",note:""};showTab("adjust")}
+function ajLabel(){const p=+ajS.p,t=ajS.team?shn(ajS.team):"";return !ajS.p||!isFinite(p)||!p?"Add adjustment":p<0?`Take ${EK.fmt(-p)} point${p===-1?"":"s"}${t?" from "+t:""}`:`Give ${EK.fmt(p)} point${p===1?"":"s"}${t?" to "+t:""}`}
+const ajShort=()=>{ajS.p=String(-ajS.per*ajS.n);ajS.note=ajS.n+" participant"+(ajS.n>1?"s":"")+" short"};
 function renderAdjust(keepForm){
- const box=$("#t-adjust"),prev=keepForm&&box.querySelector("#aj-ev")?{ev:$("#aj-ev").value,n:$("#aj-n").value,p:$("#aj-p").value,note:$("#aj-note").value}:null;
- const list=S.adj.slice().sort((a,b)=>(b.at||0)-(a.at||0));
- const tot={};S.adj.forEach(a=>tot[a.n]=(tot[a.n]||0)+a.pts);
- box.innerHTML=`<div class="card"><button class="back" data-aj="back">← Back to scores</button><h2>Adjust scores</h2>
-  <p class="hint">Add or take away points for a team: penalties, cheering, corrections. An adjustment counts in the standings straight away, whatever the event’s status, and shows with the event on the website.</p>
-  <label>Event<select id="aj-ev"><option value="">General (not tied to an event)</option>${adjOptions()}</select></label>
-  <label>Team<select id="aj-n">${teamOpts("","Choose a team…")}</select></label>
-  <label>Points<input id="aj-p" type="number" step="any" placeholder="e.g. 10 or -6"></label>
-  <label>Reason<input id="aj-note" list="adjnotes" maxlength="120" placeholder="e.g. Walkover, Cheering (12 Dec)"></label>
-  <button class="btn pri" data-aj="add">Add adjustment</button></div>
+ const box=$("#t-adjust");if(keepForm&&box.querySelector("#aj-p")){if($("#aj-ev"))ajS.ev=$("#aj-ev").value;ajS.p=$("#aj-p").value;ajS.note=$("#aj-note").value}
+ const list=S.adj.slice().sort((a,b)=>(b.at||0)-(a.at||0)),tot={};S.adj.forEach(a=>tot[a.n]=(tot[a.n]||0)+a.pts);
+ const F=ajS.from,fn=F?meta(F).title||meta(F).name:"",fd=F?dayOfId(F):"";
+ box.innerHTML=`<div class="card aja"><button class="back" data-aj="back">← ${F?"Back to "+esc(fn):"Back to scores"}</button><h2>${F?"Adjust · "+esc(fn):"Adjust scores"}</h2>
+  <p class="hint">Counts in the standings straight away, whatever the event’s status, and shows with the event on the website.</p>
+  ${F?`<p class="ajev">Counts with <b>${esc(fn)}</b>${fd&&fd!=="0"?" · "+esc(dparts(fd).dm):""} <button class="lnk" data-aj="anyev">Change</button></p>`:`<label>Event<select id="aj-ev"><option value="">Choose an event…</option><option value="-" data-sub="Counts on the day it is added">General (not tied to an event)</option>${adjOptions()}</select></label>`}
+  <p class="lab2">Batch</p><div class="chips">${TN.map(n=>`<button class="chip${ajS.team===n?" on":""}" data-aj="team" data-n="${esc(n)}" aria-pressed="${ajS.team===n}">${esc(shn(n))}</button>`).join("")}</div>
+  <p class="lab2">Reason</p><div class="chips">${AJR.map(([k,t])=>`<button class="chip sm${ajS.why===k?" on":""}" data-aj="why" data-k="${k}" aria-pressed="${ajS.why===k}">${t}</button>`).join("")}</div>
+  ${ajS.why==="short"?`<div class="ajs"><span>Participants short</span><button class="x" data-aj="n" data-d="-1" aria-label="One fewer"${ajS.n<=1?" disabled":""}>−</button><b aria-live="polite">${ajS.n}</b><button class="x" data-aj="n" data-d="1" aria-label="One more">+</button></div>
+   <div class="seg ajper" role="group" aria-label="Points per participant short">${[3,2].map(v=>`<button data-aj="per" data-v="${v}" class="${ajS.per===v?"on soon":""}" aria-pressed="${ajS.per===v}">−${v} each${v===2?" (Battle Dance)":""}</button>`).join("")}</div>`:""}
+  <label>Points<input id="aj-p" type="number" step="any" inputmode="decimal" placeholder="e.g. 10 or -6" value="${esc(ajS.p)}"></label>
+  <label>Note <small>(shown with it)</small><input id="aj-note" list="adjnotes" maxlength="120" placeholder="e.g. Walkover" value="${esc(ajS.note)}"></label>
+  <button class="btn pri ajgo" data-aj="add">${esc(ajLabel())}</button></div>
  <div class="card"><h3>Adjustments so far</h3>
   ${Object.keys(tot).length?`<p class="hint">Net per team: ${Object.keys(tot).map(n=>`${esc(n)} ${sgn(tot[n])}`).join(" · ")}</p>`:""}
   ${list.length?list.map(a=>`<div class="aj"><div><b class="${a.pts<0?"neg":"pos"}">${sgn(a.pts)}</b> ${esc(a.n)}<small>${esc(evName(a.ev))}${a.note?" · "+esc(a.note):""} · ${tlabel(a.at)}</small></div><button class="x" data-aj="del" data-id="${esc(a.id)}" aria-label="Delete adjustment">${adjDel===a.id?"✓?":"×"}</button></div>`).join(""):`<p class="hint">None yet.</p>`}</div>`;
- const ev=prev?prev.ev:(cur?cur.id:"");$("#aj-ev").value=ev;if($("#aj-ev").value!==ev)$("#aj-ev").value="";
- if(prev){$("#aj-n").value=prev.n;$("#aj-p").value=prev.p;$("#aj-note").value=prev.note}
+ if($("#aj-ev")){$("#aj-ev").value=ajS.ev;if($("#aj-ev").value!==ajS.ev)$("#aj-ev").value=""}
 }
+$("#t-adjust").addEventListener("input",e=>{if(e.target.id==="aj-p"){ajS.p=e.target.value;const g=$(".ajgo");if(g)g.textContent=ajLabel()}});
 $("#t-adjust").addEventListener("click",async e=>{
  const b=e.target.closest("[data-aj]");if(!b)return;const a=b.dataset.aj;
  if(a==="back")return showTab("scores");
- if(a==="add"){
-  const adj={ev:$("#aj-ev").value,n:$("#aj-n").value,pts:$("#aj-p").value===""?null:+$("#aj-p").value,note:$("#aj-note").value.trim()};
-  if(!adj.n)return toast("Choose a team.",1);if(!adj.pts||!isFinite(adj.pts))return toast("Enter the points (not 0). Use a minus sign to take points away.",1);
+ const keep=()=>renderAdjust(true);
+ if(a==="anyev"){keep();ajS.ev=ajS.from;ajS.from="";return renderAdjust()}
+ if(a==="team"){keep();ajS.team=ajS.team===b.dataset.n?"":b.dataset.n;return renderAdjust()}
+ if(a==="why"){keep();const k=b.dataset.k,was=ajS.why,auto=!ajS.note||AJR.some(([,t])=>t===ajS.note)||/participants? short$/.test(ajS.note);
+  ajS.why=was===k?"":k;if(ajS.why==="short"){ajS.n=Math.max(1,ajS.n);ajShort()}else{if(was==="short")ajS.p="";if(auto)ajS.note=ajS.why?AJR.find(([x])=>x===ajS.why)[1]:""}return renderAdjust()}
+ if(a==="n"){keep();ajS.n=Math.max(1,Math.min(30,ajS.n+(+b.dataset.d)));ajShort();return renderAdjust()}
+ if(a==="per"){keep();ajS.per=+b.dataset.v===2?2:3;ajShort();return renderAdjust()}
+ if(a==="add"){keep();
+  const ev=ajS.from||ajS.ev,adj={ev:ev==="-"?"":ev,n:ajS.team,pts:ajS.p===""?null:+ajS.p,note:ajS.note.trim()};
+  if(!ev)return toast("Choose the event it counts with (or General).",1);if(!adj.n)return toast("Choose a batch.",1);if(!adj.pts||!isFinite(adj.pts))return toast("Enter the points (not 0). Use a minus sign to take points away.",1);
   b.disabled=true;
-  try{const j=await api("POST",{action:"addAdj",adj});S.adj.push(j.adj);$("#aj-p").value="";$("#aj-note").value="";renderAdjust(true);toast(`${sgn(j.adj.pts)} for ${j.adj.n} added. The website shows it within about 10 seconds.`)}
+  try{const j=await api("POST",{action:"addAdj",adj});S.adj.push(j.adj);Object.assign(ajS,{team:"",why:"",n:1,p:"",note:""});renderAdjust();toast(`${sgn(j.adj.pts)} for ${j.adj.n} added. The website shows it within about 10 seconds.`)}
   catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}
  }
  if(a==="del"){const id=b.dataset.id;
@@ -883,18 +976,18 @@ $("#t-adjust").addEventListener("click",async e=>{
 });
 
 /* ---------- notice board: news and changes shown at the top of the main site's schedule page (the 5 newest) ---------- */
-let nbDel="";
+let nbDel="",nbEd="";   // nbEd: the notice being corrected
 function renderNotices(keepForm){
  const box=$("#t-notes"),prev=keepForm&&box.querySelector("#nb-t")?{t:$("#nb-t").value,i:$("#nb-i").checked}:null;
  const l=S.notes.slice().sort((a,b)=>(b.at||0)-(a.at||0)),td=today(),n=l.filter(x=>new Date(x.at).toLocaleDateString("en-CA")===td).length;
- box.innerHTML=`<div class="card"><h3>Notice board</h3>
+ box.innerHTML=`<div class="card"><h3>${nbEd?"Edit notice":"Notice board"}</h3>
   <p class="hint">Shows at the top of the main site’s schedule page, newest first: the 5 newest notices are on the site. A new notice appears within about 10 seconds.</p>
   <label>Notice<textarea id="nb-t" maxlength="280" rows="3" placeholder="e.g. Rangotsav moves to 10:00 AM in the Main Auditorium."></textarea></label>
   <p class="hint nbc"><span id="nb-c">0</span> / 280</p>
   <label class="chk"><input type="checkbox" id="nb-i"> Important: highlight it in red</label>
-  <button class="btn pri" data-nb="add">Post notice</button></div>
+  ${nbEd?`<div class="ldva"><button class="btn pri" data-nb="save">Save changes</button><button class="btn" data-nb="cancel">Cancel</button></div><p class="hint">It keeps its place and time on the main site.</p>`:`<button class="btn pri" data-nb="add">Post notice</button>`}</div>
  <div class="card"><h3>Posted</h3><p class="hint">Today: ${n} notice${n===1?"":"s"}. <span class="nbon">●</span> = on the main site now.</p>
-  ${l.length?l.map((x,i)=>`<div class="nbi${x.imp?" imp":""}"><div><small>${i<5?'<b class="on">●</b> ':""}${tlabel(x.at)}${x.imp?' · <b class="im">Important</b>':""}</small><p>${esc(x.text)}</p></div><button class="x" data-nb="del" data-id="${esc(x.id)}" aria-label="Delete notice">${nbDel===x.id?"✓?":"×"}</button></div>`).join(""):`<p class="hint">No notices yet.</p>`}</div>`;
+  ${l.length?l.map((x,i)=>`<div class="nbi${x.imp?" imp":""}"><div><small>${i<5?'<b class="on">●</b> ':""}${tlabel(x.at)}${x.imp?' · <b class="im">Important</b>':""}</small><p>${esc(x.text)}</p></div><button class="x nbe${nbEd===x.id?" on":""}" data-nb="edit" data-id="${esc(x.id)}" aria-label="Edit notice">✎</button><button class="x" data-nb="del" data-id="${esc(x.id)}" aria-label="Delete notice">${nbDel===x.id?"✓?":"×"}</button></div>`).join(""):`<p class="hint">No notices yet.</p>`}</div>`;
  if(prev){$("#nb-t").value=prev.t;$("#nb-i").checked=prev.i}
  $("#nb-c").textContent=$("#nb-t").value.length;
 }
@@ -907,16 +1000,22 @@ $("#t-notes").addEventListener("click",async e=>{
   try{const j=await api("POST",{action:"addNote",note});S.notes.push(j.note);$("#nb-t").value="";$("#nb-i").checked=false;renderNotices(true);toast("Posted. The main site shows it within about 10 seconds.")}
   catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}
  }
+ if(b.dataset.nb==="edit"){const x=S.notes.find(n=>n.id===b.dataset.id);if(!x)return;nbEd=x.id;renderNotices();$("#nb-t").value=x.text;$("#nb-i").checked=!!x.imp;$("#nb-c").textContent=x.text.length;scrollTo({top:0});$("#nb-t").focus();return}
+ if(b.dataset.nb==="cancel"){nbEd="";renderNotices();return}
+ if(b.dataset.nb==="save"){const note={text:$("#nb-t").value.trim(),imp:$("#nb-i").checked};if(!note.text)return toast("Write the notice first.",1);
+  b.disabled=true;
+  try{const j=await api("POST",{action:"editNote",nid:nbEd,note});S.notes=S.notes.map(n=>n.id===j.note.id?j.note:n);nbEd="";renderNotices();toast("Saved. The main site shows the change within about 10 seconds.")}
+  catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}return}
  if(b.dataset.nb==="del"){const id=b.dataset.id;
   if(nbDel!==id){nbDel=id;renderNotices(true);setTimeout(()=>{if(nbDel===id){nbDel="";if(tab==="notes")renderNotices(true)}},4000);return}
   nbDel="";
-  try{await api("POST",{action:"delNote",nid:id});S.notes=S.notes.filter(x=>x.id!==id);renderNotices(true);toast("Notice deleted.")}catch(err){if(!err.silent)toast(err.message,1)}
+  try{await api("POST",{action:"delNote",nid:id});S.notes=S.notes.filter(x=>x.id!==id);if(nbEd===id)nbEd="";renderNotices(true);toast("Notice deleted.")}catch(err){if(!err.silent)toast(err.message,1)}
  }
 });
 
 /* ---------- standings: everything saved here (also what the main site hides), and categories kept off the main site ---------- */
 const HOLDC=[3,0,2,1,5];   // Simhastra, Kalakrithi, Akshara, Alankara, Alterverse
-let holdDraft=null,openSt="";
+let holdDraft=new Set(),openSt="";   // holdDraft: the categories ticked under Powers › Keep off the main site
 const holdIds=h=>[...EK.ev.filter(e=>h.has(e.c)).map(e=>e.id),...RULES.AWARDS.filter(a=>h.has(a.c)).map(a=>a.id)];
 function heldCat(id){const c=EKS.cfgOf(S.cfg);if(!c.hid.includes(id))return"";const m=meta(id);return CATS[m.c]?CATS[m.c].n:"This category"}
 const host=n=>{const t=TEAMS.find(x=>x.n===n);return t&&t.with||n};   // marks of a team counted under another (Invincibles → SOS)
@@ -924,7 +1023,7 @@ const host=n=>{const t=TEAMS.find(x=>x.n===n);return t&&t.with||n};   // marks o
    An event counts on its date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards
    (and entries with no date) on the day they were saved; Batch Money Collection from the start; an adjustment on its event's
    day, else on the day it was added. ---------- */
-let stDay="";
+
 const istDay=t=>t?new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}):"";
 function dayOfId(id){   // "0": counted from the start
  if(!id)return"";const e=EK.byId[id];if(e)return e.rd||e.d||"";const r=S.ev[id]||{};   // rd: results on a later day (the Queen's Gambit)
@@ -937,65 +1036,52 @@ function totalsTo(D,before){   // each batch's total up to the end of day D (bef
  const all=EKS.overall(Object.assign({},S,{ev,adj:S.adj.filter(a=>ok(adjDay(a)))})),T={};TN.forEach(n=>T[n]=0);
  Object.values(all).forEach(t=>{const n=host(t.n);T[n]=Math.round(((T[n]||0)+t.total)*100)/100});return T;
 }
-function dayHTML(){
- const td=istDay(Date.now()),days=DAYS.filter(d=>d<=td);if(!days.length)return"";
- if(!days.includes(stDay))stDay=days[days.length-1];
- const T=totalsTo(stDay),P=totalsTo(stDay,true),rank=X=>{const l=Object.keys(X).sort((a,b)=>X[b]-X[a]||TN.indexOf(a)-TN.indexOf(b)),r={};l.forEach((n,i)=>r[n]=i&&X[l[i-1]]===X[n]?r[l[i-1]]:i+1);return[l,r]};
- const[l,R]=rank(T),[,R0]=rank(P),first=stDay===days[0]||!Object.values(P).some(Boolean);
- const done=id=>{const r=S.ev[id];return r&&(r.st==="done"||isX(id)||isA(id))};
- const gives=id=>Object.values(EKS.overall({ev:{[id]:S.ev[id]},adj:[],cfg:S.cfg})).some(t=>t.total);
- const on=Object.keys(S.ev).filter(id=>dayOfId(id)===stDay&&done(id)&&gives(id)).map(id=>meta(id).title||meta(id).name),na=S.adj.filter(a=>adjDay(a)===stDay).length;
- if(na)on.push(na+" adjustment"+(na>1?"s":""));
- const open=EK.order.filter(e=>(e.rd||e.d)===stDay&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
- const dd=dparts(stDay);
- return `<div class="card sday"><h3>Standings at the end of a day</h3>
-  <p class="hint">Each batch’s total once everything up to that day is in. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p>
-  <label>Day<select data-sday2>${days.slice().reverse().map(d=>`<option value="${d}"${d===stDay?" selected":""} data-sub="${esc(dparts(d).long+(d===td?" · today":""))}">${esc(dparts(d).full)}</option>`).join("")}</select></label>
-  <div class="sdt" role="table" aria-label="Standings at the end of ${esc(dd.full)}"><div class="sdr sdh" role="row"><span role="columnheader">#</span><span role="columnheader">Batch</span><span role="columnheader">That day</span><span role="columnheader">Total</span></div>
-  ${l.map(n=>{const g=Math.round((T[n]-P[n])*100)/100,mv=first?0:R0[n]-R[n];
-   return `<div class="sdr" role="row"><span class="srk" role="cell">${R[n]}${mv?`<i class="${mv>0?"up":"dn"}" aria-label="${mv>0?"up":"down"} ${Math.abs(mv)}">${mv>0?"▲":"▼"}${Math.abs(mv)}</i>`:""}</span><span class="snm" role="cell">${esc((TEAMS.find(t=>t.n===n)||{}).sh||n)}</span><span class="sdg${g>0?" pos":g<0?" neg":""}" role="cell">${g?(g>0?"+":"")+EK.fmt(g):"–"}</span><b role="cell">${EK.fmt(T[n])}</b></div>`}).join("")}</div>
-  <p class="hint"><b>Counted on ${esc(dd.dm)}:</b> ${on.length?esc(on.join(", ")):"nothing yet"}.</p>
-  ${open.length?`<p class="hint sdo"><b>Not completed yet${stDay<td?" (counted on its day once it is)":""}:</b> ${esc(open.map(e=>e.n).join(", "))}.</p>`:""}</div>`;
-}
+/* ---------- Standings: one table, "As of" Now (everything saved here) or the end of a day. That day's gain, the move since the
+   day before, the gap to the leader; tap a batch (Now) for where its points came from, newest first. ---------- */
+let stAsOf="";
+const rankOf=X=>{const l=TN.slice().sort((a,b)=>(X[b]||0)-(X[a]||0)||TN.indexOf(a)-TN.indexOf(b)),r={};l.forEach((n,i)=>r[n]=i&&(X[l[i-1]]||0)===(X[n]||0)?r[l[i-1]]:i+1);return[l,r]};
 function renderStand(){
- const cfg=EKS.cfgOf(S.cfg),H=EKS.hiddenTeam(cfg),held=new Set(cfg.hid),hold=holdDraft||(holdDraft=new Set(cfg.hold));
+ const cfg=EKS.cfgOf(S.cfg),H=EKS.hiddenTeam(cfg),held=new Set(cfg.hid),td=istDay(Date.now()),days=DAYS.filter(d=>d<=td);
+ if(stAsOf&&!days.includes(stAsOf))stAsOf="";
+ const now=!stAsOf,D=stAsOf||td;
  const all=EKS.overall(S),T={};TN.forEach(n=>T[n]={n,total:0,ev:{}});
  Object.values(all).forEach(t=>{const n=host(t.n);if(!T[n])T[n]={n,total:0,ev:{}};T[n].total=Math.round((T[n].total+t.total)*100)/100;
   t.ev.forEach(e=>{T[n].ev[e.id]=Math.round(((T[n].ev[e.id]||0)+e.pts)*100)/100})});
- const pub={};EKS.publicView(S).teams.forEach(t=>pub[host(t.n)]=t.h?null:Math.round(((pub[host(t.n)]||0)+t.total)*100)/100);
- const rows=Object.values(T).sort((a,b)=>b.total-a.total||TN.indexOf(a.n)-TN.indexOf(b.n));rows.forEach((r,i)=>r.rank=i&&rows[i-1].total===r.total?rows[i-1].rank:i+1);
+ const At=totalsTo(D),P=totalsTo(D,true),tot={};TN.forEach(n=>tot[n]=now?T[n].total:At[n]||0);
+ const[l,R]=rankOf(tot),[,R0]=rankOf(P),first=D===days[0]||!Object.values(P).some(Boolean),lead=tot[l[0]]||0;
+ const pub={};if(now)EKS.publicView(S).teams.forEach(t=>pub[host(t.n)]=t.h?null:Math.round(((pub[host(t.n)]||0)+t.total)*100)/100);
  const evName=id=>{if(!id)return["Adjustments",""];const m=meta(id);return[m.title||m.name,m.cat]};
  const pts=v=>(v>0?"+":"")+EK.fmt(v);
  /* when the points were added: the time the event was marked Completed (else its last save); for adjustments, the latest one */
  const when=(id,n)=>id?((S.ev[id]||{}).dn||(S.ev[id]||{}).at||0):Math.max(0,...S.adj.filter(a=>host(a.n)===n).map(a=>a.at||0));
  const heldNames=cfg.hold.map(c=>CATS[c].n);
- $("#t-stand").innerHTML=`<div class="card"><h3>Overall standings</h3>
-  <p class="hint">Every completed event and adjustment saved here, including what the main site doesn’t show. Tap a batch to see where its points came from, the most recently added first.</p>
-  ${H||heldNames.length?`<div class="sth">${H?`<p><b>Enigma is on:</b> the main site hides ${esc(H)}${/s$/i.test(H)?"’":"’s"} points.</p>`:""}${heldNames.length?`<p><b>Kept off the main site:</b> ${esc(heldNames.join(", "))}.</p>`:""}</div>`:""}
-  <div class="stl">${rows.map(r=>{const o=openSt===r.n,ids=Object.keys(r.ev).filter(k=>r.ev[k]).sort((a,b)=>when(b,r.n)-when(a,r.n)),p=r.n in pub?pub[r.n]:0,diff=p===null?"Main site: hidden (Enigma)":p!==undefined&&p!==r.total?"Main site: "+EK.fmt(p)+" pts":"";
-   return `<div class="str${o?" o":""}"><button class="sthd" data-st="${esc(r.n)}" aria-expanded="${o}"><span class="srk">${r.rank}</span><span class="snm">${esc(r.n)}${diff?`<small>${diff}</small>`:""}</span><b class="stt">${EK.fmt(r.total)}<small>pts</small></b><i class="cv" aria-hidden="true"></i></button>`+
-    (o?`<div class="stb">${ids.length?ids.map(id=>{const [a,c]=evName(id),t=when(id,r.n);return `<div class="ste"><div>${esc(a)}${held.has(id)?'<span class="tag">Off main site</span>':""}<small>${esc([c,t?"added "+tlabel(t):""].filter(Boolean).join(" · "))}</small></div><b class="${r.ev[id]<0?"neg":"pos"}">${pts(r.ev[id])}</b></div>`}).join(""):`<p class="hint">No points yet.</p>`}</div>`:"")+`</div>`}).join("")}</div>
-  <button class="btn" data-sa="ref">Refresh</button></div>
- ${dayHTML()}
- <div class="card"><h3>Keep off the main site</h3>
-  <p class="hint">Results in a ticked category are saved and counted in the standings above, but the main site shows nothing of them (no LIVE, results or points) until you untick it and save. Use it to keep Alankara a surprise, then reveal everything at once.</p>
-  ${HOLDC.map(c=>`<label class="chk"><input type="checkbox" data-hold="${c}" ${hold.has(c)?"checked":""}> ${esc(CATS[c].n)}${cfg.hold.includes(c)?' <span class="tag">Kept off now</span>':""}</label>`).join("")}
-  <button class="btn pri" data-sa="hold">Save</button></div>`;
+ const done=id=>{const r=S.ev[id];return r&&(r.st==="done"||isX(id)||isA(id))};
+ const gives=id=>Object.values(EKS.overall({ev:{[id]:S.ev[id]},adj:[],cfg:S.cfg})).some(t=>t.total);
+ const on=Object.keys(S.ev).filter(id=>dayOfId(id)===D&&done(id)&&gives(id)).map(id=>meta(id).title||meta(id).name),na=S.adj.filter(a=>adjDay(a)===D).length;
+ if(na)on.push(na+" adjustment"+(na>1?"s":""));
+ const open=EK.order.filter(e=>(e.rd||e.d)===D&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done")),dd=dparts(D);
+ $("#t-stand").innerHTML=`<div class="card stc"><div class="sthx"><h3>Standings</h3><label class="asof"><span>As of</span><select data-asof aria-label="Standings as of">
+   <option value=""${now?" selected":""} data-sub="Everything saved here">Now</option>${days.slice().reverse().map(d=>`<option value="${d}"${d===stAsOf?" selected":""} data-sub="${esc(dparts(d).long+(d===td?" · today":""))}">End of ${esc(dparts(d).dm)}</option>`).join("")}</select></label></div>
+  ${now&&(H||heldNames.length)?`<div class="sth">${H?`<p><b>Enigma is on:</b> the main site hides ${esc(H)}${/s$/i.test(H)?"’":"’s"} points.</p>`:""}${heldNames.length?`<p><b>Kept off the main site:</b> ${esc(heldNames.join(", "))} (change it under Powers).</p>`:""}</div>`:""}
+  <div class="sdt st5" role="table" aria-label="Standings ${now?"now":"at the end of "+esc(dd.full)}"><div class="sdr sdh" role="row"><span role="columnheader">#</span><span role="columnheader">Batch</span><span role="columnheader">${D===td?"Today":"That day"}</span><span class="sgp" role="columnheader">Gap</span><span role="columnheader">Total</span></div>
+  ${l.map(n=>{const g=Math.round(((At[n]||0)-(P[n]||0))*100)/100,mv=first?0:R0[n]-R[n],gap=Math.round((lead-tot[n])*100)/100,o=now&&openSt===n,r=T[n];
+   const p=n in pub?pub[n]:0,diff=!now?"":p===null?"Main site: hidden (Enigma)":p!==undefined&&p!==tot[n]?"Main site: "+EK.fmt(p):"";
+   const ids=o?Object.keys(r.ev).filter(k=>r.ev[k]).sort((a,b)=>when(b,n)-when(a,n)):[];
+   return `<div class="sdx${o?" o":""}" role="row"><button class="sdr sdb" data-st="${esc(n)}"${now?` aria-expanded="${o}"`:" disabled"}><span class="srk" role="cell">${R[n]}${mv?`<i class="${mv>0?"up":"dn"}" aria-label="${mv>0?"up":"down"} ${Math.abs(mv)}">${mv>0?"▲":"▼"}${Math.abs(mv)}</i>`:""}</span><span class="snm" role="cell">${esc(shn(n))}${diff?`<small>${diff}</small>`:""}</span><span class="sdg${g>0?" pos":g<0?" neg":""}" role="cell">${g>0?"+"+EK.fmt(g):g<0?"−"+EK.fmt(-g):"–"}</span><span class="sgp" role="cell">${gap?"−"+EK.fmt(gap):"–"}</span><b role="cell">${EK.fmt(tot[n])}</b></button>`+
+    (o?`<div class="stb">${ids.length?ids.map(id=>{const [a,c]=evName(id),t=when(id,n);return `<div class="ste"><div>${esc(a)}${held.has(id)?'<span class="tag">Off main site</span>':""}<small>${esc([c,t?"added "+tlabel(t):""].filter(Boolean).join(" · "))}</small></div><b class="${r.ev[id]<0?"neg":"pos"}">${pts(r.ev[id])}</b></div>`}).join(""):`<p class="hint">No points yet.</p>`}</div>`:"")+`</div>`}).join("")}</div>
+  ${now?`<p class="hint">Tap a batch to see where its points came from, newest first.</p>`:""}
+  <p class="hint"><b class="sdo">Counted on ${esc(dd.dm)}:</b> ${on.length?esc(on.join(", ")):"nothing yet"}.</p>
+  ${open.length?`<p class="hint sdo"><b>Not completed yet${D<td?" (counted on its day once it is)":""}:</b> ${esc(open.map(e=>e.n).join(", "))}.</p>`:""}
+  <details class="sinfo"><summary>How it’s counted</summary><p class="hint"><b>Now</b> is every completed event and adjustment saved here, including what the main site doesn’t show (the Enigma holder’s points, categories kept off the main site).</p>
+   <p class="hint"><b>End of a day</b> is each batch’s total once everything up to that day is in. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p></details>
+  <button class="btn" data-sa="ref">Refresh</button></div>`;
 }
 {const el=$("#t-stand");
- el.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-sday2]")){stDay=t.value;return renderStand()}if(t.dataset.hold===undefined)return;const c=+t.dataset.hold;t.checked?holdDraft.add(c):holdDraft.delete(c)});
+ el.addEventListener("change",e=>{if(e.target.matches("[data-asof]")){stAsOf=e.target.value;openSt="";renderStand()}});
  el.addEventListener("click",async e=>{
-  const h=e.target.closest("[data-st]");if(h){openSt=openSt===h.dataset.st?"":h.dataset.st;return renderStand()}
-  const b=e.target.closest("[data-sa]");if(!b)return;
-  if(b.dataset.sa==="ref"){try{await refresh();renderStand();toast("Standings updated.")}catch(err){if(!err.silent)toast(err.message,1)}return}
-  const hold=[...holdDraft].sort(),cfg=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0,hold,hid:holdIds(new Set(hold))}),was=EKS.cfgOf(S.cfg).hold;
-  b.disabled=true;
-  try{const j=await api("POST",{action:"saveConfig",cfg,rev:cfg.rev});
-   if(j.status===409){S.cfg=j.cfg||{};holdDraft=null;renderStand();return toast("Someone else changed the settings just now. They are reloaded: tick again and save.",1)}
-   S.cfg=j.cfg;holdDraft=null;renderStand();
-   const shown=was.filter(c=>!hold.includes(c)).map(c=>CATS[c].n);
-   toast(shown.length?`Saved. ${shown.join(", ")} now show${shown.length===1?"s":""} on the main site within about 10 seconds.`:hold.length?`Saved. ${hold.map(c=>CATS[c].n).join(", ")} stay${hold.length===1?"s":""} off the main site.`:"Saved.")}
-  catch(err){if(!err.silent)toast(err.message,1)}finally{b.disabled=false}});
+  const h=e.target.closest("[data-st]");if(h&&!h.disabled){openSt=openSt===h.dataset.st?"":h.dataset.st;return renderStand()}
+  const b=e.target.closest("[data-sa=ref]");if(!b)return;
+  try{await refresh();renderStand();toast("Standings updated.")}catch(err){if(!err.silent)toast(err.message,1)}});
 }
 
 /* ---------- superpowers ---------- */
@@ -1003,11 +1089,26 @@ function renderPowers(){const c=cfgDraft;
  $("#t-powers").innerHTML=`<div class="card"><h3>Superpowers</h3><p class="hint">The team chosen here appears under “Allotted to” on the website.</p>
  ${SP.map(p=>`<label class="row pw"><span>${esc(p.n)}<small>${esc(p.e)}</small></span><select data-pw="${esc(p.n)}"><option value="">Not allotted</option>${TN.map(n=>`<option value="${esc(n)}" ${c.powers[p.n]===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>${p.n==="ENIGMA"?`<label class="chk"><input type="checkbox" id="enig" ${c.enigma?"checked":""}> Enigma is active: hide ${esc(c.powers.ENIGMA||"the holder")}’s scores on the website <small>(their 1st / 2nd / 3rd placings and points; sports match scores, live and final, still show)</small></label>`:""}`).join("")}
  <button class="btn pri" data-cfg="save">Save superpowers</button></div>
+ <div class="card"><h3>Keep off the main site</h3>
+  <p class="hint">Results in a ticked category are saved and counted in Standings here, but the main site shows nothing of them (no LIVE, results or points) until you untick it and save. Use it to keep Alankara a surprise, then reveal everything at once.</p>
+  ${HOLDC.map(c=>`<label class="chk"><input type="checkbox" data-hold="${c}" ${holdDraft.has(c)?"checked":""}> ${esc(CATS[c].n)}${EKS.cfgOf(S.cfg).hold.includes(c)?' <span class="tag">Kept off now</span>':""}</label>`).join("")}
+  <button class="btn pri" data-sa="hold">Save</button></div>
  <div class="card"><h3>Passcode</h3><p class="hint">To change it: Vercel → this project → Settings → Environment Variables → ADMIN_PASSCODE, then redeploy. Everyone using the old passcode is logged out.</p></div>`}
 {const el=$("#t-powers");
  el.addEventListener("change",e=>{const t=e.target,c=cfgDraft;
+  if(t.dataset.hold!==undefined){const k=+t.dataset.hold;t.checked?holdDraft.add(k):holdDraft.delete(k);return}
   if(t.dataset.pw!==undefined){c.powers[t.dataset.pw]=t.value;if(t.dataset.pw==="ENIGMA")renderPowers()}else if(t.id==="enig")c.enigma=t.checked});
- el.addEventListener("click",async e=>{if(!e.target.closest("[data-cfg]"))return;
+ el.addEventListener("click",async e=>{
+  const hb=e.target.closest("[data-sa=hold]");
+  if(hb){const hold=[...holdDraft].sort(),cfg=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0,hold,hid:holdIds(new Set(hold))}),was=EKS.cfgOf(S.cfg).hold;
+   hb.disabled=true;
+   try{const j=await api("POST",{action:"saveConfig",cfg,rev:cfg.rev});
+    if(j.status===409){S.cfg=j.cfg||{};holdDraft=new Set(EKS.cfgOf(S.cfg).hold);renderPowers();return toast("Someone else changed the settings just now. They are reloaded: tick again and save.",1)}
+    S.cfg=j.cfg;holdDraft=new Set(EKS.cfgOf(S.cfg).hold);cfgDraft=Object.assign(EKS.cleanCfg(S.cfg),{rev:S.cfg.rev||0,powers:cfgDraft.powers,enigma:cfgDraft.enigma});renderPowers();   // superpowers being changed are kept
+    const shown=was.filter(c=>!hold.includes(c)).map(c=>CATS[c].n);
+    toast(shown.length?`Saved. ${shown.join(", ")} now show${shown.length===1?"s":""} on the main site within about 10 seconds.`:hold.length?`Saved. ${hold.map(c=>CATS[c].n).join(", ")} stay${hold.length===1?"s":""} off the main site.`:"Saved.")}
+   catch(err){if(!err.silent)toast(err.message,1)}finally{hb.disabled=false}return}
+  if(!e.target.closest("[data-cfg]"))return;
   if(cfgDraft.enigma&&!cfgDraft.powers.ENIGMA)return toast("Choose who holds Enigma before switching it on.",1);
   try{const j=await api("POST",{action:"saveConfig",cfg:cfgDraft,rev:cfgDraft.rev});
    if(j.status===409){S.cfg=j.cfg||{};showTab(tab);return toast("Someone else changed these settings just now. They are reloaded: make your change again.",1)}

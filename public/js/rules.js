@@ -60,8 +60,9 @@ const RULES=(()=>{
   const jp=!NOJP_SPORTS.includes(n);
   // organisers’ update (Dec 2026): the Marathon is scored as one final score per batch, typed in (no top-10 placings)
   if(n==="marathon")return card({mode:"direct",pts:[],jp:false,src:"Simhastra · organisers’ update (Dec 2026): Marathon final scores",note:"Type each batch’s final Marathon score."});
-  // organisers’ update (Dec 2026): sports give 1st 50 and 2nd 30; indoor games, cheerleading, swimming and athletics give 50 / 30 / 20
-  const three=g==="Indoor"||["cheerleading","swimming","athletics"].includes(n);
+  // organisers’ update (Dec 2026): sports give 1st 50 and 2nd 30; indoor games, cheerleading, swimming, athletics and
+  // Iron-man / Iron-woman give 50 / 30 / 20
+  const three=g==="Indoor"||["cheerleading","swimming","athletics","iron man woman"].includes(n);
   const o={pts:three?P.sport3:P.sport,jp,src:"Simhastra · organisers’ update (Dec 2026): "+(three?"1st 50, 2nd 30, 3rd 20":"1st 50, 2nd 30")};
   if(/\(m\/w\)/i.test(raw))o.div=MW;
   if(n==="iron man woman")o.div=["Iron-man","Iron-woman"];

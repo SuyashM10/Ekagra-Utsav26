@@ -9,7 +9,7 @@ L.forEach(([c,s,g,d,l])=>l.forEach(([n,t])=>R.push({id:EK.id(c,s,n),n:nice(n),c,
 AV.forEach(([n,d])=>R.push({id:EK.id(5,"",n),n:nice(n),c:5,s:"",g:"",d,t:""}));
 const S=[...new Set(R.map(r=>r.d))].sort().map(d=>[d,R.filter(r=>r.d===d)]);
 const GO=["Outdoor","Indoor","Esports","Dance"],ds=a=>a.map(x=>f(dt(x),{weekday:"short",day:"numeric",month:"short"})).join(" · ");
-const G=(i,j)=>{const m={};R.filter(r=>r.c===i&&(i!==2||String(r.s)===String(j))).forEach(r=>(m[r.g]=m[r.g]||{g:r.g,r:[]}).r.push(r));
+const G=(i,j)=>{const m={};R.filter(r=>(r.c===i||i===6&&r.c===4&&/^supergame$/i.test(r.n))&&(i!==2||String(r.s)===String(j))).forEach(r=>(m[r.g]=m[r.g]||{g:r.g,r:[]}).r.push(r));
  return Object.values(m).sort((a,b)=>GO.indexOf(a.g)-GO.indexOf(b.g)).map(x=>{const one=i!==3&&x.g!==""&&x.r.every(r=>r.d===x.r[0].d);
   return{g:x.g,d:one?ds([x.r[0].d]):"",e:x.r.map(r=>({n:r.n,d:one?"":ds([r.d]),t:r.t}))}})};
 $("#range").textContent=S.length+" festival days · "+f(dt(S[0][0]),{day:"numeric",month:"short"})+" – "+f(dt(S[S.length-1][0]),{day:"numeric",month:"short",year:"numeric"});

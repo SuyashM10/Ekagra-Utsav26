@@ -832,3 +832,20 @@ test("public view: adjustments not tied to an event, by batch and day, without t
   assert.equal(v.xadj.Valerians, undefined);   // tied to an event: counted with that event
   assert.equal(v.xadj.Gregorians, undefined);   // Enigma: nothing of the hidden batch
 });
+
+test("Imperium Royale: CARDIVAL (150/125/100) and the Queen's Gambit (Minimum Rose 75 to each, Mr. and Ms. Rose 150)", () => {
+  const EK = R.EK, cd = EK.order.find((e) => e.n === "CARDIVAL"), qg = EK.order.find((e) => e.n === "The Queen’s Gambit");
+  assert.deepEqual([cd.c, cd.d, cd.t], [6, "2027-01-04", "12:00 – 4:00 PM"]);
+  assert.deepEqual([qg.c, qg.d, qg.rd], [6, "2026-12-31", "2027-01-04"]);
+  const cc = JSON.parse(JSON.stringify(R.RULES.cardFor(cd))), qc = JSON.parse(JSON.stringify(R.RULES.cardFor(qg)));
+  assert.deepEqual([cc.mode, cc.pts, cc.jp, cc.qf], ["place", [150, 125, 100], false, undefined]);
+  assert.deepEqual([qc.pts, qc.jp, qc.aw.map((a) => [a.n, a.pts]), qc.qf.map((q) => [q.k, q.pts])], [[], false, [["Mr. Rose", 150], ["Ms. Rose", 150]], [["min", 75]]]);
+  // a card without qualifiers is saved exactly as before (no qf key), so events already saved see no change
+  assert.equal("qf" in EKS.cleanCard(cc), false);
+  const rec = EKS.cleanEvent({ st: "done", card: qc, aw: { mr: "Kyros", ms: "Zephyrians" }, qf: { min: ["Kyros", "Valerians", "Centaurians", "Kyros"], junk: ["x"] } });
+  assert.deepEqual(JSON.parse(JSON.stringify(rec.qf)), { min: ["Kyros", "Valerians", "Centaurians"] });
+  const r = EKS.computeEvent(rec, {}), tp = JSON.parse(JSON.stringify(r.tp));
+  assert.deepEqual(tp, { Kyros: 225, Zephyrians: 150, Valerians: 75, Centaurians: 75 });
+  const c2 = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: cc, res: { "": ["Valerians", "SOS", "Kyros"] } }), {});
+  assert.deepEqual(JSON.parse(JSON.stringify(c2.tp)), { Valerians: 150, SOS: 125, Kyros: 100 });
+});

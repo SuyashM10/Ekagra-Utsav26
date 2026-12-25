@@ -42,7 +42,8 @@ function cleanCard(c){
  const pts=(Array.isArray(c.pts)?c.pts:[]).slice(0,12).map(v=>{const n=cleanNum(v);return n===null?0:n});
  const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,4).map(d=>str(d,20)).filter(Boolean))];
  const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
- return{mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)};
+ const qf=(Array.isArray(c.qf)?c.qf:[]).slice(0,6).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);   // every batch ticked gets the points
+ return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{});
 }
 const divsOf=card=>card&&card.div&&card.div.length?card.div:[""];
 function cleanEvent(x){
@@ -72,6 +73,7 @@ function cleanEvent(x){
    jp[d]={t,dd:t.includes(j.dd)?j.dd:"",ff:t.includes(j.ff)?j.ff:""}});
   out.res=res;if(card.jp)out.jp=jp;
   out.aw={};card.aw.forEach(a=>{const v=str(obj(x.aw)[a.k],60);if(v)out.aw[a.k]=v});
+  if(card.qf){out.qf={};card.qf.forEach(q=>{const l=[...new Set((Array.isArray(obj(x.qf)[q.k])?x.qf[q.k]:[]).map(n=>str(n,60)).filter(Boolean))].slice(0,16);if(l.length)out.qf[q.k]=l})}
   if(card.mode==="direct"){out.dp={};Object.keys(obj(x.dp)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(x.dp[k]);if(n&&v!==null)out.dp[n]=v})}
   if(card.mode==="marathon"){const m=obj(x.mx),att={};Object.keys(obj(m.att)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(m.att[k]);if(n&&v!==null)att[n]=Math.max(0,Math.min(100,v))});out.mx={b30:str(m.b30,60),att}}
  }
@@ -120,6 +122,7 @@ function computeEvent(rec,cfg){
   if(c.mode==="marathon"&&rec.mx){const m=rec.mx;if(m.b30)line(m.b30,"Most finishers within 30 min",30,"extra");Object.keys(obj(m.att)).forEach(n=>line(n,"Attendance "+m.att[n]+"%",m.att[n],"extra"))}
   if(c.mode==="direct")Object.keys(obj(rec.dp)).forEach(n=>line(n,"Points",rec.dp[n],"direct"));
   (c.aw||[]).forEach(a=>{const n=obj(rec.aw)[a.k];if(n){aw.push({name:a.n,n,pts:a.pts});line(n,a.n,a.pts,"award")}});
+  (c.qf||[]).forEach(q=>{const l=obj(rec.qf)[q.k];(Array.isArray(l)?l:[]).forEach(n=>line(n,q.n,q.pts,"qual"))});   // every batch that qualified
   // Jackpot (Imperium Royale rulebook): the winner gets +50 for its own jackpot, +100 with Double Dhamaka. If the winner had no
   // jackpot here, a losing team's jackpot (+50, never doubled) goes to the winner, unless that team used Fortune's Flip
   // (it moves the jackpot to a later event instead). Several jackpots on one event still give a single jackpot.

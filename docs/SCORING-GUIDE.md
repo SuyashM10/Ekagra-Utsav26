@@ -16,6 +16,14 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 1. Open the address above on a phone or laptop, enter the passcode and tap **Open**. With *Remember on this device* ticked, you stay logged in on that device.
 2. **Log out** (top right) on shared devices.
 
+
+## Finding your way on an event's screen
+
+Each part of an event (Knockout fixture, Matches, Scoring card, Points, Venue and time, Live scores and marks, Start over) has a highlighted bar: tap it to fold or unfold that part. Your choice is remembered for each event on this phone. The badge on each bar says where it stands: **2 LIVE**, **1 of 4 placed**, **All placed**, **In standings**, **Counts once Completed**…
+
+The row of chips at the top (**↑ · Fixture · Matches · Scoring · Points · Venue & time**) stays on screen while you scroll. Tap one to jump to that part, opening it if folded; the chip of the part on screen is lit, and **↑** goes back to the event's name and status.
+
+**Matches:** live matches come first (red), then *Up next*; *Completed* is folded (tap it to show them). With men and women, **All · Men · Women** shows one division only. The **Jackpot** part of a scoring card stays folded, with a one-line summary, until a team is recorded or you open it.
 ## Scoring an event: the scoring card
 
 Tap **Change** under *Event*. The list opens with these sections; tap one to open it (one at a time):

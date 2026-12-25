@@ -265,9 +265,6 @@ label>.ddb{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.ddp,.ddb,.ddi{transition:none}}
 
 /* the Knockout fixture card opens when tapped */
-details.kts>summary h3 small{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px}
-details.kts>summary h3 small .kl{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;font-style:normal;letter-spacing:.1em;vertical-align:1px}
-details.kts[open]>summary{margin-bottom:8px}
 
 /* Standings › at the end of a day */
 .sday label{margin-top:10px}
@@ -282,3 +279,50 @@ details.kts[open]>summary{margin-bottom:8px}
 .sdr .sdg{color:var(--mut);font-variant-numeric:tabular-nums}.sdr .sdg.pos{color:#5fd08a}.sdr .sdg.neg{color:#ff7a86}
 .sdr b{font-size:17px;color:var(--tx);font-variant-numeric:tabular-nums}
 .sdo b{color:var(--gold2)}
+
+/* ---------- the event screen in parts (admin.js sectionize): a highlighted bar per part, folding; a jump bar that stays on top ---------- */
+.sec{padding:0;overflow:hidden}
+.sech{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px 10px 14px;text-align:left;color:var(--tx);
+ background:linear-gradient(90deg,rgba(140,16,32,.42),rgba(140,16,32,.08) 75%);box-shadow:inset 3px 0 0 var(--gold2);border-bottom:1px solid rgba(184,146,74,.35)}
+.sec.shut .sech{border-bottom-color:transparent;background:linear-gradient(90deg,rgba(140,16,32,.26),rgba(140,16,32,.04) 75%)}
+.sech:focus-visible{outline:2px solid var(--gold2);outline-offset:-2px}
+.seci{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--gold);background:#150b0d}
+.seci svg{width:18px;height:18px;fill:none;stroke:var(--gold2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sect{flex:1;min-width:0;font-family:var(--cz,inherit);font-size:14.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2)}
+.sect small{display:block;margin:3px 0 0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:12.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mut)}
+.secg{flex:none;max-width:44%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 9px;border-radius:999px;border:1px solid var(--line);font-style:normal;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--mut)}
+.secg:empty{display:none}
+.secg.live{background:var(--red);border-color:var(--red);color:#fff;animation:secp 1.6s ease-in-out infinite}
+.secg.ok{border-color:rgba(95,184,106,.55);color:#86d892}
+.secg.warn{border-color:rgba(224,184,114,.55);color:var(--gold2)}
+@keyframes secp{50%{opacity:.6}}
+.sech .cv{margin:0 4px 4px 0}
+.sec:not(.shut) .sech .cv{transform:rotate(-135deg);margin:4px 4px 0 0}
+.secb{padding:14px}
+.sec.shut .secb{display:none}
+.sec.danger .sech{background:linear-gradient(90deg,rgba(90,20,20,.35),transparent 75%);box-shadow:inset 3px 0 0 #a33}
+.jump{position:sticky;top:var(--toph,56px);z-index:9;display:flex;gap:8px;max-width:720px;margin:10px auto 0;padding:8px 2px 10px;overflow-x:auto;scrollbar-width:none;
+ background:linear-gradient(180deg,var(--bg) 78%,rgba(7,4,5,0))}
+.jump::-webkit-scrollbar{display:none}
+.jump button{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 15px;border:1px solid #3a2a2e;border-radius:999px;background:#140b0d;color:var(--tx);font-size:14px;white-space:nowrap;transition:background .15s,border-color .15s}
+.jump button.jt{padding:0 13px;color:var(--gold2);font-size:16px}
+.jump button.on{border-color:var(--gold2);background:rgba(140,16,32,.5);color:#fff}
+.jump button i{font-style:normal}.jump button i.live{padding:2px 7px;border-radius:999px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700;letter-spacing:.06em}
+.jump button i:empty{display:none}
+/* matches: live first, up next, completed folded */
+.mtf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.mtf .kl{font-style:normal;margin-left:4px;padding:1px 6px;border-radius:999px;background:var(--red);color:#fff;font-size:10.5px;font-weight:700}
+.mtg{margin:12px 0 2px;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.mtg:first-child,.mtf+.mtg{margin-top:2px}
+.mtg.live{color:#ff6b78}
+.mtg.mtd{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:10px;padding:0 4px;border-top:1px solid var(--line);text-align:left}
+.mtg.mtd[aria-expanded=true] .cv{transform:rotate(-135deg)}
+.mtr.lv{margin:2px -6px;padding:10px 10px;border:1px solid rgba(255,90,106,.55);border-radius:8px;background:rgba(192,24,42,.12)}
+.mtr.lv+.mtr.lv{margin-top:6px}
+/* the jackpot part of a scoring card, folded until used */
+.jpx{margin-top:14px;border-top:1px dashed var(--line)}
+.jpx>summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none}.jpx>summary::-webkit-details-marker{display:none}
+.jpx>summary span{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.jpx>summary small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jpx[open]>summary .cv{transform:rotate(-135deg)}
+@media(prefers-reduced-motion:reduce){.secg.live{animation:none}.jump button{transition:none}}

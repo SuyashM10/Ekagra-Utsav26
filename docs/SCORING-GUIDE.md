@@ -57,6 +57,8 @@ When many events run on one day, show the **whole day** as live instead of each 
 
 Tap the day again to switch it off; it also goes off **by itself after the day** it was switched on (India time). Results are still entered event by event and count once each event is **Completed**. A day of a category kept off the main site (Standings tab) can still be shown live: the section lists only the schedule, never results.
 
+**Time and venue of a day.** Under the day buttons: choose the day, type its time and/or venue, tap **Save time and venue**. Every event of that day then shows them on the website (LIVE, the schedule and the event's card), and the day's LIVE section shows them under its name. An event that has its own time or venue (typed in its own screen, *On the schedule card*) keeps its own; left empty there, it uses the day's (shown as the placeholder). **Clear** removes the day's time and venue: its events go back to their own or the schedule's times. Each day button shows what is set.
+
 ## Match scores (Simhastra team sports)
 
 Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoit, Tennis and Dodgeball have **Matches**: you type the **overall score** of each match. (Not for e-sports, the marathon, athletics, swimming, Iron-man/woman or the indoor games: those are scored on the event's card only. Cheerleading and Battle Dance keep the marks rounds.)

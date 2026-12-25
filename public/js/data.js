@@ -11,7 +11,7 @@ const CATS=[                          // rb = Canva rulebook link for that categ
  {n:"Simhastra",c:"a3",rb:"https://canva.link/rcx52jt0od7vnrv"},
  {n:"UTSAV’26",c:"a4"},
  {n:"Alterverse",c:"a5",rb:"https://canva.link/wt07qs843cs0jd0"},
- {n:"Imperium Royale",c:"a4",only:1,rb:"https://canva.link/olemo52vfhxebuu"}];
+ {n:"Imperium Royale",c:"a4",rb:"https://canva.link/olemo52vfhxebuu"}];
 // Teams in seniority order (logo classes t0-t7). sh:"…" = short name for tight spaces; bn:"…" = name banner in assets/img/teams (LIVE scoreboards); with:"Team" = this team’s marks are counted under that team: it has its own Lots, but no separate line in scores
 // rc = the batch colour (r,g,b) that tints its row on STANDINGS · Teams
 const TEAMS=[{n:"Gregorians",c:"t0",a:"rgba(80,200,60,.28)",bn:"banner-gregorians.webp",rc:"80,200,60"},{n:"Centaurians",c:"t1",a:"rgba(201,138,61,.28)",bn:"banner-centaurians.webp",rc:"201,138,61"},{n:"Zephyrians",c:"t2",a:"rgba(214,63,181,.28)",bn:"banner-zephyrians.webp",rc:"214,63,181"},{n:"Kyros",c:"t3",a:"rgba(61,125,214,.3)",bn:"banner-kyros.webp",rc:"61,125,214"},{n:"Valerians",c:"t4",a:"rgba(194,58,30,.3)",bn:"banner-valerians.webp",rc:"194,58,30"},{n:"Azcardians",c:"t5",a:"rgba(200,30,30,.26)",bn:"banner-azcardians.webp",rc:"178,184,194"},{n:"Super Giants of Saveetha",c:"t6",a:"rgba(224,184,74,.25)",sh:"SOS",bn:"banner-super-giants-of-saveetha.webp",rc:"238,238,238"},{n:"Invincibles",c:"t7",a:"rgba(230,230,230,.2)",bn:"banner-invincibles.webp",with:"Super Giants of Saveetha",rc:"238,238,238"}];
@@ -483,7 +483,8 @@ const JP={
 const JPROWS=[["Gregorians","Centaurians"],["Zephyrians","Kyros"],["Valerians","Super Giants of Saveetha"],["Azcardians","Invincibles"]];
 const ORDER=[6,3,0,2,1,5];            // order of cards on the Events tab (6 = Imperium Royale, first)
 const O=n=>[n,3,"Outdoor"],I=n=>[n,3,"Indoor"],Q=n=>[n,3,"Esports"];
-// Simhastra + festival-wide items: [date YYYY-MM-DD, [[name, category (3 Simhastra, 4 festival-wide), group], ...]]
+// Simhastra + festival-wide items: [date YYYY-MM-DD, [[name, category (3 Simhastra, 4 festival-wide, 6 Imperium Royale), group, time, results date], ...]]
+// results date: only for an event whose points come on a later day than it starts (the Queen's Gambit: roses from 31 Dec, results 4 Jan)
 const S0=[
 ["2026-12-10",[["Banner Reveal",4]]],
 ["2026-12-19",[["Supergame",4,"","3 – 8 PM"]]],
@@ -495,9 +496,10 @@ const S0=[
 ["2026-12-28",[O("Volleyball (M/W)"),["Battle Dance",3,"Dance"]]],
 ["2026-12-29",[O("Kho-Kho (M/W)")]],
 ["2026-12-30",[O("Tennis"),O("Swimming")]],
-["2026-12-31",[O("Cheerleading")]],
+["2026-12-31",[O("Cheerleading"),["The Queen’s Gambit",6,"","Results 4 Jan","2027-01-04"]]],
 ["2027-01-01",[O("Athletics"),O("Dodgeball")]],
 ["2027-01-03",[["DJ Night",4]]],
+["2027-01-04",[["CARDIVAL",6,"","12:00 – 4:00 PM"]]],
 ["2027-01-05",[["Buffer",4]]]];
 // Sub-event lists shown under an event (schedule, Events tab, event card): SUB["Event name"]=[["Heading or empty",["item",...]],...]
 // Each item gets its own 1st–3rd in the scoring site, one per division: "– Men & Women" or "(Men’s & Women’s)" = two, "– Men" / "(Men only)" = men, no division = one.

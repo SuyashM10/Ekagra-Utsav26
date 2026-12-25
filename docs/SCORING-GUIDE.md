@@ -46,10 +46,13 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
    * the winner, if it placed a jackpot here: **+50**, or **+100** with Double Dhamaka;
    * otherwise a losing team’s jackpot gives **+50 to the winner** (never doubled), unless that team used Fortune’s Flip: then record its jackpot on the event it moves it to;
    * several jackpots on one event still give a single jackpot.
-5. **Marathon:** type each batch’s **final Marathon score** (organisers’ update, Dec 2026; no top-10 placings). On the main site it shows simply as *Marathon*.
-6. **Points** (events with no points table, e.g. Banner Reveal, and points entries): type each team’s points.
-7. **Points from this event** shows exactly what each team gets, line by line, as you fill in the card.
-8. Tap **Save** (bottom bar). “Unsaved changes” in the bar means it is not on the website yet.
+5. **Imperium Royale events** (own rulebooks):
+   * **CARDIVAL** (4 Jan, 12–4 PM): placings 1st **150**, 2nd **125**, 3rd **100**, by the most food and game tokens collected together. No jackpot.
+   * **The Queen’s Gambit** (roses from 31 Dec, results 4 Jan): under **Minimum Rose (1,000 roses)** tap every batch that bought at least 1,000 roses: each gets **75**. Under **Titles** choose the batch for **Mr. Rose** and **Ms. Rose** (**150** each; the nominee needs at least 500 roses). No placings, no jackpot. It is listed on 31 Dec, but its points count on **4 Jan** (results day) in *Standings at the end of a day* and in the main site’s *+N today*.
+6. **Marathon:** type each batch’s **final Marathon score** (organisers’ update, Dec 2026; no top-10 placings). On the main site it shows simply as *Marathon*.
+7. **Points** (events with no points table, e.g. Banner Reveal, and points entries): type each team’s points.
+8. **Points from this event** shows exactly what each team gets, line by line, as you fill in the card.
+9. Tap **Save** (bottom bar). “Unsaved changes” in the bar means it is not on the website yet.
 
 **On the schedule card:** the venue, and a time if it differs from the printed schedule.
 
@@ -133,7 +136,7 @@ Tap **± Adjust scores** in the top bar. Choose the event (or *General*), the te
 
 **Keep off the main site:** tick a category (Simhastra, Kalakrithi, Akshara, Alankara, Alterverse) and tap **Save**. Its results are still entered and saved as usual and count in this Standings tab, but the main site shows **nothing** of them: no LIVE, no results, no points in its totals. Saving an event in a held category says so in the message. To **reveal**, untick it and **Save**: everything appears on the main site within about 10 seconds. (Use it for Alankara’s two days.)
 
-**Standings at the end of a day** (below Overall standings): choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. Events count on their date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day they were added. Under the table: what was counted on that day, and that day’s events not completed yet (they are counted on their day once they are).
+**Standings at the end of a day** (below Overall standings): choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day they were added. Under the table: what was counted on that day, and that day’s events not completed yet (they are counted on their day once they are).
 
 ## Notice board
 

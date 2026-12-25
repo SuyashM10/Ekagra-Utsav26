@@ -10,6 +10,7 @@
      div   [] or e.g. ["Men","Women"]: separate placings per division
      aw    special mentions: [{k: key, n: "Best Starter", pts: 30}]  (each goes to one team)
      jp    true if a jackpot may be placed on this event
+     qf    (optional) qualifiers: [{k, n: "Minimum Rose (1,000 roses)", pts: 75}]: every batch ticked gets the points
      src   where the numbers come from; note: anything the scorer should know (assumptions are marked "To confirm")
 
    To change a rule: edit it here and open a pull request. Events already saved pick up the new card the next time
@@ -76,6 +77,14 @@ const RULES=(()=>{
   if(o.div&&o.div.length&&!o.note)o.note="Men and women are placed separately.";
   return card(o);
  }
+ /* Imperium Royale events of their own rulebooks (category 6) */
+ function imperium(n){
+  if(n==="cardival")return card({pts:[150,125,100],jp:false,src:"CARDIVAL rulebook · Points Allocation (4 Jan 2027, 12–4 PM)",
+   note:"Placed by the most food and game tokens collected together. Setup from 11 AM; up to 8 participants per batch; menus, games and prices due by 28 Dec."});
+  if(n==="the queen s gambit")return card({pts:[],jp:false,aw:[{k:"mr",n:"Mr. Rose",pts:150},{k:"ms",n:"Ms. Rose",pts:150}],qf:[{k:"min",n:"Minimum Rose (1,000 roses)",pts:75}],
+   src:"The Queen’s Gambit rulebook (31 Dec – results 4 Jan)",note:"Minimum Rose: 75 points to every batch that buys at least 1,000 roses. Mr. Rose and Ms. Rose: 150 points each to the batch whose nominee gets the most roses (at least 500 each). Roses ₹40."});
+  return card({jp:false,src:"Imperium Royale rulebook"});
+ }
  function utsav(n){
   if(n==="supergame")return card({pts:P.imperium,jp:false,src:"Imperium Royale rulebook · Overall rankings",
    note:"To confirm: the Supergame is Imperium Royale. Round points don’t count. −3 points per participant short of 60 in round 1: add it in Adjust scores."});
@@ -92,6 +101,7 @@ const RULES=(()=>{
   if(e.c===3)return simhastra(n,e.n,e.g);
   if(e.c===4)return utsav(n);
   if(e.c===5)return card({src:"Alterverse rulebook"});
+  if(e.c===6)return imperium(n);
   return card({});
  }
  /* points entries made in the scoring site (money collection, cheering…) */

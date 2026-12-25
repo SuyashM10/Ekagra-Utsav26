@@ -8,25 +8,27 @@ const LV=(()=>{
  const X=id=>D&&D.ev&&D.ev[id]||null;
  const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",sur:"Surprise Event"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
- const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,o:e.o};
+ const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,rd:e.rd,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
   if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|sur)/.test(id))return null;
   const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"||g==="ace"||g==="sur"?(id.match(/^x[a-z]+(\d{4})(\d\d)(\d\d)$/)||[]).slice(1).join("-"):"";
   return{name:x&&x.name||XN[g]||"Points",cat:XN[g]||"Other points",c:4,d,o:-1}};
  const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
- const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.d||"").localeCompare(B.d||"")||A.o-B.o};
+ const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.rd||A.d||"").localeCompare(B.rd||B.d||"")||A.o-B.o};   // rd: results on a later day
  const dshort=d=>d?f(dt(d),{day:"numeric",month:"short"}):"";
+ const dspan=e=>e.d?dshort(e.d)+(e.rd?" – "+dshort(e.rd):""):"";   // "31 Dec – 4 Jan" for an event with a later results date
  const logo=(n,c)=>`<div class="tl ${TI[n]!==undefined?TEAMS[TI[n]].c:"kx"} ${c||""}"></div>`;
  const lockI=`<svg class="klk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
  const sgn=v=>(v>0?"+":"")+fmt(v);
  const artOf=id=>{const g=/^x/.test(id)&&EK.xgrp(id,X(id));return g==="cheer"?"ach":g==="ace"?"aace":g==="sur"?"asur":CATS[(meta(id)||{c:4}).c].c};   // cheering, Ace of the Day and Surprise Event have their own emblems
  const thA=id=>`<div class="th ${artOf(id)}"></div>`;
  /* the placing(s) each team got in an event: from its placings, or for an event scored in points (e.g. Banner Reveal) from the points */
+ const titlesOnly=x=>!x.res.length&&x.lines.length>0&&x.lines.every(l=>l.kind==="award"||l.kind==="qual");   // marked by titles and qualifiers only
  function positions(x,id,pl){   // pl: write "2nd place" instead of "2nd"
   const out={},put=(n,t)=>(out[n]=out[n]||[]).push(t),P=p=>EK.ord(p)+(pl?" place":"");
   if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,P(r.p)+(r.d?" ("+r.d+")":""))});return out}
-  if(!EK.byId[id]||(D&&D.hidden))return out;   // events scored in points (Banner Reveal, the Marathon) are placed by their points; points entries (Batch Money Collection, Cheering) and awards have no placing; with Enigma on, a placing worked out from points could be wrong
+  if(!EK.byId[id]||(D&&D.hidden)||titlesOnly(x))return out;   // events scored in points (Banner Reveal, the Marathon) are placed by their points; points entries (Batch Money Collection, Cheering) and awards have no placing; with Enigma on, a placing worked out from points could be wrong
   const l=Object.keys(x.tp).filter(n=>x.tp[n]).sort((a,b)=>x.tp[b]-x.tp[a]);
   l.forEach((n,i)=>{const r=i&&x.tp[l[i-1]]===x.tp[n]?out[l[i-1]][0]:P(i+1);put(n,r)});
   return out;
@@ -37,7 +39,7 @@ const LV=(()=>{
     schedule; Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money
     Collection never; adjustments on their event's day, else the day added (as the scoring site's "Standings at the end of a day") */
  const istD=t=>t?new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}):"";
- function dayOfEntry(v){const id=v.id;if(!id)return"";const e=EK.byId[id];if(e)return e.d||"";const x=D.ev&&D.ev[id];
+ function dayOfEntry(v){const id=v.id;if(!id)return"";const e=EK.byId[id];if(e)return e.rd||e.d||"";const x=D.ev&&D.ev[id];
   if(/^x/.test(id))return EK.xgrp(id,x)==="bmc"?"0":(x&&x.date)||istD(v.at);return istD(v.at)}
  function gainToday(t){const td=istD(Date.now());let g=0;(t.ev||[]).forEach(v=>{if(v.id&&dayOfEntry(v)===td)g+=v.pts||0});
   const xa=D.xadj&&D.xadj[t.n];if(xa&&xa[td])g+=xa[td];return Math.round(g*100)/100}
@@ -120,7 +122,7 @@ const LV=(()=>{
  /* the lines under an event's name on LIVE: category · group · date, then time · venue (from the scoring site, else the schedule) */
  /* each piece stays whole (a line breaks only between pieces, the dot stays at the end of a line); a long venue may wrap */
  const pcs=l=>l.filter(v=>v&&v.t).map((v,i,a)=>`<span${v.w?' class="kvw"':""}>${esc(v.t)}${i<a.length-1?" ·":""}</span>`).join(" ");
- const subL=(e,x,more)=>{const a=pcs([...(e.c===4?[]:EK.cat(e).split(" · ").map(t=>({t}))),{t:dshort(e.d)},{t:more}]),b=pcs([{t:tmOf(e,x)},{t:vnOf(e,x),w:1}]);
+ const subL=(e,x,more)=>{const a=pcs([...(e.c===4?[]:EK.cat(e).split(" · ").map(t=>({t}))),{t:dspan(e)},{t:more}]),b=pcs([{t:tmOf(e,x)},{t:vnOf(e,x),w:1}]);
   return `<p>${a}</p>${b?`<p class="kwv">${b}</p>`:""}`};
  function liveSec(e){
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
@@ -180,7 +182,7 @@ const LV=(()=>{
   if(!x.ev.length)return none("No points yet.");
   return x.ev.filter(v=>meta(v.id)).sort((a,b)=>(b.at||0)-(a.at||0)||chrono(b.id,a.id)).map(v=>{const e=meta(v.id),ev=X(v.id),done=ev&&(ev.st==="done"||ev.award);
    const sn=artOf(v.id)==="asur"&&surName(v.id);   // a surprise event with a name of its own: shown, with "Surprise Event" under it
-   const sub=EK.byId[v.id]&&isMar(EK.byId[v.id])?"":[sn?"Surprise Event":"",e.d&&dshort(e.d),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");   // the Marathon shows just its name
+   const sub=EK.byId[v.id]&&isMar(EK.byId[v.id])?"":[sn?"Surprise Event":"",dspan(e),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");   // the Marathon shows just its name
    const awl=ev&&done?ev.lines.filter(l=>l.n===x.n&&l.kind==="award"):[],pts=Math.round((v.pts-awl.reduce((s,l)=>s+l.pts,0))*100)/100;   // special awards get their own entry
    const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
     :(v.lines||[]).map(l=>[l.label.replace(/^Adjustment: /,""),l.pts]);
@@ -212,7 +214,7 @@ const LV=(()=>{
   return (names.length||hid?`<div class="sub">POINTS</div><div class="km">`+
    names.map(n=>{const t=enig()?"":[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`}).join("")+
    (hid?`<div class="kr kpt"><span class="kn"></span><div class="kpn"><b>${lockI} Hidden</b><small>Enigma: scorecard hidden</small></div><strong></strong></div>`:"")+`</div>`:"")+
-   (awl.length?`<div class="sub ksp">SPECIAL AWARD${awl.length>1?"S":""}</div><div class="km">`+awl.map(l=>`<div class="kr kpt">${logo(l.n,"sm")}<div class="kpn"><b>${esc(l.n)}</b><small>${esc(l.label)}</small></div><strong>${sgn(l.pts)}<small>PTS</small></strong></div>`).join("")+`</div>`:"")+
+   (awl.length?`<div class="sub ksp">${titlesOnly(x)?"TITLE":"SPECIAL AWARD"}${awl.length>1?"S":""}</div><div class="km">`+awl.map(l=>`<div class="kr kpt">${logo(l.n,"sm")}<div class="kpn"><b>${esc(l.n)}</b><small>${esc(l.label)}</small></div><strong>${sgn(l.pts)}<small>PTS</small></strong></div>`).join("")+`</div>`:"")+
    (x.st==="done"||x.award?"":`<p class="hn">Points count in the standings once the event is completed.</p>`);
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
@@ -223,6 +225,7 @@ const LV=(()=>{
   if(!w.length&&EK.byId[id]){const p=positions(x,id);w=Object.keys(p).filter(n=>p[n][0]==="1st").map(n=>["",n])}
   if(!w.length&&EK.byId[id]&&enig()&&Array.isArray(x.top))w=x.top.map(n=>["",n]);
   if(!w.length&&x.award&&x.aw.length===1)w=[["",x.aw[0].n]];
+  if(!w.length&&EK.byId[id]&&titlesOnly(x)&&x.aw.length)w=x.aw.map(a=>[a.name,a.n]);   // Mr. Rose · Ms. Rose
   if(w.some(([,n])=>!n))return"";
   const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // several winners (men / women…): side by side on one line (fitWins sizes it)
   return w.length?`<div class="kw${many?" kwm":""}"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
@@ -240,7 +243,7 @@ const LV=(()=>{
  const shownE=id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)};
  function evCard(id){const e=meta(id),x=D.ev[id],o=openE.has(id);
   // inside its category a card needs no category line: awards drop the category from their name, Batch Money Collection shows no line
-  const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)||EK.byId[id]&&isMar(EK.byId[id])?"":[e.c===4?"":e.cat,e.d&&dshort(e.d)].filter(Boolean).join(" · ");
+  const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)||EK.byId[id]&&isMar(EK.byId[id])?"":[e.c===4?"":e.cat,dspan(e)].filter(Boolean).join(" · ");
   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id):""}</div>`}
  /* Cheering and Ace of the Day: just the team, the points and the day they were given, newest first */
  /* a surprise event's own name; "" for the ones first saved by day ("Surprise Event (25 Dec)"), which show as "Surprise Event" with their date */
@@ -322,12 +325,12 @@ const LV=(()=>{
   const e=EK.byId[id],x=X(id);if(!e)return head(4,"Event");
   const kc=e.c===4?"":`<p class="kcat">${esc(EK.cat(e))}</p>`;
   if(brief)return head(e.c,esc(nmOf(id)))+`<div class="kbr">${kc}`+
-   `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long"})}</span></div>`+
-   `<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`+
+   `<div class="lt"><b>${e.c===5?"Submission date":e.rd?"Starts":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long"})}</span></div>`+
+   (e.rd?`<div class="lt"><b>Results</b><span>${f(dt(e.rd),{weekday:"long",day:"numeric",month:"long"})}</span></div>`:`<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`)+
    `<div class="lt"><b>Venue</b><span>${esc(vnOf(e,x)||(e.c===5?"Online":"To be announced"))}</span></div></div>`;
   let h=head(e.c,esc(nmOf(id))).replace('class="sh-h"','class="sh-h kevh"')+`<div class="kev">${kc}`+
-   `<div class="lt"><b>${e.c===5?"Submission date":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`+
-   `<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`+
+   `<div class="lt"><b>${e.c===5?"Submission date":e.rd?"Starts":"Date"}</b><span>${f(dt(e.d),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`+
+   (e.rd?`<div class="lt"><b>Results</b><span>${f(dt(e.rd),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`:`<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`)+
    `<div class="lt"><b>Venue</b><span>${esc(vnOf(e,x)||(e.c===5?"Online":"To be announced"))}</span></div>`;
   const sb=EK.subs(e.n);
   if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&x.sub[s.k],t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";

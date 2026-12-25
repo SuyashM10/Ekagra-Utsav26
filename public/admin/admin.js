@@ -77,6 +77,7 @@ function prepare(id,r){
  const D=EKS.divsOf(c),len=c.mode==="place"||c.mode==="marathon"?c.pts.length:0;
  r.res=r.res||{};D.forEach(d=>{const a=Array.isArray(r.res[d])?r.res[d]:[];r.res[d]=Array.from({length:len},(_,i)=>a[i]||"")});
  r.aw=r.aw||{};r.jp=r.jp||{};D.forEach(d=>{const j=r.jp[d]||{};r.jp[d]={t:Array.isArray(j.t)?j.t:[],dd:j.dd||"",ff:j.ff||""}});
+ r.qf=r.qf||{};(c.qf||[]).forEach(q=>{if(!Array.isArray(r.qf[q.k]))r.qf[q.k]=[]});   // qualifiers: the batches ticked
  r.dp=r.dp||{};r.mx=r.mx||{b30:"",att:{}};r.mx.att=r.mx.att||{};
  let changed=old!==null&&old!==JSON.stringify(c);
  if(old===null&&(r.at||r.rev)){   // saved before scoring cards existed: carry the result over
@@ -314,7 +315,8 @@ function cardHTML(r){
  if(mar)h+=`<h4>Bonus and attendance</h4><label class="row"><span>Most finishers within 30 min <small>30 pts</small></span><select data-f="b30">${teamOpts(r.mx.b30)}</select></label>`+
   TN.map(n=>`<label class="row"><span>${esc(n)} <small>attendance %</small></span><input type="number" inputmode="decimal" step="any" min="0" max="100" data-f="att" data-n="${esc(n)}" value="${r.mx.att[n]==null?"":r.mx.att[n]}" placeholder="%"></label>`).join("");
  if(c.mode==="direct")h+=`<h4>Points</h4>`+TN.map(n=>`<label class="row"><span>${esc(n)}</span><input type="number" step="any" data-f="dp" data-n="${esc(n)}" value="${r.dp[n]==null?"":r.dp[n]}" placeholder="points" aria-label="${esc(n)} points"></label>`).join("")+`<p class="hint">Leave empty for teams that get nothing. Minus for deductions.</p>`;
- if(c.aw.length)h+=`<h4>Special mentions</h4>`+c.aw.map(a=>`<label class="row"><span>${esc(a.n)} <small>${EK.fmt(a.pts)} pts</small></span><select data-f="aw" data-k="${esc(a.k)}">${teamOpts(r.aw[a.k])}</select></label>`).join("");
+ if(c.qf&&c.qf.length)h+=c.qf.map(q=>{const l=r.qf[q.k]||[];return `<h4>${esc(q.n)} <small>${EK.fmt(q.pts)} pts to each</small></h4><div class="who"><span>Qualified:</span>${TN.map(n=>`<button data-act="qft" data-k="${esc(q.k)}" data-n="${esc(n)}" class="chip sm ${l.includes(n)?"on":""}" aria-pressed="${l.includes(n)}">${esc(n)}</button>`).join("")}</div>`}).join("")+`<p class="hint">Tick every batch that met it: each one gets the points.</p>`;
+ if(c.aw.length)h+=`<h4>${c.qf?"Titles":"Special mentions"}</h4>`+c.aw.map(a=>`<label class="row"><span>${esc(a.n)} <small>${EK.fmt(a.pts)} pts</small></span><select data-f="aw" data-k="${esc(a.k)}">${teamOpts(r.aw[a.k])}</select></label>`).join("");
  if(c.jp){
   const jsum=D.map(d=>(multi?d+": ":"")+(r.jp[d].t.length?r.jp[d].t.map(n=>(TEAMS.find(t=>t.n===n)||{}).sh||n).join(", "):"none")).join(" · "),jany=D.some(d=>r.jp[d].t.length);
   h+=`<details class="jpx"${jany||jpOpen.has(cur.id)?" open":""}><summary><span>Jackpot</span><small>${esc(jsum)}</small><i class="cv" aria-hidden="true"></i></summary>`+D.map(d=>{const j=r.jp[d];return `<div class="jp">${multi?`<p class="jpd">${esc(d)}</p>`:""}<div class="who"><span>Placed by:</span>${TN.map(n=>`<button data-act="jpt" data-d="${esc(d)}" data-n="${esc(n)}" class="chip sm ${j.t.includes(n)?"on":""}" aria-pressed="${j.t.includes(n)}">${esc(n)}</button>`).join("")}</div>
@@ -379,7 +381,9 @@ function secBadges(){
  const mine=(S.kt||[]).filter(t=>t.ev===id),fl=S.mt.filter(m=>m.st==="live"&&mine.some(t=>t.id===m.kt)).length;
  set("fix",fl?fl+" LIVE":mine.length?mine.map(t=>t.div||"Set up").join(", "):"Not set up",fl?"live":mine.length?"ok":"");
  const c=r.card,D=EKS.divsOf(c);
- if(c.mode==="place"||c.mode==="marathon"){const tot=D.length*c.pts.length,f=D.reduce((k,d)=>k+(r.res[d]||[]).filter(Boolean).length,0);set("sc",!tot?"":f===tot?"All placed":f?f+" of "+tot+" placed":"To fill",f===tot&&tot?"ok":f?"warn":"")}
+ if((c.mode==="place"||c.mode==="marathon")&&!c.pts.length&&(c.aw.length||c.qf)){const a=c.aw.filter(x=>r.aw[x.k]).length,q=(c.qf||[]).reduce((k,x)=>k+((r.qf||{})[x.k]||[]).length,0);
+  set("sc",a||q?[c.aw.length?a+" of "+c.aw.length+" titles":"",q?q+" qualified":""].filter(Boolean).join(" · "):"To fill",a===c.aw.length&&a?"ok":a||q?"warn":"")}   // titles and qualifiers only (the Queen's Gambit)
+ else if(c.mode==="place"||c.mode==="marathon"){const tot=D.length*c.pts.length,f=D.reduce((k,d)=>k+(r.res[d]||[]).filter(Boolean).length,0);set("sc",!tot?"":f===tot?"All placed":f?f+" of "+tot+" placed":"To fill",f===tot&&tot?"ok":f?"warn":"")}
  else if(c.mode==="direct"){const n=TN.filter(t=>r.dp&&r.dp[t]!==""&&r.dp[t]!=null).length;set("sc",n?n+" batch"+(n>1?"es":""):"To fill",n?"ok":"")}
  else set("sc","No points");
  const cv=EKS.computeEvent(r,EKS.cfgOf(S.cfg));set("pts",cv.done&&cv.lines.length?"In standings":cv.lines.length?"Counts once Completed":"No points yet",cv.done&&cv.lines.length?"ok":cv.lines.length?"warn":"");
@@ -439,6 +443,7 @@ function act(a,el){
   if(!rows.length)return toast("No marks entered yet.",1);
   r.res[""]=r.res[""].map((_,k)=>rows[k]?rows[k].n:"");
   const tie=rows.some((x,k)=>k&&k<r.res[""].length&&rows[k-1].total===x.total);if(tie)toast("Two teams have the same marks: check the order of the placings.",1)}
+ else if(a==="qft"){const k=el.dataset.k,l=r.qf[k]||[];r.qf[k]=l.includes(n)?l.filter(x=>x!==n):TN.filter(x=>x===n||l.includes(x))}
  else if(a==="jpt"){const j=r.jp[d];j.t=j.t.includes(n)?j.t.filter(x=>x!==n):[...j.t,n];if(!j.t.includes(j.dd))j.dd="";if(!j.t.includes(j.ff))j.ff=""}
  else if(a==="bdel")r.bonus.splice(+el.dataset.b,1);
  else return;
@@ -922,7 +927,7 @@ const host=n=>{const t=TEAMS.find(x=>x.n===n);return t&&t.with||n};   // marks o
 let stDay="";
 const istDay=t=>t?new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}):"";
 function dayOfId(id){   // "0": counted from the start
- if(!id)return"";const e=EK.byId[id];if(e)return e.d||"";const r=S.ev[id]||{};
+ if(!id)return"";const e=EK.byId[id];if(e)return e.rd||e.d||"";const r=S.ev[id]||{};   // rd: results on a later day (the Queen's Gambit)
  if(isX(id))return EK.xgrp(id,r)==="bmc"?"0":r.date||istDay(r.dn||r.at)||"0";
  return istDay(r.dn||r.at);
 }
@@ -941,10 +946,10 @@ function dayHTML(){
  const gives=id=>Object.values(EKS.overall({ev:{[id]:S.ev[id]},adj:[],cfg:S.cfg})).some(t=>t.total);
  const on=Object.keys(S.ev).filter(id=>dayOfId(id)===stDay&&done(id)&&gives(id)).map(id=>meta(id).title||meta(id).name),na=S.adj.filter(a=>adjDay(a)===stDay).length;
  if(na)on.push(na+" adjustment"+(na>1?"s":""));
- const open=EK.order.filter(e=>e.d===stDay&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
+ const open=EK.order.filter(e=>(e.rd||e.d)===stDay&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
  const dd=dparts(stDay);
  return `<div class="card sday"><h3>Standings at the end of a day</h3>
-  <p class="hint">Each batch’s total once everything up to that day is in. Events count on their date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p>
+  <p class="hint">Each batch’s total once everything up to that day is in. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p>
   <label>Day<select data-sday2>${days.slice().reverse().map(d=>`<option value="${d}"${d===stDay?" selected":""} data-sub="${esc(dparts(d).long+(d===td?" · today":""))}">${esc(dparts(d).full)}</option>`).join("")}</select></label>
   <div class="sdt" role="table" aria-label="Standings at the end of ${esc(dd.full)}"><div class="sdr sdh" role="row"><span role="columnheader">#</span><span role="columnheader">Batch</span><span role="columnheader">That day</span><span role="columnheader">Total</span></div>
   ${l.map(n=>{const g=Math.round((T[n]-P[n])*100)/100,mv=first?0:R0[n]-R[n];

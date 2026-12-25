@@ -797,3 +797,16 @@ test("settings: each live day keeps a time and venue, and the public view carrie
   assert.equal(r.code, 200);
   assert.deepEqual(r.json.cfg.ldv, { c0d1: { time: "10 AM", venue: "Open Air Theatre" } });
 });
+
+test("surprise events: the id decides the group, so a surprise event can be named anything", () => {
+  const EK = R.EK;
+  assert.equal(EK.xgrp("xsurnm4k2a1b", { name: "Cheering Battle" }), "sur");
+  assert.equal(EK.xgrp("xsur20261225", { name: "Surprise Event (25 Dec)" }), "sur");
+  assert.equal(EK.xgrp("xcheer20261224", { name: "Anything" }), "cheer");
+  assert.equal(EK.xgrp("xm1abc", { name: "Surprise Event 3" }), "sur");   // saved long ago under another id: by name
+  assert.equal(EK.xgrp("xm1abc", { name: "Batch Money Collection ~ X" }), "bmc");
+  const ev = { xsurnm4k2a1b: { st: "done", custom: true, name: "Treasure Hunt", date: "2026-12-25", teams: [], rounds: [], bonus: [{ n: "Kyros", pts: 30, note: "" }], manual: true, place: {} } };
+  const v = EKS.publicView({ ev, adj: [], cfg: {} }, 1);
+  assert.equal(v.ev.xsurnm4k2a1b.name, "Treasure Hunt");
+  assert.equal(v.teams.find((t) => t.n === "Kyros").total, 30);
+});

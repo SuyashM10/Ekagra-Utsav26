@@ -26,7 +26,7 @@ Tap **Change** under *Event*. The list opens with these sections; tap one to ope
 | **Overall awards** | One line per category with an overall award (Carré Noir, வாகை சூடவா, Alankara, Simhastra). |
 | **Cheering** | One line per festival day: type that day’s cheering points by hand. |
 | **Ace of the Day** | One line per festival day, like Cheering: type that day’s Ace of the Day points by hand. |
-| **Surprise Event** | One line per festival day, like Cheering: type that day’s Surprise Event points by hand. |
+| **Surprise Event** | Your surprise events, oldest first, and **+ Add a surprise event**. Each has its own name (e.g. *Treasure Hunt*; a new one starts as *Surprise Event 4*, 5…), a date and each batch’s points typed by hand. |
 | **The days** (date in a box, today in red) | Tap a day to see its events, then tap the event. |
 
 ● live, ✓ completed, ◦ something saved. The event’s **scoring card** loads by itself, built from the category rulebook (`public/js/rules.js`). The card says which rulebook it follows, and shows a note when something needs care (marked *To confirm* where the rulebook is not explicit).
@@ -102,7 +102,8 @@ Athletics and Swimming have an **Individual events** card under the scoring card
 ## Overall awards, Batch Money Collection, Cheering, Ace of the Day and Surprise Event
 
 * **Overall awards:** awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.
-* **Batch Money Collection**, **Cheering**, **Ace of the Day** and **Surprise Event:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
+* **Surprise Event:** open *Surprise Event* in the event list and tap **+ Add a surprise event**. Type its **Name** (it starts as *Surprise Event N*) and check the **Date** (today), type each batch’s points and **Save**: it counts at once and is listed under Surprise Event. Add the next one the same way. Rename any of them (also the ones saved earlier by day) by opening it and changing the name. **Delete this surprise event** (at the bottom) removes it and its points. On the main site, STANDINGS › Events › Surprise Event shows one block per surprise event (its name, date and each batch’s points), and a batch’s breakdown shows the surprise event’s name.
+* **Batch Money Collection**, **Cheering** and **Ace of the Day:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
 * The entries made earlier with *+ New points entry* (Batch Money Collection for Elysium’26 / EKAGRA’26, Cheering 10 Dec) were moved into these sections with their points. Open each once and tap **Save** to give it its new name. Any other entry made that way shows under **Other points**. For one-off points, use **Adjust scores**.
 
 ## Adjust scores

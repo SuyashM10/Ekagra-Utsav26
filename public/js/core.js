@@ -21,8 +21,12 @@ const EK=(()=>{
   return w.split("-").map(p=>{const c=p.replace(/[^A-Z]/g,"");if(KEEP.includes(c))return p;const l=p.toLowerCase();return(i&&SM.includes(l))?l:l.replace(/[a-z]/,x=>x.toUpperCase())}).join("-")}).join(" ");
  const OUT=new Set(TEAMS.filter(t=>t.with).map(t=>t.n));   // teams whose marks are counted under another team (with:"…" in data.js): no line of their own in scores
  /* points entries typed in the scoring site (id "x…"): "bmc" = Batch Money Collection (no date), "cheer" = cheering for one day
-    (id xcheerYYYYMMDD), "ace" = Ace of the Day for one day (id xaceYYYYMMDD), "sur" = Surprise Event for one day (id xsurYYYYMMDD), "" = any other entry. Entries saved before these had fixed ids are recognised by name. */
- const xgrp=(id,x)=>{const n=x&&x.name||"";return/^xbmc/.test(id)||/batch\s*money/i.test(n)?"bmc":/^xcheer/.test(id)||/^cheer/i.test(n)?"cheer":/^xace/.test(id)||/^ace of the day/i.test(n)?"ace":/^xsur/.test(id)||/^surprise event/i.test(n)?"sur":""};
+    (id xcheerYYYYMMDD), "ace" = Ace of the Day for one day (id xaceYYYYMMDD), "sur" = a Surprise Event (id xsurn… with its own name, or
+    xsurYYYYMMDD for the ones first saved by day), "" = any other entry. The id decides first (a surprise event can be named anything);
+    entries saved before these had fixed ids are recognised by name. */
+ const XG=[["xbmc","bmc"],["xcheer","cheer"],["xace","ace"],["xsur","sur"]];
+ const xgrp=(id,x)=>{const p=XG.find(([k])=>String(id).startsWith(k));if(p)return p[1];const n=x&&x.name||"";
+  return/batch\s*money/i.test(n)?"bmc":/^cheer/i.test(n)?"cheer":/^ace of the day/i.test(n)?"ace":/^surprise event/i.test(n)?"sur":""};
  /* events inside an event (SUB in data.js), one per division: [{g:heading, l:[{k:"100m · Men", n:"100m", d:"Men"}]}] */
  const subs=n=>{const s=typeof SUB!=="undefined"&&SUB[n];if(!s)return null;
   const one=x=>{const t=x.replace(/\s+/g," ").trim(),both=/men(’s|'s)?\s*&\s*women/i.test(t),men=!both&&/\bmen\b/i.test(t.replace(/women/ig,"")),women=!both&&/women/i.test(t);

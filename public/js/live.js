@@ -128,8 +128,8 @@ const LV=(()=>{
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
   const done=!!(x&&x.st==="done"),on=!done&&(n>0||(x&&x.st==="live")),fin=!on&&!done&&ms.length&&MT().filter(m=>m.ev===e.id).every(m=>m.st==="done");
   const tag=done?`<i class="kd kdone">COMPLETED</i>`:on?`<i class="kl">LIVE</i>`:fin?`<i class="kd kfin">FINAL</i>`:"";   // marked Completed in the scoring site: no LIVE tag any more
-  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x,n>1?`${n} live matches`:"")}</div>${tag}<b class="kar" aria-hidden="true">▾</b></button>`+
-   (o?`<div class="klb">${ms.length?liveMatches(e,ms):done?pointsOnly(x,e.id):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf"><button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
+  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x,n>1?`${n} live matches`:"")}</div>${tag}<b class="kar" aria-hidden="true">▾</b></button>${done?`<div class="klw">${winLine(x,e.id)}</div>`:""}`+
+   (o?`<div class="klb">${ms.length?liveMatches(e,ms):done?pointsOnly(x,e.id):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf">${done?shareBtn(e.id):""}<button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
  /* an opened event's matches: All / Men / Women (when there are several divisions and a few matches), one Open fixture link,
     the matches being played as big cards, then the finished ones as short rows, newest first */
@@ -160,7 +160,7 @@ const LV=(()=>{
  }
  function renderLive(){
   const el=$("#lv");if(!el)return;
-  if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading live scores…":"Live scores will appear here once the events begin."));
+  if(status!=="ok")return void(el.innerHTML=status==="loading"?skel(3,"Loading live scores"):none("Live scores will appear here once the events begin."));
   const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live").map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
   const pin=pinL&&EK.byId[pinL]&&!ids.has(pinL)?EK.byId[pinL]:null;   // asked for from the schedule: first in the list
   const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
@@ -175,6 +175,7 @@ const LV=(()=>{
   if(lvv==="standings")return void(el.innerHTML=`<div class="sub ksub kst0">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
    `<button class="op" data-go="standings">FULL STANDINGS<span>›</span></button>`);
   el.innerHTML=(secs.length||doneT.length||soon.length?`<div class="klist">${secs.map(s=>s.h()).join("")}${doneT.map(liveSec).join("")}${soon.map(upRow).join("")}</div>`:none("Nothing is live right now."))+latest();
+  fitWins(el);celScan(el);
  }
 
  /* ---------- STANDINGS tab ---------- */
@@ -194,7 +195,7 @@ const LV=(()=>{
    if(x.h)return `<div class="kt"${(TEAMS.find(t=>t.n===x.n)||{}).rc?` style="--tc:${TEAMS.find(t=>t.n===x.n).rc}"`:""}><div class="kth"><span class="kn"></span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}<small>Enigma: scorecard hidden</small></span><strong>${lockI}</strong></div></div>`;
    const o=openT.has(x.n),rc=(TEAMS.find(t=>t.n===x.n)||{}).rc;
    return `<div class="kt${o?" o":""}"${rc?` style="--tc:${rc}"`:""}><button class="kth" data-t="${esc(x.n)}" aria-expanded="${o}"><span class="kn">${x.rank}${x.mv?`<i class="${x.mv>0?"kup":"kdn"}" aria-label="${x.mv>0?"up":"down"} ${Math.abs(x.mv)} since yesterday">${x.mv>0?"▲":"▼"}${Math.abs(x.mv)}</i>`:""}</span>${logo(x.n,"sm")}<span class="ktn">${esc(x.n)}${x.g?`<small class="ktg${x.g<0?" neg":""}">${x.g>0?"+":"−"}${fmt(Math.abs(x.g))} today</small>`:""}</span><strong>${fmt(x.total)}<small>PTS</small></strong><b aria-hidden="true">▾</b></button>${o?`<div class="ktb">${teamEvents(x)}</div>`:""}</div>`}).join("")+
-   `<p class="hn kfn"><span>Event points count once the event is completed.</span><span>Tap a team to see where its points came from, the newest first.</span></p>`;
+   `<div class="kmf kshw"><button class="kmo kshr" data-shr="std">${SHI}SHARE STANDINGS</button></div><p class="hn kfn"><span>Event points count once the event is completed.</span><span>Tap a team to see where its points came from, the newest first.</span></p>`;
  }
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
  /* STANDINGS · Events card: only the points from this event. Each team shows its placing, and any special mention,
@@ -220,15 +221,23 @@ const LV=(()=>{
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
  /* the winner under a closed card; points entries (Batch Money Collection…) show nothing until opened.
     An event the Enigma team won shows no winner line at all */
- function winLine(x,id){
+ function winners(x,id){
   let w=x.res.filter(r=>r.p===1).map(r=>[r.d,r.n]);
   if(!w.length&&EK.byId[id]){const p=positions(x,id);w=Object.keys(p).filter(n=>p[n][0]==="1st").map(n=>["",n])}
+  if(!w.length&&EK.byId[id]&&titlesOnly(x)&&x.aw.length)w=x.aw.map(a=>[a.name,a.n]);   // Mr. Rose · Ms. Rose (before Enigma's top scorer: the titles are the result)
   if(!w.length&&EK.byId[id]&&enig()&&Array.isArray(x.top))w=x.top.map(n=>["",n]);
   if(!w.length&&x.award&&x.aw.length===1)w=[["",x.aw[0].n]];
-  if(!w.length&&EK.byId[id]&&titlesOnly(x)&&x.aw.length)w=x.aw.map(a=>[a.name,a.n]);   // Mr. Rose · Ms. Rose
+  return w;
+ }
+ /* a result completed in the last 6 hours, with every winner known, gets the crown-and-confetti reveal once on each phone
+    (two at most per visit: any more just get the gold sweep, so it stays special) */
+ const celKey=(id,w)=>id+":"+w.map(([,n])=>n).join("|");
+ function winLine(x,id){
+  const w=winners(x,id);
   if(w.some(([,n])=>!n))return"";
+  const cel=x.st==="done"&&w.length&&x.dn&&Date.now()-x.dn<216e5&&!celSeen(celKey(id,w))?` data-cel="${esc(celKey(id,w))}"`:"";
   const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // several winners (men / women…): side by side on one line (fitWins sizes it)
-  return w.length?`<div class="kw${many?" kwm":""}"><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
+  return w.length?`<div class="kw${many?" kwm":""}"${cel}><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
  }
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
  /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, then the other UTSAV’26 events (Banner Reveal…).
@@ -244,7 +253,7 @@ const LV=(()=>{
  function evCard(id){const e=meta(id),x=D.ev[id],o=openE.has(id);
   // inside its category a card needs no category line: awards drop the category from their name, Batch Money Collection shows no line
   const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)||EK.byId[id]&&isMar(EK.byId[id])?"":[e.c===4?"":e.cat,dspan(e)].filter(Boolean).join(" · ");
-  return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id):""}</div>`}
+  return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id)+(x.st==="done"||x.award?`<div class="kmf">${shareBtn(id)}</div>`:""):""}</div>`}
  /* Cheering and Ace of the Day: just the team, the points and the day they were given, newest first */
  /* a surprise event's own name; "" for the ones first saved by day ("Surprise Event (25 Dec)"), which show as "Surprise Event" with their date */
  const surName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^surprise event\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};   // only the plain day names ("Surprise Event", "Surprise Event (25 Dec)") are not repeated: "Surprise Event (E-Sports)" shows
@@ -290,8 +299,8 @@ const LV=(()=>{
  function renderStandings(){
   const el=$("#sgv");if(!el)return;
   document.querySelectorAll("#sgt button").forEach(b=>b.classList.toggle("a",b.dataset.m===mode));
-  if(status!=="ok")return void(el.innerHTML=none(status==="loading"?"Loading standings…":"Standings will appear here once the first results are in."));
-  el.innerHTML=mode==="teams"?teamsView():eventsView();fitWins(el);
+  if(status!=="ok")return void(el.innerHTML=status==="loading"?skel(mode==="teams"?7:4,"Loading standings",mode==="teams"):none("Standings will appear here once the first results are in."));
+  el.innerHTML=mode==="teams"?teamsView():eventsView();fitWins(el);celScan(el);
  }
  /* the men and women winners share one line, never wrapping: it is drawn a step smaller until it fits (--kf, down to 0.7; the
     text and logos stop at a readable size, the gaps shrink most). Still too wide (a very narrow phone): the WINNER label goes
@@ -303,8 +312,73 @@ const LV=(()=>{
   while(L.some(over)&&s>.7){s=Math.round((s-.03)*100)/100;set(0,String(s))}
   if(L.some(over))cls("kwn",true);L.forEach(el=>el.classList.toggle("kwx",over(el)));
  }
- {let rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>fitWins($("#sgv")),120)});
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitWins($("#sgv")));}   // the names' font changes their width
+ {let rt=0;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{fitWins($("#sgv"));fitWins($("#lv"))},120)});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitWins($("#sgv"));fitWins($("#lv"))});}   // the names' font changes their width
+
+ /* ---------- loading: outlines of what is coming, shimmering, until the scores arrive ---------- */
+ const skel=(n,lab,tm)=>`<div class="skl" role="status" aria-label="${lab}…">${Array.from({length:n},(_,i)=>`<div class="skr${tm?" skt":""}"><i class="skc"></i><div class="skx"><b style="width:${[62,48,70,55,66,44,58][i%7]}%"></b>${tm?"":`<b class="s2" style="width:${[38,52,30,44][i%4]}%"></b>`}</div>${tm?`<b class="skn"></b>`:""}</div>`).join("")}</div>`;
+
+ /* ---------- share as story: a 1080 × 1920 picture of a result or of the standings (story.js), shown with Share / Download ---------- */
+ const SHI=`<svg class="kshi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
+ const shareBtn=id=>typeof STORY!=="undefined"?`<button class="kmo kshr" data-shr="${esc(id)}">${SHI}SHARE RESULT</button>`:"";
+ const SYM={a0:"kalakrithi-heart",a1:"alankara-diamond",a2:"literature-quadra",a3:"simhastra-club",a4:"spade-main",a5:"alterverse-jack",ach:"cheering-card",aace:"ace-card",asur:"surprise-card"};
+ const artSrc=id=>{const k=artOf(id);return SYM[k]?"assets/img/symbols/symbol-"+SYM[k]+".webp":""};
+ const dtxt=d=>d?f(dt(d),{day:"numeric",month:"short",year:"numeric"}):"";
+ function evSpec(id){
+  const e=meta(id),x=D.ev[id],w=winners(x,id),pos=positions(x,id),t=Object.assign({},x.tp),why={};
+  (x.adj||[]).forEach(a=>{t[a.n]=Math.round(((t[a.n]||0)+a.pts)*100)/100;(why[a.n]=why[a.n]||[]).push(a.note||"Adjustment")});
+  x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct")(why[l.n]=why[l.n]||[]).push(l.label)});
+  const names=Object.keys(t).filter(n=>t[n]).sort((a,b)=>t[b]-t[a]);
+  const ord=p=>(/^\d+\w+/.exec(p||"")||[""])[0].toUpperCase(),dv=(pos[names[0]]||[]).some(p=>/\(/.test(p))||names.some(n=>(pos[n]||[]).length>1);   // with men and women, the divisions go on the line under the name
+  const rows=names.map(n=>({tag:enig()?"":ord((pos[n]||[])[0]),n,sub:enig()?"":[...(dv?pos[n]||[]:[]),...(why[n]||[])].join(" · "),right:sgn(t[n])}));
+  if(!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n)))rows.push({tag:"",n:"",sub:"Enigma: scorecard hidden",right:""});
+  const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name;
+  return{label:x.award?"OVERALL AWARD":x.st==="done"?"FINAL RESULT":"RESULTS SO FAR",title:name,sub:[x.award?e.cat.replace(/ · Overall awards$/,""):e.c===4?"":e.cat,EK.byId[id]?dspan(e):e.d?dtxt(e.d):""].filter(Boolean).join(" · "),art:artSrc(id),
+   lead:w.length&&!w.some(([,n])=>!n)?{label:w.length>1?"WINNERS":"WINNER",items:w.map(([d,n])=>({tag:d||"",n}))}:null,rows,file:"EKAGRA "+name+" result"};
+ }
+ function stdSpec(){
+  const l=table(),top=l[0],now=new Date();
+  return{label:"STANDINGS",title:"The race for UTSAV’26",sub:"As of "+now.toLocaleDateString("en-IN",{day:"numeric",month:"short"})+" · "+now.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}).toUpperCase(),art:"",
+   lead:top&&!top.h&&top.total>0?{label:"IN THE LEAD",items:[{tag:"",n:top.n}]}:null,rowsLabel:"OVERALL",
+   rows:l.map(x=>x.h?{tag:"",n:"",sub:"Enigma: scorecard hidden",right:""}:{tag:String(x.rank),n:x.n,sub:[x.g?(x.g>0?"+":"")+fmt(x.g)+" today":"",x.mv?(x.mv>0?"▲ ":"▼ ")+Math.abs(x.mv)+(Math.abs(x.mv)>1?" places":" place"):""].filter(Boolean).join(" · "),right:fmt(x.total)}),
+   file:"EKAGRA standings "+now.toLocaleDateString("en-IN",{day:"numeric",month:"short"})};
+ }
+ let shr=null;
+ async function makeStory(k,btn){
+  if(!D||btn.classList.contains("busy"))return;btn.classList.add("busy");const was=btn.innerHTML;btn.innerHTML=SHI+"MAKING THE PICTURE…";
+  try{const s=k==="std"?stdSpec():evSpec(k),blob=await STORY.make(s),name=s.file.replace(/[^\w\s-]+/g,"").replace(/\s+/g," ").trim()+".jpg";
+   if(shr)URL.revokeObjectURL(shr.url);const file=typeof File==="function"?new File([blob],name,{type:"image/jpeg"}):null;
+   shr={url:URL.createObjectURL(blob),file,name,title:s.title,can:!!(file&&navigator.canShare&&navigator.canShare({files:[file]}))};
+   st=[shareSheet];paint()}
+  catch(e){st=[()=>`<div class="sh-h"><h2>SHARE</h2><button class="x" data-a="cl" aria-label="Close">×</button></div>`+none("The picture could not be made on this device. Try again, or take a screenshot.")];paint()}
+  finally{btn.classList.remove("busy");btn.innerHTML=was}
+ }
+ const shareSheet=()=>`<div class="sh-h"><h2>SHARE</h2><button class="x" data-a="cl" aria-label="Close">×</button></div>
+  <div class="shp"><img class="shim" src="${shr.url}" alt="Story picture: ${esc(shr.title)}"></div>
+  ${shr.can?`<button class="op shgo" data-shgo>SHARE<span>↗</span></button>`:""}<a class="op" href="${shr.url}" download="${esc(shr.name)}">DOWNLOAD<span>↓</span></a>
+  <p class="hn">${shr.can?"Post it to your Instagram story, or send it on WhatsApp.":"Download it, then post it to your Instagram story."}</p>`;
+
+ /* ---------- the winner reveal: the crown drops onto the winner's logo and confetti bursts in its colours, once per phone ---------- */
+ const CELK="ek-cel",RMQ=matchMedia("(prefers-reduced-motion: reduce)");
+ const celAll=()=>{try{return JSON.parse(localStorage.getItem(CELK)||"[]")||[]}catch(e){return[]}};
+ const celSeen=k=>celAll().includes(k);
+ const celMark=k=>{try{localStorage.setItem(CELK,JSON.stringify([...celAll().filter(x=>x!==k),k].slice(-80)))}catch(e){}};
+ const celQ=[];let celBusy=false,celN=0;const celObs=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){celObs.unobserve(en.target);celQ.push(en.target);celRun()}}),{threshold:.7}):null;
+ function celScan(root){if(!celObs)return;(root||document).querySelectorAll(".kw[data-cel]").forEach(el=>{if(!celSeen(el.dataset.cel))celObs.observe(el)})}
+ function celRun(){
+  if(celBusy)return;const el=celQ.shift();if(!el)return;const k=el.dataset.cel;
+  if(!el.isConnected||!el.offsetParent||celSeen(k)){celRun();return}   // drawn again since (every update redraws): the new one is watched instead
+  celMark(k);el.removeAttribute("data-cel");if(RMQ.matches||celN>=2){el.classList.add("kwcel");return celRun()}   // less motion, or two shown already: just the gold sweep
+  celBusy=true;celN++;el.classList.add("kwcel");
+  const L=[...el.querySelectorAll(".tl")],ov=document.createElement("div");ov.className="celo";ov.setAttribute("aria-hidden","true");document.body.appendChild(ov);
+  L.forEach((lg,i)=>{const r=lg.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,name=(el.querySelectorAll(".tl+b")[i]||{}).textContent||"";
+   const tm=TEAMS.find(t=>t.n===name||t.sh===name),rc=tm&&tm.rc?tm.rc:"224,184,114",cols=[`rgb(${rc})`,"#e0b872","#fff1c4",`rgb(${rc})`,"#c0182a"];
+   const cw=Math.max(34,r.width*1.45),cr=document.createElement("div");cr.className="celc";cr.style.cssText=`left:${cx-cw/2}px;top:${r.top-cw*.62}px;width:${cw}px;height:${cw*30/48}px;animation-delay:${i*.18}s`;cr.innerHTML=CROWN.replace('class="fcr"','class="celcr"').replace(/fcr([gc])/g,"cel$1"+i);ov.appendChild(cr);
+   for(let j=0;j<26;j++){const p=document.createElement("i"),a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.25,d=50+Math.random()*90,dx=Math.cos(a)*d,dy=Math.sin(a)*d;
+    p.className="celp"+(j%3?"":" r");p.style.cssText=`left:${cx}px;top:${cy}px;background:${cols[j%cols.length]}`;ov.appendChild(p);
+    p.animate([{transform:"translate(-50%,-50%) scale(.6) rotate(0)",opacity:1},{transform:`translate(calc(-50% + ${dx*.7}px),calc(-50% + ${dy}px)) rotate(${Math.random()*360}deg)`,opacity:1,offset:.5},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy+70+Math.random()*50}px)) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1300+Math.random()*600,delay:180+i*180,easing:"cubic-bezier(.15,.7,.35,1)",fill:"both"})}});
+  setTimeout(()=>{ov.remove();celBusy=false;setTimeout(celRun,500)},2600);
+ }
 
  /* ---------- notice board (top of the schedule page): the 5 newest notices from the scoring site ---------- */
  function when(t){const d=new Date(t),k=d.toLocaleDateString("en-CA"),now=new Date(),td=now.toLocaleDateString("en-CA"),yd=new Date(now.getTime()-864e5).toLocaleDateString("en-CA");
@@ -469,6 +543,8 @@ const LV=(()=>{
  /* ---------- clicks ---------- */
  document.addEventListener("click",e=>{
   if(e.target.closest("[data-fxx]")||e.target.id==="fxs")return fxClose();
+  const sr=e.target.closest("[data-shr]");if(sr)return void makeStory(sr.dataset.shr,sr);
+  if(e.target.closest("[data-shgo]")&&shr&&shr.file){navigator.share({files:[shr.file],title:shr.title,text:"@ekagra.26"}).catch(()=>{});return}
   const sw=e.target.closest("#lvsw [data-lvv]");if(sw){lvv=sw.dataset.lvv;return renderLive()}
   const fgo=e.target.closest("[data-fxgo]");if(fgo){const [t,k]=fgo.dataset.fxgo.split("|");return fxGo(t,k)}
   const ft=e.target.closest("#lv [data-fxt]");if(ft){fxSel=ft.dataset.fxt;return renderLive()}
@@ -492,7 +568,8 @@ const LV=(()=>{
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
   const m=e.target.closest("#sgt [data-m]");if(m){mode=m.dataset.m;renderStandings()}
  });
- document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.v!=="live"&&pinL){pinL="";renderLive()}});   // leaving LIVE: the event from the schedule goes back to showing only while live
+ document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&b.dataset.v!=="live"&&pinL){pinL="";renderLive()}
+  requestAnimationFrame(()=>{fitWins($("#lv"));fitWins($("#sgv"))})});   // winner lines are fitted once their tab can be seen   // leaving LIVE: the event from the schedule goes back to showing only while live
  document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".it[data-id]")){e.preventDefault();openEv(e.target.dataset.id)}});
 
  /* ---------- data ---------- */

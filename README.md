@@ -62,6 +62,7 @@ ekagra-utsav26/
     ├── js/scoring.js          ← points engine (cards, jackpots, adjustments, Enigma), shared by the scoring site and the API
     ├── js/rules.js            ← scoring cards: each event’s points from the category rulebooks (scoring site)
     ├── js/sports.js           ← match scores for the Simhastra team sports (typed in the scoring site; LIVE tab, event cards, API)
+    ├── js/story.js            ← share as story: draws a 1080 × 1920 picture of a result or the standings (Share / Download, from live.js)
     ├── js/bracket.js          ← knockout fixtures: bracket, byes, progression and corrections worked out from match results (scoring site, API, main site)
     ├── admin/                 ← the scoring site: index.html, admin.css, admin.js
     ├── favicon.svg  robots.txt
@@ -92,6 +93,8 @@ ekagra-utsav26/
 `public/js/live.js` – `LV`: fetches `/api/public` every 10 s while visible, renders `#lv` (LIVE) and `#sgv` (STANDINGS), opens the event card from a schedule row, and gives `app.js` the LIVE badge, time override and power holders. Without the API the rest of the site is unchanged.
 
 `public/js/rules.js` – `RULES.cardFor(event)`: the scoring card for each event (placing points, divisions, special mentions, jackpot allowed, marathon, direct points), plus the overall award cards. The card is saved with the event, so a rules change applies when the event is next saved.
+
+`public/js/story.js` – `STORY.make(spec)`: draws the story picture on a canvas (site fonts, team logos from `assets/img/teams/team-<name>.webp`, the category symbol, the home art as background) and returns a JPEG. `live.js` builds the spec from the public data only, so Enigma and held categories stay hidden, and shows it with **Share** (the phone's share sheet, where the browser can share files) and **Download**.
 
 `public/js/bracket.js` – `EKB`: knockout fixtures. A fixture (one sport and division) stores only its first-round order (`slots`, "" = bye), the third-place switch, *show on website* and each game's date/time/venue (`sch`). Who plays every later game, winners, eliminations and the champion are worked out from the linked matches (`m.kt` = fixture, `m.kg` = game, e.g. `1-0`; `m.w` = declared winner) every time, so a corrected result moves the right team on and nobody advances twice. `sync()` lists the matches to create, change, clear or remove so the saved matches always agree with the bracket; the API applies it under a short lock (`ek:lock`) on every fixture or fixture-match save, and asks the scoring site to confirm before it clears a match that was already played.
 

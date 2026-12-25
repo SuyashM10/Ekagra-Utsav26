@@ -206,8 +206,8 @@ const LV=(()=>{
   const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)||EK.byId[id]&&isMar(EK.byId[id])?"":[e.c===4?"":e.cat,e.d&&dshort(e.d)].filter(Boolean).join(" · ");
   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id):""}</div>`}
  /* Cheering and Ace of the Day: just the team, the points and the day they were given, newest first */
- /* a surprise event's own name; "" for the ones first saved by day ("Surprise Event (25 Dec)"), which show as "Surprise Event" */
- const surName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^surprise event\s*(\(.*\))?$/i.test(n)?n:""};
+ /* a surprise event's own name; "" for the ones first saved by day ("Surprise Event (25 Dec)"), which show as "Surprise Event" with their date */
+ const surName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^surprise event\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};   // only the plain day names ("Surprise Event", "Surprise Event (25 Dec)") are not repeated: "Surprise Event (E-Sports)" shows
  /* STANDINGS · Events › Surprise Event: one block per surprise event, newest first: its name and date, then each batch's points */
  function surTable(ids){
   const at=id=>/^xsurn/.test(id)?parseInt(id.slice(5),36)||0:0;

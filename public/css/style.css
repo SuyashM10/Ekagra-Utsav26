@@ -335,6 +335,7 @@ nav button.nw{position:relative}nav button.nw:after{content:"NEW";position:absol
 .kcr b{flex:1;min-width:0;font-family:var(--nm);font-weight:400;font-size:16px}.kcr strong{font-family:var(--nu);font-weight:600;font-size:16px;color:var(--gold2)}
 .kchd span{font-family:var(--nu);font-weight:600;font-size:10.5px;letter-spacing:.18em;color:var(--mut)}.kchd span:nth-child(2){flex:1}
 .kcr .tl.sm{width:30px}
+.ksh{padding:10px 2px 8px}.ksh b{font-family:var(--nm);font-size:17px;color:var(--gold2)}.ksh .kcd{width:auto;text-align:right}
 /* cheering emblem */
 .ach{background-image:url(../assets/img/symbols/symbol-cheering.webp);background-color:#0c0708;background-size:100%;background-position:center;background-repeat:no-repeat}
 .th.ach{background-size:100%;background-position:center}

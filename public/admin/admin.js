@@ -18,18 +18,25 @@ const sgn=v=>(v>0?"+":"")+EK.fmt(v);
 const today=()=>new Date().toLocaleDateString("en-CA");
 const DAYS=[...new Set(EK.order.map(e=>e.d))];   // festival days that have events, in order
 const dparts=d=>{const x=new Date(d+"T00:00:00"),f=o=>x.toLocaleDateString("en-IN",o);return{wd:f({weekday:"short"}).toUpperCase(),day:f({day:"numeric"}),mon:f({month:"short"}).toUpperCase(),long:f({weekday:"long"}),full:f({day:"numeric",month:"long"}),dm:f({day:"numeric",month:"short"})}};
-/* fixed points entries, typed by hand: Batch Money Collection (no date), Cheering, Ace of the Day and Surprise Event (one per festival day).
+/* fixed points entries, typed by hand: Batch Money Collection (no date), Cheering and Ace of the Day (one per festival day); surprise events are added one by one (below).
    Entries saved earlier with "+ New points entry" are recognised by name (and date) and keep their own id. */
 const SLOTS=[{id:"xbmcelysium",g:"bmc",name:"Batch Money Collection ~ Elysium’26",m:/elysium/i,date:""},
  {id:"xbmcekagra",g:"bmc",name:"Batch Money Collection ~ Ekagra’26",m:/ekagra/i,date:""},
  ...DAYS.map(d=>({id:"xcheer"+d.replace(/-/g,""),g:"cheer",name:"Cheering ("+dparts(d).dm+")",date:d})),
- ...DAYS.map(d=>({id:"xace"+d.replace(/-/g,""),g:"ace",name:"Ace of the Day ("+dparts(d).dm+")",date:d})),
- ...DAYS.map(d=>({id:"xsur"+d.replace(/-/g,""),g:"sur",name:"Surprise Event ("+dparts(d).dm+")",date:d}))];
+ ...DAYS.map(d=>({id:"xace"+d.replace(/-/g,""),g:"ace",name:"Ace of the Day ("+dparts(d).dm+")",date:d}))];
+/* Surprise events: as many as wanted, each added with "+ Add a surprise event", named freely (Surprise Event 1, Treasure Hunt…),
+   with a date and each batch's points typed by hand. Id xsurn<time made>; the ones first saved by day (xsurYYYYMMDD,
+   "Surprise Event (25 Dec)") are listed with them, oldest first, and can be renamed too. */
+const isSur=id=>isX(id)&&EK.xgrp(id,S.ev[id])==="sur";
+const surAt=id=>/^xsurn/.test(id)?parseInt(id.slice(5),36)||0:S.ev[id]&&S.ev[id].date?Date.parse(S.ev[id].date+"T00:00:00"):0;
+const surList=()=>Object.keys(S.ev).filter(isSur).sort((a,b)=>surAt(a)-surAt(b)||(a<b?-1:1));
+const surNext=()=>{const used=new Set(surList().map(k=>(S.ev[k].name||"").trim().toLowerCase()));let n=surList().length+1;while(used.has("surprise event "+n))n++;return "Surprise Event "+n};
 const SLOTID=new Set(SLOTS.map(x=>x.id));
+const SURHINT="Type each batch’s points for this surprise event (minus for deductions). They count in the standings as soon as they are saved.";
 const SLHINT={bmc:"No date or time. Type each team’s points: they count in the standings as soon as they are saved.",cheer:"Cheering points for this day, typed by hand. They count in the standings as soon as they are saved.",ace:"Ace of the Day points for this day, typed by hand. They count in the standings as soon as they are saved.",sur:"Surprise Event points for this day, typed by hand. They count in the standings as soon as they are saved."};
 const SLNAME={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",sur:"Surprise Event"};
 function slotMap(){   // slot → id it is saved under; id → slot; saved entries that are not a slot
- const of={},back={},taken=new Set(),xs=Object.keys(S.ev).filter(k=>isX(k)&&!SLOTID.has(k));
+ const of={},back={},taken=new Set(),xs=Object.keys(S.ev).filter(k=>isX(k)&&!SLOTID.has(k)&&!isSur(k));   // surprise events are listed on their own
  const fits=(sl,r)=>{const n=r.name||"";return sl.g==="bmc"?/batch\s*money/i.test(n)&&sl.m.test(n):sl.g==="ace"?/^ace of the day/i.test(n)&&r.date===sl.date:sl.g==="sur"?/^surprise event/i.test(n)&&r.date===sl.date:/^cheer/i.test(n)&&r.date===sl.date};
  SLOTS.forEach(sl=>{const k=S.ev[sl.id]?sl.id:xs.find(o=>!taken.has(o)&&fits(sl,S.ev[o]))||sl.id;taken.add(k);of[sl.id]=k;back[k]=sl});
  return{of,back,other:xs.filter(k=>!taken.has(k))};
@@ -40,6 +47,7 @@ const meta=(id,rec)=>{
  const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};
  const a=RULES.awardById[id];if(a)return{name:a.name,cat:CATS[a.c].n+" · Overall awards",d:"",t:"",c:a.c};
  const sl=slotOf(id);if(sl)return sl.g==="bmc"?{name:sl.name,cat:"Batch Money Collection",d:"",t:"",c:4}:{name:sl.name,title:SLNAME[sl.g],cat:dlong(sl.date),d:"",t:"",c:4};
+ if(isSur(id)){rec=rec||S.ev[id]||{};return{name:rec.name||"Surprise Event",cat:"Surprise Event"+(rec.date?" · "+dlong(rec.date):""),d:rec.date||"",t:"",c:4}}
  rec=rec||S.ev[id]||{};return{name:rec.name||"Points entry",cat:"Other points (not on the schedule)",d:rec.date||"",t:"",c:4};
 };
 const freshCard=id=>clone(isX(id)?RULES.directCard():isA(id)?RULES.awardById[id].card:RULES.cardFor(EK.byId[id]));
@@ -47,6 +55,7 @@ function blank(id){
  const r={st:"up",venue:"",time:"",teams:TN.map(n=>({n,time:""})),rounds:[{name:"Round 1",time:"",live:false,who:null,sc:{}}],manual:false,place:{},bonus:[]};
  if(isX(id))Object.assign(r,{st:"done",teams:[],rounds:[]});
  {const sl=slotOf(id);if(sl)Object.assign(r,{custom:true,name:sl.name,date:sl.date})}
+ if(isSur(id))Object.assign(r,{custom:true,name:surNext(),date:today()});   // a new surprise event: the next number and today, both can be changed
  if(isA(id)){const a=RULES.awardById[id];Object.assign(r,{st:"done",award:true,name:a.name,cat:a.c,teams:[],rounds:[]})}
  return r;
 }
@@ -173,18 +182,21 @@ function info(id){   // what the closed picker shows for the open event
  const e=EK.byId[id];if(e)return{chip:dchip(e.d),title:nm(e),sub:EK.cat(e)+(e.t?" · "+EK.t12(e.t):"")};
  const a=RULES.awardById[id];if(a){const[c,w]=a.name.split(" · ");return{chip:ichip("aw"),title:c,sub:"Overall awards · "+(w||"")}}
  const sl=slotOf(id);if(sl){const p=sl.date&&dparts(sl.date);return sl.g==="bmc"?{chip:ichip("bmc"),title:sl.name,sub:"No date · points by hand"}:{chip:dchip(sl.date),title:SLNAME[sl.g],sub:p.long+", "+p.full}}
- const r=S.ev[id]||(cur&&cur.id===id?cur.rec:{});return{chip:r.date?dchip(r.date):ichip("other"),title:r.name||"Points entry",sub:"Other points"+(r.date?" · "+dparts(r.date).full:"")};
+ const r=S.ev[id]||(cur&&cur.id===id?cur.rec:{});
+ if(isSur(id))return{chip:r.date?dchip(r.date):ichip("sur"),title:r.name||"Surprise Event",sub:"Surprise Event"+(r.date?" · "+dparts(r.date).full:"")};
+ return{chip:r.date?dchip(r.date):ichip("other"),title:r.name||"Points entry",sub:"Other points"+(r.date?" · "+dparts(r.date).full:"")};
 }
 function panelHTML(){
  const M=slotMap(),cid=cur&&cur.id,cd=cur&&EK.byId[cid]?EK.byId[cid].d:"";
  const row=(id,chip,title,sub)=>`<button class="pe${id===cid?" on":""}" data-pick="${esc(id)}">${chip}<span class="pn"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${mk(id)}</button>`;
  const sec=(g,chip,title,sub,body,cls)=>{const o=pk.g===g;return `<div class="pg${o?" open":""}${cls||""}"><button class="ph" data-g="${esc(g)}" aria-expanded="${o}">${chip}<span class="pn"><b>${title}</b><small>${sub}</small></span><i class="cv" aria-hidden="true"></i></button>${o?`<div class="pb">${body()}</div>`:""}</div>`};
- const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),su=SLOTS.filter(x=>x.g==="sur"),n=(k,one,many)=>k+" "+(k===1?one:many);
+ const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),su=surList(),n=(k,one,many)=>k+" "+(k===1?one:many);
  let h=sec("bmc",ichip("bmc"),"Batch Money Collection","2 entries · no date · points by hand",()=>bm.map(x=>row(M.of[x.id],"",x.name,"Points by hand")).join(""));
  h+=sec("aw",ichip("aw"),"Overall awards",n(RULES.AWARDS.length,"category","categories")+" · counted at once",()=>RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return row(a.id,"",c,w||"")}).join(""));
  h+=sec("cheer",ichip("cheer"),"Cheering","Points by hand, day by day",()=>ch.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
  h+=sec("ace",ichip("ace"),"Ace of the Day","Points by hand, day by day",()=>ac.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
- h+=sec("sur",ichip("sur"),"Surprise Event","Points by hand, day by day",()=>su.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join(""));
+ h+=sec("sur",ichip("sur"),"Surprise Event",(su.length?n(su.length,"surprise event","surprise events"):"None yet")+" · each named, points by hand",()=>su.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("sur"),r.name||"Surprise Event",r.date?dparts(r.date).full:"")}).join("")+
+  `<button class="pe padd" data-addsur><span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON.other}</svg></span><span class="pn"><b>Add a surprise event</b><small>Give it a name, then each batch’s points</small></span></button>`);
  if(M.other.length)h+=sec("other",ichip("other"),"Other points",n(M.other.length,"entry","entries")+" saved earlier",()=>M.other.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):"",r.name||"Points entry",r.date?dparts(r.date).full:"")}).join(""));
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
@@ -204,12 +216,14 @@ $("#evp").addEventListener("click",e=>{
  const h=e.target.closest("[data-g]");
  if(h){pk.g=pk.g===h.dataset.g?"":h.dataset.g;renderPicker();const n=pk.g&&$("#evp").querySelector(`[data-g="${CSS.escape(pk.g)}"]`);if(n)n.scrollIntoView({block:"start",behavior:"smooth"});return}
  const p=e.target.closest("[data-pick]");if(p&&openEvent(p.dataset.pick)){pk.open=false;renderPicker()}
+ if(e.target.closest("[data-addsur]")&&openEvent("xsurn"+Date.now().toString(36))){pk.open=false;renderPicker();   // saved when Save is tapped
+  const i=$("#ed").querySelector('[data-f="cname"]');if(i){i.focus();i.select()}}
 });
 addEventListener("keydown",e=>{if(e.key==="Escape"&&pk.open){pk.open=false;renderPicker();$("#evbtn").focus()}});
 
 function openEvent(id){
  if(dirty&&cur&&cur.id!==id&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?"))return false;
- if(!EK.byId[id]&&!S.ev[id]&&!RULES.awardById[id]&&!slotOf(id))return false;
+ if(!EK.byId[id]&&!S.ev[id]&&!RULES.awardById[id]&&!slotOf(id)&&!isSur(id))return false;
  const saved=S.ev[id],r=saved?clone(saved):blank(id);delete r.rev;delete r.at;
  if(saved){r.at=saved.at;r.rev=saved.rev}
  {const keep=n=>TN.includes(n);   // drop lines for teams now counted under another team (saved before with:"…" was set)
@@ -220,6 +234,7 @@ function openEvent(id){
   Object.keys(r.dp).forEach(n=>{if(!keep(n))delete r.dp[n]});Object.keys(r.aw).forEach(k=>{if(!keep(r.aw[k]))delete r.aw[k]});Object.keys(r.mx.att).forEach(n=>{if(!keep(n))delete r.mx.att[n]});
   if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}
  {const sl=slotOf(id);if(sl){const want={custom:true,name:sl.name,date:sl.date,st:"done"};Object.keys(want).forEach(k=>{if(r[k]!==want[k]){r[k]=want[k];if(saved)changed=true}})}}   // fixed entries keep their fixed name and date
+ if(isSur(id)&&(r.custom!==true||r.st!=="done")){r.custom=true;r.st="done";if(saved)changed=true}   // a surprise event counts as soon as it is saved
  cur={id,rev:saved?saved.rev||0:0,rec:r,changed};liveOpen=!!(r.rounds||[]).some(x=>Object.keys(x.sc||{}).length||x.live);
  conflictRec=undefined;clearArm=0;setDirty(changed);renderEvent();renderPicker();scrollTo({top:0});return true;
 }
@@ -232,13 +247,13 @@ const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
 const HINT={up:"Not started: tap Upcoming to show it on the website’s LIVE tab with an UPCOMING tag, Live now when it starts, or Completed when its results are final.",soon:"Shows on the website’s LIVE tab with an UPCOMING tag. Tap Live now when it starts (the tag then goes), or Upcoming again to take it off.",live:"Shows on the LIVE tab. Tick ‘Live now’ on the round being played (Live scores below).",done:"Final: the points on this card now count in the standings."};
 function renderEvent(){
- const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":X?"entry":"event";
+ const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),SR=isSur(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":SR?"surprise event":X?"entry":"event";
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
   cur.changed?`<div class="banner">${SL?`This entry now sits under <b>${SLNAME[SL.g]}</b>${SL.g==="bmc"?", with its new name and no date":""}. Check the points and tap <b>Save</b>: the totals do not change.`:"The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it."}</div>`:"";
  $("#ed").innerHTML=banner+`
  <div class="card"><div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${E&&e.d?" · "+dlong(e.d):""}${e.t?" · "+esc(e.t):""}</p></div>
-  ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="e.g. Cheering (10 Dec)"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
-  ${A||SL?`<p class="hint">${SL?SLHINT[SL.g]:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Show on the website’s LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves the LIVE tab by itself when the day it was completed ends (India time), and stays in Latest results. Untick to take it off sooner.</p>`:""}`}</div>
+  ${X&&!SL?`<label>Name<input data-f="cname" value="${esc(r.name)}" maxlength="80" placeholder="${SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
+  ${A||SL||SR?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Show on the website’s LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves the LIVE tab by itself when the day it was completed ends (India time), and stays in Latest results. Untick to take it off sooner.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
@@ -259,7 +274,7 @@ function renderEvent(){
   <button class="btn" data-act="addr">+ Add round</button>
   <p class="hint">For a match, add a round per match and pick the two teams under ‘Who plays’.</p></details>`}`:""}
  ${r.bonus.length?`<div class="card"><h3>Older bonus lines</h3><p class="hint">Saved before Adjust scores existed. They still count with this event; new ones go in Adjust scores.</p>${r.bonus.map(bonusHTML).join("")}</div>`:""}
- <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+W:X&&!SL?"Delete this points entry":"Clear this "+W}</button></div>`;
+ <div class="card danger"><h3>Start over</h3><button class="btn warn" data-act="clear">${clearArm?"Tap again to delete everything saved for this "+W:SR?"Delete this surprise event":X&&!SL?"Delete this points entry":"Clear this "+W}</button></div>`;
  renderResult();
 }
 /* events inside an event (Athletics, Swimming: SUB in data.js): 1st, 2nd, 3rd of each; results only, no points */
@@ -350,7 +365,7 @@ function field(t){
  const r=cur.rec,f=t.dataset.f,v=t.value,i=+t.dataset.r,n=t.dataset.n,d=t.dataset.d,b=r.bonus[+t.dataset.b];
  const numv=v===""||!isFinite(+v)?null:+v;
  if(f==="venue"||f==="time")r[f]=v;
- else if(f==="cname"){r.name=v;renderPicker()}else if(f==="cdate"){r.date=v;renderPicker()}
+ else if(f==="cname"){r.name=v;renderPicker();const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=v||meta(cur.id,{}).name}else if(f==="cdate"){r.date=v;renderPicker()}
  else if(f==="ttime"){const x=r.teams.find(x=>x.n===n);if(x)x.time=v}
  else if(f==="rname")r.rounds[i].name=v;
  else if(f==="rtime")r.rounds[i].time=v;
@@ -702,7 +717,7 @@ function adjOptions(){   // same order as the picker: Batch Money Collection, Ov
   `<optgroup label="Overall awards">${RULES.AWARDS.map(a=>o(a.id,a.name)).join("")}</optgroup>`+
   `<optgroup label="Cheering">${SLOTS.filter(x=>x.g==="cheer").map(x=>o(M.of[x.id],"Cheering — "+dlabel(x.date))).join("")}</optgroup>`+
   `<optgroup label="Ace of the Day">${SLOTS.filter(x=>x.g==="ace").map(x=>o(M.of[x.id],"Ace of the Day — "+dlabel(x.date))).join("")}</optgroup>`+
-  `<optgroup label="Surprise Event">${SLOTS.filter(x=>x.g==="sur").map(x=>o(M.of[x.id],"Surprise Event — "+dlabel(x.date))).join("")}</optgroup>`+
+  (surList().length?`<optgroup label="Surprise Event">${surList().map(id=>o(id,(S.ev[id].name||"Surprise Event")+(S.ev[id].date?" — "+dlabel(S.ev[id].date):""))).join("")}</optgroup>`:"")+
   (M.other.length?`<optgroup label="Other points">${M.other.map(id=>o(id,S.ev[id].name||"Points entry")).join("")}</optgroup>`:"")+
   DAYS.map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>o(e.id,nm(e)+" — "+EK.cat(e))).join("")}</optgroup>`).join("");
 }

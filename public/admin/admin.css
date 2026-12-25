@@ -135,6 +135,7 @@ h1,h3,h4{font-family:var(--cz)}h2{font-family:var(--nm);font-weight:400;font-siz
 .pe{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 12px 9px 14px;text-align:left;border-top:1px solid #1d1416}
 .pb>.pe:first-child{border-top:0}.pe .pn b{font-size:16px}
 .pe.on{background:rgba(140,16,32,.32);box-shadow:inset 3px 0 0 var(--gold2)}
+.pe.padd{color:var(--gold2)}.pe.padd .dc{border-style:dashed}.pe.padd b{color:var(--gold2)}
 .pm{flex:none;width:18px;text-align:center;font-style:normal;font-size:14px;color:transparent}.pm.live{color:#ff4d5e}.pm.done{color:var(--ok)}.pm.saved{color:var(--gold)}.pm.soon{color:#ffd27a}
 .psep{display:flex;align-items:center;gap:10px;margin:18px 2px 0;font-family:var(--cz);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
 .psep:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold),transparent)}

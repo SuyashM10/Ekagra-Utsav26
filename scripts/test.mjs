@@ -252,6 +252,7 @@ test("cards: placings per division, special mentions and jackpots", () => {
   assert.equal(r.tp.Gregorians, 20);                // Best Player (Men)
   assert.equal(r.tp.Centaurians, 20);               // Best Player (Women)
   assert.deepEqual(card.aw.map(a => a.n), ["Best Player (Men)", "Best Player (Women)"]);
+  for (const n of ["Cricket (M/W)", "Basketball (M/W)", "Volleyball (M/W)", "Throwball (M/W)", "Kabbadi (M/W)", "Kho-Kho (M/W)"]) assert.deepEqual(cardOf(n).aw.map((a) => a.n + " " + a.pts), ["Best Player (Men) 20", "Best Player (Women) 20"], n);
   assert.deepEqual(r.winner, ["Kyros", "Valerians"]);
   const ff = EKS.computeEvent(withCard(card, { res: { Men: ["Kyros"] }, jp: { Men: { t: ["Valerians"], ff: "Valerians" } } }), {});
   assert.equal(ff.tp.Kyros, 50);                    // Fortune's Flip: no transfer

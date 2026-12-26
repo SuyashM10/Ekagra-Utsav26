@@ -424,3 +424,9 @@ label>.ddb{margin-top:4px}
 .asof .ddb{min-width:118px}
 @media(max-width:380px){.tabs button{font-size:12.5px;letter-spacing:.07em;padding:12px 2px}.sthx h3{letter-spacing:.1em}.asof .ddb{min-width:104px}}
 .top .cta .cl{color:inherit;font-size:inherit;flex:none}
+/* To do: today's Cheering, Ace of the Day and Surprise Event, ticked once added */
+.td.ok{border-color:rgba(134,216,146,.45);background:rgba(18,56,28,.4);color:#c4efca}.td.ok>i,.tdd .tdo>i{background:rgba(134,216,146,.2);color:#86d892}
+.tdd{padding:0;gap:0}.tdd .tdo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:50px;padding:8px 12px;color:inherit;text-align:left}
+.tdd .tdo>i{flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-style:normal;font-weight:700;font-size:13px}
+.tdd .tdo span{flex:1;min-width:0}.tdd .tdo small{display:block;font-size:12.5px;color:#9fcfa6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdd .tda{flex:none;align-self:stretch;padding:0 12px;border-left:1px solid rgba(134,216,146,.3);color:var(--gold2);font-size:13px;font-weight:600}

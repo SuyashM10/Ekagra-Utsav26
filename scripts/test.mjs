@@ -358,6 +358,9 @@ test("match scores: sports, rulebook defaults and cleaning", () => {
   const ov = (div, fin) => EKM.newMatch("cricket", { ev: "e1", div, fin }).sc.ov;
   assert.deepEqual([ov("Men", false), ov("Men", true), ov("Women", false), ov("Women", true)], [6, 8, 3, 5]);
   assert.deepEqual(plain(EKM.newMatch("volleyball", { ev: "e1", fin: true }).sc), { to: 15, bo: 3, s: [[0, 0], [0, 0], [0, 0]] });
+  // throwball: one set of 21, the final best of 3 sets of 21
+  assert.deepEqual(plain(EKM.newMatch("throwball", { ev: "e1" }).sc), { to: 21, bo: 1, s: [[0, 0]] });
+  assert.deepEqual(plain(EKM.newMatch("throwball", { ev: "e1", fin: true }).sc), { to: 21, bo: 3, s: [[0, 0], [0, 0], [0, 0]] });
   assert.equal(EKM.newMatch("tennis", { ev: "e1", fin: EKM.isFinal("Final") }).sc.first, 4);
   assert.equal(EKM.isFinal("Semi-final 2"), false);
   assert.equal(EKM.clean({ sp: "athletics", ev: "e1" }), null);

@@ -14,7 +14,7 @@ const SPORTS={
  khokho:{n:"Kho-Kho",k:"pts",unit:"Points"},
  dodgeball:{n:"Dodgeball",k:"pts",unit:"Eliminations"},
  volleyball:{n:"Volleyball",k:"sets",to:21,bo:1,toF:15,boF:3},
- throwball:{n:"Throwball",k:"sets",to:21,bo:1,toF:21,boF:1},
+ throwball:{n:"Throwball",k:"sets",to:21,bo:1,toF:21,boF:3},   // organisers (Dec 2026): the final is best of 3 sets
  tennikoit:{n:"Tennikoit",k:"sets",to:21,bo:1,toF:21,boF:3},
  tennis:{n:"Tennis",k:"tennis",first:3,firstF:4,divs:["Men’s singles","Women’s singles","Mixed doubles"]},
 };

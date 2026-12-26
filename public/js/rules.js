@@ -70,7 +70,7 @@ const RULES=(()=>{
   if(n==="athletics"||n==="swimming"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
   if(n==="athletics")o.aw=aw([["Best Male Athlete",20],["Best Female Athlete",20]]);
   if(SPECIAL20[n])o.aw=aw([["Best Player (Men)",20],["Best Player (Women)",20]]);   // organisers: the special award is Best Player, one for men and one for women
-  if(n==="football m w")o.aw=aw([["Golden Glove",10],["Golden Boot",10]]);
+  if(n==="football m w")o.aw=aw([["Golden Glove (Men)",10],["Golden Glove (Women)",10],["Golden Boot (Men)",10],["Golden Boot (Women)",10]]);   // organisers: one each for men and for women
   if(n==="cheerleading")o.aw=aw([["Best Mascot",20],["Best Formation",20],["Best Chant",20]]);
   if(n==="battle dance")o.note="−2 points for every dancer short of 35: add it in Adjust scores.";
   if(["pickleball","table tennis","badminton","tennis"].includes(n))o.note="Jackpot only on singles or doubles, never on mixed doubles.";

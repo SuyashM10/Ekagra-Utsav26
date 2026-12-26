@@ -263,7 +263,8 @@ const sportSub=id=>{const l=S.mt.filter(m=>m.ev===id),lv=l.filter(m=>m.st==="liv
  return l.length?[lv?`<span class="lvn">${lv} match${lv>1?"es":""} live</span>`:"",up?up+" up next":"",!lv&&!up?l.length+" played":""].filter(Boolean).join(" · "):""};
 function todoHTML(){
  const td=today(),M=slotMap(),cfg=EKS.cfgOf(S.cfg),T=[];
- if(DAYS.includes(td))["cheer","ace"].forEach(g=>{const sl=SLOTS.find(x=>x.g===g&&x.date===td);if(sl&&!S.ev[M.of[sl.id]])T.push(`<button class="td" data-addday="${g}"><i aria-hidden="true">!</i><span>${SLNAME[g]} · ${dparts(td).dm}: not added yet</span><b>Add ›</b></button>`)});
+ if(DAYS.includes(td)){["cheer","ace"].forEach(g=>{const sl=SLOTS.find(x=>x.g===g&&x.date===td);if(sl&&!S.ev[M.of[sl.id]])T.push(`<button class="td" data-addday="${g}"><i aria-hidden="true">!</i><span>${SLNAME[g]} · ${dparts(td).dm}: not added yet</span><b>Add ›</b></button>`)});
+  if(!surList().some(id=>S.ev[id].date===td))T.push(`<button class="td" data-addsur><i aria-hidden="true">!</i><span>Surprise Event · ${dparts(td).dm}: not added yet</span><b>Add ›</b></button>`)}   // one happens each day: done once one dated today is saved
  const open=EK.order.filter(e=>(e.rd||e.d)<td&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
  if(open.length)T.push(`<button class="td" data-todo aria-expanded="${todoOpen}"><i aria-hidden="true">◷</i><span>${open.length} event${open.length>1?"s":""} from earlier days not Completed</span><b>${todoOpen?"Hide":"Show"}</b></button>`+
   (todoOpen?`<div class="hl tdl">${open.slice(-15).reverse().map(e=>hrow(e.id,dchip(e.d),nm(e),esc(EK.cat(e)))).join("")}</div>`:""));
@@ -290,6 +291,7 @@ function renderHome(){
  hm.addEventListener("click",e=>{
   const p=e.target.closest("[data-pick]");if(p){openEvent(p.dataset.pick);return}
   const ad=e.target.closest("[data-addday]");if(ad){const id=dayAdd(ad.dataset.addday);if(id)openEvent(id);return}
+  if(e.target.closest("[data-addsur]")){if(openEvent("xsurn"+Date.now().toString(36))){const i=$("#ed").querySelector('[data-f="cname"]');if(i){i.focus();i.select()}}return}   // a new surprise event dated today, saved when Save is tapped
   if(e.target.closest("[data-todo]")){todoOpen=!todoOpen;return renderHome()}
   const h=e.target.closest("[data-home]");if(!h)return;const td=today();
   if(h.dataset.home==="all")openPicker(DAYS.includes(td)?td:DAYS.find(d=>d>td)||DAYS[DAYS.length-1]);else openPicker("")});

@@ -23,7 +23,7 @@ What you save shows on the main site within about **10 seconds**, with no pull r
 The Scores tab opens on **Today**:
 
 * **Find any event…**: type part of a name (or a category) and tap a result; **Enter** opens the first one.
-* **To do**: Cheering or Ace of the Day not added yet for today (**Add ›** opens it), events from earlier days not marked *Completed* (**Show** lists them), and events marked *Completed* that give no points yet.
+* **To do**: Cheering, Ace of the Day or a Surprise Event not added yet for today (**Add ›** opens it; for a surprise event, a new one dated today: name it, type the points, Save), events from earlier days not marked *Completed* (**Show** lists them), and events marked *Completed* that give no points yet.
 * **Today**: the day's live-day switches (see *Live days*), then today's events with their status (LIVE, UPCOMING, DONE) and, for sports, how many matches are live and up next. An event whose results come later (the Queen's Gambit) shows on its results day as *Results today*. On a day with no events, the next day's events are listed.
 * **Recently opened**: the last events you opened on this phone.
 * **All days** opens the full list at today; **Points entries** opens it at Batch Money Collection, Overall awards, Cheering, Ace of the Day and Surprise Event.

@@ -263,14 +263,18 @@ const sportSub=id=>{const l=S.mt.filter(m=>m.ev===id),lv=l.filter(m=>m.st==="liv
  return l.length?[lv?`<span class="lvn">${lv} match${lv>1?"es":""} live</span>`:"",up?up+" up next":"",!lv&&!up?l.length+" played":""].filter(Boolean).join(" · "):""};
 function todoHTML(){
  const td=today(),M=slotMap(),cfg=EKS.cfgOf(S.cfg),T=[];
- if(DAYS.includes(td)){["cheer","ace"].forEach(g=>{const sl=SLOTS.find(x=>x.g===g&&x.date===td);if(sl&&!S.ev[M.of[sl.id]])T.push(`<button class="td" data-addday="${g}"><i aria-hidden="true">!</i><span>${SLNAME[g]} · ${dparts(td).dm}: not added yet</span><b>Add ›</b></button>`)});
-  if(!surList().some(id=>S.ev[id].date===td))T.push(`<button class="td" data-addsur><i aria-hidden="true">!</i><span>Surprise Event · ${dparts(td).dm}: not added yet</span><b>Add ›</b></button>`)}   // one happens each day: done once one dated today is saved
+ /* every festival day has Cheering, Ace of the Day and a Surprise Event: each shows here, ticked once today's is saved */
+ const dm=dparts(td).dm,daily=[];
+ if(DAYS.includes(td)){["cheer","ace"].forEach(g=>{const sl=SLOTS.find(x=>x.g===g&&x.date===td);if(!sl)return;const id=M.of[sl.id];
+   daily.push(S.ev[id]?`<button class="td ok" data-pick="${esc(id)}"><i aria-hidden="true">✓</i><span>${SLNAME[g]} · ${dm}: added</span><b>Open ›</b></button>`:`<button class="td" data-addday="${g}"><i aria-hidden="true">!</i><span>${SLNAME[g]} · ${dm}: not added yet</span><b>Add ›</b></button>`)});
+  const su=surList().filter(id=>S.ev[id].date===td);   // more than one can happen in a day: "+ Another"
+  daily.push(su.length?`<div class="td ok tdd"><button class="tdo" data-pick="${esc(su[su.length-1])}"><i aria-hidden="true">✓</i><span>Surprise Event · ${dm}: ${su.length>1?su.length+" added":"added"}<small>${esc(su.map(id=>S.ev[id].name||"Surprise Event").join(" · "))}</small></span></button><button class="tda" data-addsur aria-label="Add another surprise event">+ Another</button></div>`:`<button class="td" data-addsur><i aria-hidden="true">!</i><span>Surprise Event · ${dm}: not added yet</span><b>Add ›</b></button>`)}
  const open=EK.order.filter(e=>(e.rd||e.d)<td&&RULES.cardFor(e).mode!=="none"&&!(S.ev[e.id]&&S.ev[e.id].st==="done"));
  if(open.length)T.push(`<button class="td" data-todo aria-expanded="${todoOpen}"><i aria-hidden="true">◷</i><span>${open.length} event${open.length>1?"s":""} from earlier days not Completed</span><b>${todoOpen?"Hide":"Show"}</b></button>`+
   (todoOpen?`<div class="hl tdl">${open.slice(-15).reverse().map(e=>hrow(e.id,dchip(e.d),nm(e),esc(EK.cat(e)))).join("")}</div>`:""));
  const empty=EK.order.filter(e=>{const r=S.ev[e.id];return r&&r.st==="done"&&r.card&&r.card.mode!=="none"&&!EKS.computeEvent(r,cfg).lines.length});
  empty.slice(0,4).forEach(e=>T.push(`<button class="td" data-pick="${e.id}"><i aria-hidden="true">!</i><span>Completed with no points yet: ${esc(nm(e))}</span><b>Open ›</b></button>`));
- return T.length?T.join(""):`<p class="hint hok">✓ Nothing waiting: every earlier event is Completed.</p>`;
+ return daily.join("")+(T.length?T.join(""):`<p class="hint hok">✓ ${daily.length?"Nothing else waiting":"Nothing waiting"}: every earlier event is Completed.</p>`);
 }
 function renderHome(){
  const box=$("#home");if(!box.querySelector("#hq")){box.innerHTML=`<div class="card hs"><label class="hsq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="hq" type="search" placeholder="Find any event…" autocomplete="off" enterkeyhint="go" aria-label="Find an event"></label><div id="hres"></div></div><div id="hbody"></div>`;$("#hq").value=homeQ}

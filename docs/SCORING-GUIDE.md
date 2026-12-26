@@ -95,7 +95,7 @@ Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoi
      * **Football:** **Goal +1**. For a shoot-out, tap **PEN** (under Half) and tap **Penalty scored** for each team; the result reads e.g. *won on penalties 4 – 3*.
      * **Volleyball and Throwball:** **Point +1** for the set being played. A set is won at its points (21, or 15 in the volleyball final) with 2 clear; the taps then move to the next set by themselves. The **Set 1 · Set 2 · Set 3** buttons (best of 3) show each set's score and winner; tap one to correct it.
      * The **Quarter** (basketball) or **Half** (kabaddi, football) buttons show e.g. *2nd half* under the live score on the main site.
-   * **Volleyball, Throwball, Tennikoit:** the points of each set (best of 3 in the volleyball and tennikoit finals). On the main site’s LIVE tab a match of several sets shows the sets won, every set’s score (the one being played marked *NOW*) and, once won, *… won the final 2–1 in sets*.
+   * **Volleyball, Throwball, Tennikoit:** the points of each set (best of 3 in the volleyball, throwball and tennikoit finals). On the main site’s LIVE tab a match of several sets shows the sets won, every set’s score (the one being played marked *NOW*) and, once won, *… won the final 2–1 in sets*.
    * **Tennis:** games won by each player.
 3. Set the status (**Live now** or **Final**; a new match has neither until it starts, and tapping *Live now* again switches it off) and tap **Save** (bottom bar). Update the score and save again whenever you like; the website shows the last saved score within about 10 seconds.
 4. **Match details**: change the name, division, teams or format (set points, best of, games to win), add a note, or delete the match.

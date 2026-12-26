@@ -750,7 +750,11 @@ const SWK="ek-swap",swapped=id=>{try{return(JSON.parse(store.get(SWK)||"[]")||[]
 function swapSet(id,on){let l=[];try{l=JSON.parse(store.get(SWK)||"[]")||[]}catch(e){}l=l.filter(x=>x!==id);if(on)l.push(id);store.set(SWK,JSON.stringify(l.slice(-60)))}
 /* the next match of the same event to score: live first, then not started, same division first */
 function nextMatch(m){const l=S.mt.filter(x=>x.ev===m.ev&&x.id!==m.id&&x.st!=="done"),w=x=>(x.st==="live"?0:2)+((x.div||"")===(m.div||"")?0:1);return l.sort((a,b)=>w(a)-w(b))[0]||null}
-function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at,mode:mmode(),pend:{},undo:[],ver:0,set:null};mtDel=0;showTab("match")}
+function openMatch(id){const m=S.mt.find(x=>x.id===id);if(!m)return;mc={id,m:clone(m),rev:m.rev||0,dirty:false,at:m.at,mode:mmode(),pend:{},undo:[],ver:0,set:null};mtDel=0;
+ /* a final made before its format changed (throwball: best of 3 from Dec 2026), not started yet: it takes the final's format; Save (or the first tap) keeps it */
+ const S_=EKM.SPORTS[m.sp],sc=mc.m.sc;let up=false;
+ if(m.fin&&S_&&S_.k==="sets"&&m.st==="up"&&sc&&sc.s.every(x=>!x[0]&&!x[1])&&(sc.bo!==S_.boF||sc.to!==S_.toF)){mc.m.sc={to:S_.toF,bo:S_.boF,s:Array.from({length:S_.boF},()=>[0,0])};mc.dirty=up=true}
+ showTab("match");if(up)toast(`${S_.n} final: best of ${S_.boF} sets of ${S_.toF}. ${tapOn(mc)?"The first tap saves it (or tap Save now).":"Tap Save to keep it."}`)}
 function leaveMatch(){
  if(tapOn(mc)&&mc.dirty){clearTimeout(mc.tt);tapSave(mc)}   // taps still waiting go now; nothing to confirm
  else if(mc&&mc.dirty&&!confirm("This match has unsaved changes. Leave without saving?"))return;

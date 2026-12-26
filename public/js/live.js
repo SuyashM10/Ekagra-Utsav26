@@ -236,8 +236,8 @@ const LV=(()=>{
   const w=winners(x,id);
   if(w.some(([,n])=>!n))return"";
   const cel=x.st==="done"&&w.length&&x.dn&&Date.now()-x.dn<216e5&&!celSeen(celKey(id,w))?` data-cel="${esc(celKey(id,w))}"`:"";
-  const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // several winners (men / women…): side by side on one line (fitWins sizes it)
-  return w.length?`<div class="kw${many?" kwm":""}"${cel}><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
+  const nm=n=>n?`${logo(n,"sm")}<b>${esc(shn(n))}</b>`:who(n),many=w.length>1;   // two winners (men / women…): side by side on one line (fitWins sizes it)
+  return w.length?`<div class="kw${w.length>2?" kwm kwg":many?" kwm":""}"${cel}><span>${x.st==="done"||x.award?"WINNER":"LEADING"}</span>${many?`<div class="kwl">${w.map(([d,n])=>`<div class="kwr">${d?`<i>${esc(d)}</i>`:""}${nm(n)}</div>`).join("")}</div>`:w.map(([d,n])=>(d?`<i>${esc(d)}</i>`:"")+nm(n)).join("")}</div>`:"";
  }
  const isMar=e=>e.c===3&&/^marathon$/i.test(e.n.trim());
  /* Imperium Royale holds the whole-festival entries: Batch Money Collection, the Supergame, then the other UTSAV’26 events (Banner Reveal…).
@@ -307,7 +307,7 @@ const LV=(()=>{
     (the FINAL tag says it); then, only if needed, the names are cut short with … */
  function fitWins(root){
   // all the lines shown together get the same size and the same label, so the cards look alike
-  const over=el=>el.scrollWidth>el.clientWidth+1,L=[...(root||document).querySelectorAll(".kw.kwm")].filter(el=>el.offsetParent),set=(c,v)=>L.forEach(el=>el.style.setProperty("--kf",v)),cls=(c,on)=>L.forEach(el=>el.classList.toggle(c,on));
+  const over=el=>el.scrollWidth>el.clientWidth+1,L=[...(root||document).querySelectorAll(".kw.kwm:not(.kwg)")].filter(el=>el.offsetParent),set=(c,v)=>L.forEach(el=>el.style.setProperty("--kf",v)),cls=(c,on)=>L.forEach(el=>el.classList.toggle(c,on));
   if(!L.length)return;cls("kwn",false);cls("kwx",false);let s=1;set(0,"1");
   while(L.some(over)&&s>.7){s=Math.round((s-.03)*100)/100;set(0,String(s))}
   if(L.some(over))cls("kwn",true);L.forEach(el=>el.classList.toggle("kwx",over(el)));
@@ -334,7 +334,7 @@ const LV=(()=>{
   if(!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n)))rows.push({tag:"",n:"",sub:"Enigma: scorecard hidden",right:""});
   const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name;
   return{label:x.award?"OVERALL AWARD":x.st==="done"?"FINAL RESULT":"RESULTS SO FAR",title:name,sub:[x.award?e.cat.replace(/ · Overall awards$/,""):e.c===4?"":e.cat,EK.byId[id]?dspan(e):e.d?dtxt(e.d):""].filter(Boolean).join(" · "),art:artSrc(id),
-   lead:w.length&&!w.some(([,n])=>!n)?{label:w.length>1?"WINNERS":"WINNER",items:w.map(([d,n])=>({tag:d||"",n}))}:null,rows,file:"EKAGRA "+name+" result"};
+   lead:w.length&&w.length<=3&&!w.some(([,n])=>!n)?{label:w.length>1?"WINNERS":"WINNER",items:w.map(([d,n])=>({tag:d||"",n}))}:null,rows,file:"EKAGRA "+name+" result"};   // more than 3 winners (indoor categories): the list says who won what
  }
  function stdSpec(){
   const l=table(),top=l[0],now=new Date();

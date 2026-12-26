@@ -40,7 +40,7 @@ function cleanCard(c){
  if(!c||typeof c!=="object")return null;
  const mode=["place","direct","none","marathon"].includes(c.mode)?c.mode:"place";
  const pts=(Array.isArray(c.pts)?c.pts:[]).slice(0,12).map(v=>{const n=cleanNum(v);return n===null?0:n});
- const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,4).map(d=>str(d,20)).filter(Boolean))];
+ const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,6).map(d=>str(d,20)).filter(Boolean))];   // up to 6 (indoor games: 5 categories)
  const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
  const qf=(Array.isArray(c.qf)?c.qf:[]).slice(0,6).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);   // every batch ticked gets the points
  return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{});

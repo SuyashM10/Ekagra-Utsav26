@@ -217,7 +217,15 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 30]);
   for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
   assert.deepEqual(cardOf("Iron-man/woman").pts, [50, 30, 20], "Iron-man/woman");   // organisers, 25 Dec: a 3rd place of 20
-  for (const n of ["Chess", "Carrom", "Table Tennis", "Badminton", "Pickleball", "Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
+  for (const n of ["Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
+  // organisers, 26 Dec: indoor games give 1st 50, 2nd 30, placed separately per category
+  const S5 = ["Men’s singles", "Men’s doubles", "Women’s singles", "Women’s doubles", "Mixed doubles"];
+  for (const [n, d] of [["Table Tennis", S5], ["Badminton", S5], ["Carrom", S5], ["Pickleball", ["Men’s doubles", "Women’s doubles", "Mixed doubles"]], ["Chess", ["Men’s singles", "Women’s singles"]]]) {
+    assert.deepEqual(cardOf(n).pts, [50, 30], n);
+    assert.deepEqual(cardOf(n).div, d, n);
+  }
+  const tt = EKS.computeEvent(withCard(cardOf("Table Tennis"), { res: { "Men’s singles": ["Kyros", "SOS"], "Mixed doubles": ["Kyros", "Valerians"] } }), {});
+  assert.deepEqual(JSON.parse(JSON.stringify(tt.tp)), { Kyros: 100, SOS: 30, Valerians: 30 });
   assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n + " " + a.pts).join(), "Golden Glove (Men) 10,Golden Glove (Women) 10,Golden Boot (Men) 10,Golden Boot (Women) 10");
   assert.equal(cardOf("Chess").jp, false);
   assert.equal(cardOf("Marathon").mode, "direct");           // organisers’ update: one final score per batch
@@ -249,7 +257,7 @@ test("cards: placings per division, special mentions and jackpots", () => {
   assert.equal(ff.tp.Kyros, 50);                    // Fortune's Flip: no transfer
   const dd = EKS.computeEvent(withCard(card, { res: { Men: ["Kyros"] }, jp: { Men: { t: ["Valerians"], dd: "Valerians" } } }), {});
   assert.equal(dd.tp.Kyros, 100);                   // only the original 50 is transferred
-  const nojp = EKS.computeEvent(withCard(cardOf("Chess"), { res: { "": ["Kyros"] }, jp: { "": { t: ["Kyros"] } } }), {});
+  const nojp = EKS.computeEvent(withCard(cardOf("Chess"), { res: { "Men’s singles": ["Kyros"] }, jp: { "Men’s singles": { t: ["Kyros"] } } }), {});
   assert.equal(nojp.tp.Kyros, 50);                  // jackpot not allowed on Chess: ignored
 });
 

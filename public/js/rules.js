@@ -22,6 +22,9 @@ const RULES=(()=>{
  const aw=list=>list.map(([n,pts],i)=>({k:"a"+(i+1),n,pts}));
  const card=(o)=>Object.assign({mode:"place",pts:P.gen,div:[],aw:[],jp:true,src:"",note:""},o);
  const MW=["Men","Women"];
+ /* organisers (26 Dec 2026): each indoor game is placed separately for men, women, singles, doubles and mixed */
+ const S5=["Men’s singles","Men’s doubles","Women’s singles","Women’s doubles","Mixed doubles"];
+ const INDOOR={"table tennis":S5,"badminton":S5,"carrom":S5,"pickleball":["Men’s doubles","Women’s doubles","Mixed doubles"],"chess":["Men’s singles","Women’s singles"]};
  const NOJP_SPORTS=["swimming","athletics","dodgeball","chess","carrom","pubg battleground","ea sports fc 26 fifa","rocket league","wwe 2k26","marathon","iron man woman"];
  const SPECIAL20={"cricket m w":1,"basketball m w":1,"volleyball m w":1,"kabbadi m w":1,"kho kho m w":1};
 
@@ -61,19 +64,20 @@ const RULES=(()=>{
   const jp=!NOJP_SPORTS.includes(n);
   // organisers’ update (Dec 2026): the Marathon is scored as one final score per batch, typed in (no top-10 placings)
   if(n==="marathon")return card({mode:"direct",pts:[],jp:false,src:"Simhastra · organisers’ update (Dec 2026): Marathon final scores",note:"Type each batch’s final Marathon score."});
-  // organisers’ update (Dec 2026): sports give 1st 50 and 2nd 30; indoor games, cheerleading, swimming, athletics and
+  // organisers’ update (Dec 2026): sports and the indoor games give 1st 50 and 2nd 30; cheerleading, swimming, athletics and
   // Iron-man / Iron-woman give 50 / 30 / 20
-  const three=g==="Indoor"||["cheerleading","swimming","athletics","iron man woman"].includes(n);
+  const three=["cheerleading","swimming","athletics","iron man woman"].includes(n);
   const o={pts:three?P.sport3:P.sport,jp,src:"Simhastra · organisers’ update (Dec 2026): "+(three?"1st 50, 2nd 30, 3rd 20":"1st 50, 2nd 30")};
   if(/\(m\/w\)/i.test(raw))o.div=MW;
   if(n==="iron man woman")o.div=["Iron-man","Iron-woman"];
+  if(g==="Indoor"&&INDOOR[n]){o.div=INDOOR[n];o.note="Each category is placed separately: 1st 50, 2nd 30."+(jp?" Jackpot only on singles or doubles, never on mixed doubles.":"")}
   if(n==="athletics"||n==="swimming"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
   if(n==="athletics")o.aw=aw([["Best Male Athlete",20],["Best Female Athlete",20]]);
   if(SPECIAL20[n])o.aw=aw([["Best Player (Men)",20],["Best Player (Women)",20]]);   // organisers: the special award is Best Player, one for men and one for women
   if(n==="football m w")o.aw=aw([["Golden Glove (Men)",10],["Golden Glove (Women)",10],["Golden Boot (Men)",10],["Golden Boot (Women)",10]]);   // organisers: one each for men and for women
   if(n==="cheerleading")o.aw=aw([["Best Mascot",20],["Best Formation",20],["Best Chant",20]]);
   if(n==="battle dance")o.note="−2 points for every dancer short of 35: add it in Adjust scores.";
-  if(["pickleball","table tennis","badminton","tennis"].includes(n))o.note="Jackpot only on singles or doubles, never on mixed doubles.";
+  if(n==="tennis")o.note="Jackpot only on singles or doubles, never on mixed doubles.";
   if(o.div&&o.div.length&&!o.note)o.note="Men and women are placed separately.";
   return card(o);
  }

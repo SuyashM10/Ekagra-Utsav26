@@ -218,7 +218,7 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
   assert.deepEqual(cardOf("Iron-man/woman").pts, [50, 30, 20], "Iron-man/woman");   // organisers, 25 Dec: a 3rd place of 20
   for (const n of ["Chess", "Carrom", "Table Tennis", "Badminton", "Pickleball", "Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
-  assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n).join(), "Golden Glove,Golden Boot");
+  assert.equal(cardOf("Football (M/W)").aw.map((a) => a.n + " " + a.pts).join(), "Golden Glove (Men) 10,Golden Glove (Women) 10,Golden Boot (Men) 10,Golden Boot (Women) 10");
   assert.equal(cardOf("Chess").jp, false);
   assert.equal(cardOf("Marathon").mode, "direct");           // organisers’ update: one final score per batch
   assert.equal(cardOf("Marathon").div.length, 0);

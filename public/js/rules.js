@@ -26,7 +26,7 @@ const RULES=(()=>{
  const S5=["Men’s singles","Men’s doubles","Women’s singles","Women’s doubles","Mixed doubles"];
  const INDOOR={"table tennis":S5,"badminton":S5,"carrom":S5,"pickleball":["Men’s doubles","Women’s doubles","Mixed doubles"],"chess":["Men’s singles","Women’s singles"]};
  const NOJP_SPORTS=["swimming","athletics","dodgeball","chess","carrom","pubg battleground","ea sports fc 26 fifa","rocket league","wwe 2k26","marathon","iron man woman"];
- const SPECIAL20={"cricket m w":1,"basketball m w":1,"volleyball m w":1,"kabbadi m w":1,"kho kho m w":1};
+ const SPECIAL20={"cricket m w":1,"basketball m w":1,"volleyball m w":1,"kabbadi m w":1,"kho kho m w":1,"throwball m w":1};   // throwball added by the organisers, 26 Dec
 
  function kalakrithi(n){
   const src="Kalakrithi rulebook";

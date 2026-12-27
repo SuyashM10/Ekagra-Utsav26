@@ -354,7 +354,7 @@ label>.ddb{margin-top:4px}
 .tdl{margin-top:4px}
 .hok{color:#86d892}
 .hlab{margin:14px 0 4px;font-family:var(--cz);font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
-.hbt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;max-width:720px;margin:0 auto}.hbt .btn{margin-top:4px}
+.hbt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;max-width:720px;margin:-4px auto 12px}.hbt .btn{margin-top:0}
 /* live days: a switch per day, with its time and venue (on Today and in each day of the list) */
 .ldk{margin-top:4px}.pb>.ldk{padding:8px 12px 10px 14px;border-bottom:1px solid #1d1416}.pb>.ldk .hlab{margin-top:2px}
 .ldr{margin-top:8px;border:1px solid var(--line);border-radius:10px;overflow:hidden}.ldr.on{border-color:#ff5a6a}

@@ -394,14 +394,14 @@ const LV=(()=>{
   const n=$("#jpwn");if(n)n.textContent=L.length?String(L.length):"";
   if(!L.length){el.innerHTML=none("No jackpot won yet. They show here as soon as an event with a jackpot is completed.");return}
   const T={};L.forEach(j=>{const k=j.n||"";T[k]=T[k]||{n:k,c:0,p:0};T[k].c++;T[k].p+=j.pts});
-  const tl=Object.values(T).sort((a,b)=>b.p-a.p||b.c-a.c),none0=TEAMS.filter(t=>!t.with&&!T[t.n]).map(t=>t.sh||t.n);
+  const tl=Object.values(T).sort((a,b)=>b.p-a.p||b.c-a.c);
   const shortN=s=>s.split(", ").map(n=>(TEAMS.find(t=>t.n===n)||{}).sh||n).join(", ");
   el.innerHTML=`<div class="jwt">${tl.map((t,i)=>`<span class="jwc${i===0?" top":""}">${t.n?logo(t.n,"sm"):""}<b>${esc(t.n?shn(t.n):"Hidden")}</b><small>${t.c}×</small><em>+${fmt(t.p)}</em></span>`).join("")}</div>`+
-   (none0.length?`<p class="jwn">Not won yet: ${esc(none0.join(", "))}</p>`:"")+
+
    `<div class="jwl">${L.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
     return `<button class="jwr" data-evd="${esc(j.id)}">${thA(j.id)}<div class="jwm"><div class="jwh"><b>${esc(nmOf(j.id).replace(/\s*\(M\/W\)$/,""))}</b><span>${esc([j.d,dd].filter(Boolean).join(" · "))}</span></div>
      <div class="jww">${j.n?logo(j.n,"sm"):""}<b>${esc(j.n?shn(j.n):"Hidden")}</b><i class="jtg${j.dd?" dd":j.from?" fr":""}">${j.dd?"DOUBLE DHAMAKA":j.from?"FROM "+esc(shortN(j.from)).toUpperCase():"OWN"}</i></div></div><strong>+${fmt(j.pts)}</strong></button>`}).join("")}</div>
-   <p class="jwn">Own jackpot +50 (Double Dhamaka +100) · a losing batch’s jackpot goes to the winner (+50). Tap one for the event.</p>`;
+`;
  }
 
  /* ---------- notice board (top of the schedule page): the 5 newest notices from the scoring site ---------- */

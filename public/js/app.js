@@ -27,7 +27,7 @@ function day(){const [d,l]=S[sel];$("#day").innerHTML=`<div class="dh">${f(dt(d)
 $("#days").onclick=e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset.d;days();day()}};
 $("#grid").innerHTML=ORDER.map(i=>`<button class="cd ${CATS[i].c}" data-c="${i}"><i><h3>${CATS[i].n.toUpperCase()}</h3></i></button>`).join("");
 $("#pgrid").innerHTML=SP.map((p,i)=>`<button class="cd ${p.c}" data-p="${i}"><i><h3>${p.n}</h3><p>${p.e}</p></i></button>`).join("");
-$("#tgrid").innerHTML=TEAMS.map((m,i)=>`<button class="tt" data-t="${i}" style="--ac:${m.a}"><div class="tl ${m.c}"></div><h3>${m.n.toUpperCase()}</h3></button>`).join("");
+$("#tgrid").innerHTML=TEAMS.map((m,i)=>`<button class="tt" data-t="${i}" style="--ac:${m.a}" aria-label="${m.n} lots"><div class="tl ${m.c}"></div><h3>${(m.sh||m.n).toUpperCase()}</h3></button>`).join("");   // three to a row (style.css)
 /* Lots tab → JACKPOTS: tapping the bar shows the teams' name banners two to a row; tapping a banner opens that team's jackpot events (JP in data.js) under its row */
 const JPO=["Simhastra","Akshara","Kalakrithi","Alankara","Alterverse"];
 const jpBn=m=>m.bn?`<img class="jbn" src="assets/img/teams/${m.bn}" alt="${m.n}" loading="lazy" decoding="async">`:`<span class="jbn jbx">${m.n.toUpperCase()}</span>`;

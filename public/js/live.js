@@ -383,6 +383,27 @@ const LV=(()=>{
   setTimeout(()=>{ov.remove();celBusy=false;setTimeout(celRun,500)},2600);
  }
 
+ /* ---------- LOTS › JACKPOTS › Won so far: every jackpot won, from the results (the jackpot lines of each event), newest first,
+    with a tally per batch. Own jackpot +50 (Double Dhamaka +100); a losing batch's jackpot goes to the winner (+50). ---------- */
+ function renderJackpots(){
+  const el=$("#jpw");if(!el)return;if(status!=="ok"){el.innerHTML=status==="loading"?skel(3,"Loading jackpots"):none("The jackpots won will show here.");return}
+  const L=[];Object.keys(D.ev||{}).forEach(id=>{const x=D.ev[id];if(!meta(id))return;(x.lines||[]).forEach(l=>{if(l.kind!=="jackpot")return;
+   const m=/^Jackpot(?: \((Double Dhamaka)\))?(?: from (.+?))?(?: · (.+))?$/.exec(l.label||"")||[];
+   L.push({id,n:l.n,pts:l.pts,dd:!!m[1],from:m[2]||"",d:m[3]||"",at:x.dn||0})})});
+  L.sort((a,b)=>b.at-a.at||chrono(b.id,a.id));
+  const n=$("#jpwn");if(n)n.textContent=L.length?String(L.length):"";
+  if(!L.length){el.innerHTML=none("No jackpot won yet. They show here as soon as an event with a jackpot is completed.");return}
+  const T={};L.forEach(j=>{const k=j.n||"";T[k]=T[k]||{n:k,c:0,p:0};T[k].c++;T[k].p+=j.pts});
+  const tl=Object.values(T).sort((a,b)=>b.p-a.p||b.c-a.c),none0=TEAMS.filter(t=>!t.with&&!T[t.n]).map(t=>t.sh||t.n);
+  const shortN=s=>s.split(", ").map(n=>(TEAMS.find(t=>t.n===n)||{}).sh||n).join(", ");
+  el.innerHTML=`<div class="jwt">${tl.map((t,i)=>`<div class="jwc${i===0?" top":""}">${t.n?logo(t.n,"sm"):who("")}<div><b>${esc(t.n?shn(t.n):"Hidden")}</b><small>${t.c} jackpot${t.c>1?"s":""} · <em>+${fmt(t.p)}</em></small></div></div>`).join("")}</div>`+
+   (none0.length?`<p class="jwn">Not won yet: ${esc(none0.join(", "))}</p>`:"")+
+   `<div class="jwl">${L.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
+    return `<button class="jwr" data-evd="${esc(j.id)}">${thA(j.id)}<div class="jwm"><div class="jwh"><b>${esc(nmOf(j.id).replace(/\s*\(M\/W\)$/,""))}</b><span>${esc([j.d,dd].filter(Boolean).join(" · "))}</span></div>
+     <div class="jww">${j.n?logo(j.n,"sm"):""}<b>${esc(j.n?shn(j.n):"Hidden")}</b><i class="jtg${j.dd?" dd":j.from?" fr":""}">${j.dd?"DOUBLE DHAMAKA":j.from?"FROM "+esc(shortN(j.from)).toUpperCase():"OWN JACKPOT"}</i></div></div><strong>+${fmt(j.pts)}</strong></button>`}).join("")}</div>
+   <p class="hn">Own jackpot +50 (Double Dhamaka +100) · a losing batch’s jackpot goes to the winner (+50). Tap one for the event.</p>`;
+ }
+
  /* ---------- notice board (top of the schedule page): the 5 newest notices from the scoring site ---------- */
  function when(t){const d=new Date(t),k=d.toLocaleDateString("en-CA"),now=new Date(),td=now.toLocaleDateString("en-CA"),yd=new Date(now.getTime()-864e5).toLocaleDateString("en-CA");
   return(k===td?"Today":k===yd?"Yesterday":d.toLocaleDateString("en-IN",{day:"numeric",month:"short"}))+" · "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}).toUpperCase()}
@@ -565,7 +586,7 @@ const LV=(()=>{
   const ev=e.target.closest("#lv [data-ev]");if(ev){const id=ev.dataset.ev;if(EK.byId[id])return openEv(id);mode="events";openE.add(id);openK=secOf(id);goTab("standings");renderStandings();return void setTimeout(()=>{const k=document.getElementById("k-"+id);if(k)k.scrollIntoView({behavior:"smooth",block:"start"})},80)}
   const t=e.target.closest("#sgv [data-t]");if(t){openT.has(t.dataset.t)?openT.delete(t.dataset.t):openT.add(t.dataset.t);return renderStandings()}
   const k=e.target.closest("#sgv [data-k]");if(k){openK=openK===k.dataset.k?"":k.dataset.k;renderStandings();const g=openK&&(document.getElementById("kg-"+openK)||document.getElementById("kc-"+openK));if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
-  const evd=e.target.closest("#lv [data-evd]");if(evd)return openEv(evd.dataset.evd,1);
+  const evd=e.target.closest("#lv [data-evd], #jpw [data-evd]");if(evd)return openEv(evd.dataset.evd,1);
   const ldv=e.target.closest("#lv [data-lvdiv]");if(ldv){const [id,d]=ldv.dataset.lvdiv.split("|");lvDiv[id]=d;return renderLive()}
   const lv=e.target.closest("#lv [data-lv]");if(lv){const id=lv.dataset.lv;openL.has(id)?openL.delete(id):openL.add(id);return renderLive()}
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
@@ -578,7 +599,7 @@ const LV=(()=>{
  /* ---------- data ---------- */
  let lastDK="";
  function render(){
-  lastDK=dayKey();renderLive();renderStandings();renderNotes();day();
+  lastDK=dayKey();renderLive();renderStandings();renderNotes();renderJackpots();day();
   const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&(Object.values(D.ev||{}).some(x=>x.st==="live")||MT().some(m=>m.st==="live")||liveDays().length)));
   if(evcFn&&st.length===1&&st[0]===evcFn&&$("#sh").classList.contains("on"))paint();   // refresh an open event card
  }

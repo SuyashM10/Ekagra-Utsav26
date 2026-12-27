@@ -344,6 +344,9 @@ nav button.nw{position:relative}nav button.nw:after{content:"NEW";position:absol
 .th.aace{background-size:cover;background-position:center}
 .asur{background-image:url(../assets/img/symbols/symbol-surprise-event.webp);background-size:100%;background-position:center;background-repeat:no-repeat}
 .th.asur{background-size:100%;background-position:center}
+.adeck{background-image:url(../assets/img/symbols/symbol-royal-deck.webp);background-color:#0c0708;background-size:100%;background-position:center;background-repeat:no-repeat}
+.th.adeck{background-size:100%;background-position:center}
+.a10{background-image:url(../assets/img/symbols/symbol-royal-deck-card.webp)}
 /* standings · events: points from this event, with each team's placing and notes */
 .kpn{flex:1;min-width:0}.kpn b{display:block}.kpn small{display:block;margin-top:2px;font-family:var(--nu);font-size:11.5px;letter-spacing:.04em;line-height:1.35;color:var(--mut)}
 .kpt strong{align-self:center}

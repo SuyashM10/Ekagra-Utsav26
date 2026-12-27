@@ -823,6 +823,11 @@ test("surprise events: the id decides the group, so a surprise event can be name
   assert.equal(EK.xgrp("xsurnm4k2a1b", { name: "Cheering Battle" }), "sur");
   assert.equal(EK.xgrp("xsur20261225", { name: "Surprise Event (25 Dec)" }), "sur");
   assert.equal(EK.xgrp("xcheer20261224", { name: "Anything" }), "cheer");
+  // The Royal Deck: one entry per day, like Cheering and Ace of the Day (id first, else the name)
+  assert.equal(EK.xgrp("xdeck20261227", null), "deck");
+  assert.equal(EK.xgrp("xdeck20261227", { name: "Anything" }), "deck");
+  assert.equal(EK.xgrp("xk3j9c", { name: "The Royal Deck (27 Dec)" }), "deck");
+  assert.match("xdeck20270107", /^x[0-9a-z]{1,16}$/);
   assert.equal(EK.xgrp("xm1abc", { name: "Surprise Event 3" }), "sur");   // saved long ago under another id: by name
   assert.equal(EK.xgrp("xm1abc", { name: "Batch Money Collection ~ X" }), "bmc");
   const ev = { xsurnm4k2a1b: { st: "done", custom: true, name: "Treasure Hunt", date: "2026-12-25", teams: [], rounds: [], bonus: [{ n: "Kyros", pts: 30, note: "" }], manual: true, place: {} } };

@@ -26,7 +26,7 @@ The Scores tab opens on **Today**:
 * **To do**: today's Cheering, Ace of the Day and Surprise Event, every festival day: **Add ›** while not added (for a surprise event, a new one dated today: name it, type the points, Save), then ticked green with **Open ›** once saved (a surprise event also has **+ Another** for a second one that day). Then events from earlier days not marked *Completed* (**Show** lists them), and events marked *Completed* that give no points yet.
 * **Today**: the day's live-day switches (see *Live days*), then today's events with their status (LIVE, UPCOMING, DONE) and, for sports, how many matches are live and up next. An event whose results come later (the Queen's Gambit) shows on its results day as *Results today*. On a day with no events, the next day's events are listed.
 * **Recently opened**: the last events you opened on this phone.
-* **All days** opens the full list at today; **Points entries** opens it at Batch Money Collection, Overall awards, Cheering, Ace of the Day and Surprise Event.
+* **All days** opens the full list at today; **Points entries** opens it at Batch Money Collection, Overall awards, Cheering, Ace of the Day, The Royal Deck and Surprise Event.
 
 
 ## Finding your way on an event's screen
@@ -130,11 +130,12 @@ Athletics and Swimming have an **Individual events** card under the scoring card
 * These are **results only**: they show on the event's card in the schedule, but give no points. Athletics and Swimming points still come from the placings (Men, Women) on the scoring card above.
 * The list comes from `SUB` in `public/js/data.js` (the same list shown under the event in the schedule and on the Events tab). Field events are held for men and women separately.
 
-## Overall awards, Batch Money Collection, Cheering, Ace of the Day and Surprise Event
+## Overall awards, Batch Money Collection, Cheering, Ace of the Day, The Royal Deck and Surprise Event
 
 * **Overall awards:** awards that belong to a whole category or day: Carré Noir *Overall English Literature winner*, வாகை சூடவா *Best Speaker / Best Competitor*, Alankara *Best Vocalist (Day 1, Day 2)*, Simhastra *Indoor events special award*. Choose the team and **Save**: they count at once.
 * **Surprise Event:** open *Surprise Event* in the event list and tap **+ Add a surprise event**. Type its **Name** (it starts as *Surprise Event N*) and check the **Date** (today), type each batch’s points and **Save**: it counts at once and is listed under Surprise Event. Add the next one the same way. Rename any of them (also the ones saved earlier by day) by opening it and changing the name. **Delete this surprise event** (at the bottom) removes it and its points. On the main site, STANDINGS › Events › Surprise Event shows one block per surprise event (its name, date and each batch’s points), and a batch’s breakdown shows the surprise event’s name.
-* **Batch Money Collection**, **Cheering** and **Ace of the Day:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
+* **Batch Money Collection**, **Cheering**, **Ace of the Day** and **The Royal Deck:** type each team’s points (minus for deductions) and **Save**: they count at once, with no status to set. On the main site they show in STANDINGS like events, not on the schedule.
+* **The Royal Deck:** open *The Royal Deck* in the event list (Points entries) and tap **+ Add The Royal Deck points**: it opens today's entry (the **Day** list moves it to another day before it is saved). Type each batch’s points and **Save**. Each day is one entry, named *The Royal Deck (27 Dec)*; the saved days are listed newest first. On the main site it has its own card in STANDINGS › Events (*The Royal Deck*: date, batch, points, newest first).
 * The entries made earlier with *+ New points entry* (Batch Money Collection for Elysium’26 / EKAGRA’26, Cheering 10 Dec) were moved into these sections with their points. Open each once and tap **Save** to give it its new name. Any other entry made that way shows under **Other points**. For one-off points, use **Adjust scores**.
 
 ## Adjust scores
@@ -154,7 +155,7 @@ Open it from the event: **± Adjust points for this event** (under *Points from 
 
 **Keep off the main site** (now on the **Powers** tab, under the superpowers): tick a category (Simhastra, Kalakrithi, Akshara, Alankara, Alterverse) and tap **Save**. Its results are still entered and saved as usual and count in the Standings tab, but the main site shows **nothing** of them: no LIVE, no results, no points in its totals. Saving an event in a held category says so in the message. To **reveal**, untick it and **Save**: everything appears on the main site within about 10 seconds. (Use it for Alankara’s two days.)
 
-**As of: End of a day:** choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. **How it’s counted** (under the table): events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added. Under the table: what was counted that day, and the day’s events not completed yet.
+**As of: End of a day:** choose a day to see each batch’s total once everything up to the end of that day is in, the points it gained that day and how its place moved (▲ / ▼) since the day before. **How it’s counted** (under the table): events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day, The Royal Deck and surprise events on their own date; special awards on the day they were saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added. Under the table: what was counted that day, and the day’s events not completed yet.
 
 ## Notice board
 

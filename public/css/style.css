@@ -736,3 +736,10 @@ button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
 .jtg.fr{border-color:rgba(255,90,106,.65);color:#ffb3bb}.jtg.dd{background:#e9c77e;color:#2a1606;border-color:#e9c77e}
 .jwr strong{flex:none;font-family:var(--cz);font-size:14px;color:#f0c56a}
 .jtg{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.jww{overflow:hidden}
+
+/* ---------- LOTS: the batches three to a row, the last row centred ---------- */
+#tgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;grid-template-columns:none}
+#tgrid .tt{flex:0 0 calc((100% - 20px)/3);padding:12px 6px 10px}
+#tgrid .tt .tl{width:82%;box-shadow:0 0 0 1.5px var(--gold),0 0 0 4px #060304,0 0 0 5px rgba(184,146,74,.5)}
+#tgrid .tt h3{margin-top:10px;padding-top:7px;min-height:0;font-size:10.5px;letter-spacing:.1em}
+@media(max-width:360px){#tgrid{gap:8px}#tgrid .tt{flex-basis:calc((100% - 16px)/3);padding:10px 4px 8px}#tgrid .tt h3{font-size:9.5px;letter-spacing:.06em}}

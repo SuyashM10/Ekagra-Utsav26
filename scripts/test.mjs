@@ -827,6 +827,8 @@ test("surprise events: the id decides the group, so a surprise event can be name
   assert.equal(EK.xgrp("xdeck20261227", null), "deck");
   assert.equal(EK.xgrp("xdeck20261227", { name: "Anything" }), "deck");
   assert.equal(EK.xgrp("xk3j9c", { name: "The Royal Deck (27 Dec)" }), "deck");
+  assert.equal(EK.xgrp("xdecknm4k2a1b", { name: "King’s Decree" }), "deck");   // entries with a name of their own
+  assert.match("xdeckn" + (1798000000000).toString(36), /^x[0-9a-z]{1,16}$/);
   assert.match("xdeck20270107", /^x[0-9a-z]{1,16}$/);
   assert.equal(EK.xgrp("xm1abc", { name: "Surprise Event 3" }), "sur");   // saved long ago under another id: by name
   assert.equal(EK.xgrp("xm1abc", { name: "Batch Money Collection ~ X" }), "bmc");

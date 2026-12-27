@@ -38,8 +38,10 @@ const jpT=[...JPROWS.flat().map(n=>TEAMS.find(t=>t.n===n)).filter(Boolean),...TE
 let jg="";for(let r=0;r<jpT.length;r+=2){const pr=jpT.slice(r,r+2);   // a row of two banners, then that row's (hidden) lists, which span the row
  jg+=pr.map((m,k)=>`<button class="jth" aria-expanded="false" aria-controls="jt${r+k}" aria-label="${m.n} jackpots">${jpBn(m)}</button>`).join("")+
   pr.map((m,k)=>`<div class="jtp${k?" r":""}" id="jt${r+k}" hidden>${jpList(m)}</div>`).join("")}
-$("#jpl").innerHTML=`<p class="jhn">Tap a batch to see its jackpots</p><div class="jg">${jg}</div>`;
+/* two views (index.html): the jackpots won so far (live.js fills #jpw from the results) and the jackpots each batch chose */
+$("#jpc").innerHTML=`<p class="jhn">Tap a batch to see its jackpots</p><div class="jg">${jg}</div>`;
 $("#jp").onclick=e=>{const h=e.target.closest(".jph");if(h){const o=h.getAttribute("aria-expanded")!=="true";h.setAttribute("aria-expanded",String(o));$("#jpl").hidden=!o;return}
+ const v=e.target.closest("[data-jv]");if(v){const w=v.dataset.jv==="won";document.querySelectorAll("#jp [data-jv]").forEach(b=>b.setAttribute("aria-pressed",String(b===v)));$("#jpw").hidden=!w;$("#jpc").hidden=w;return}
  const b=e.target.closest(".jth");if(!b)return;const was=b.getAttribute("aria-expanded")==="true";   // one team open at a time
  document.querySelectorAll("#jpl .jth").forEach(x=>{x.setAttribute("aria-expanded","false");document.getElementById(x.getAttribute("aria-controls")).hidden=true});
  if(!was){const p=document.getElementById(b.getAttribute("aria-controls"));b.setAttribute("aria-expanded","true");p.hidden=false;setTimeout(()=>p.scrollIntoView({block:"nearest",behavior:"smooth"}),50)}};

@@ -712,26 +712,27 @@ button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
 .kw.kwm.kwg .kwl i{grid-column:1/-1;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;line-height:1.2}
 .kw.kwm.kwg .kwl b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .kw.kwm.kwg .kwl .tl.sm{width:22px}
-/* ---------- LOTS › JACKPOTS: Won so far / Each batch's picks ---------- */
-.jsw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:2px 0 12px;border:1px solid rgba(233,199,126,.55)}
-.jsw button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:6px 8px;font-family:var(--cz);font-size:11.5px;letter-spacing:.12em;color:var(--mut)}
-.jsw button+button{border-left:1px solid rgba(233,199,126,.4)}
-.jsw button[aria-pressed=true]{color:#ffe9b8;background:linear-gradient(180deg,rgba(192,24,42,.55),rgba(90,10,22,.55))}
-.jsw i{font-style:normal;min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center;border-radius:10px;background:#e9c77e;color:#2a1606;font-family:var(--nu);font-weight:700;font-size:11.5px;letter-spacing:0}.jsw i:empty{display:none}
-.jwt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.jwc{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid #2a1d20;background:rgba(140,16,32,.12)}
-.jwc.top{border-color:rgba(233,199,126,.7);background:linear-gradient(180deg,rgba(192,24,42,.32),rgba(60,10,16,.25))}
-.jwc>div:not(.tl){flex:1;min-width:0}.jwc b{display:block;font-family:var(--nm);font-weight:400;font-size:15px;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jwc small{display:block;font-size:11.5px;color:var(--mut)}
-.jwc strong{font-family:var(--cz);font-size:15px;color:#f0c56a}
-.jwn{margin:8px 2px 0;font-size:12.5px;color:var(--mut);font-style:italic}
-.jwl{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-.jwr{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:1px solid #2a1d20;background:#100a0c;text-align:left;color:var(--tx)}
-.jwr .th{flex:none;width:40px;height:40px}
-.jwm{flex:1;min-width:0}.jwh b{display:block;font-family:var(--nm);font-weight:400;font-size:16px;line-height:1.2}.jwh span{display:block;font-size:12px;color:var(--mut);margin-top:1px}
-.jww{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}.jww b{font-weight:600;font-size:14px}
-.jtg{font-style:normal;font-family:var(--cz);font-size:9.5px;letter-spacing:.12em;padding:2px 6px;border:1px solid rgba(233,199,126,.6);color:#f3d79c}
-.jtg.fr{border-color:rgba(255,90,106,.7);color:#ffb3bb}.jtg.dd{background:#e9c77e;color:#2a1606;border-color:#e9c77e}
-.jwr strong{flex:none;font-family:var(--cz);font-size:18px;color:#f0c56a}
-.jwc .tl,.jww .tl{flex:none;width:30px;height:30px}.jww .tl{width:26px;height:26px}
-.jwc{min-height:56px}.jwr{padding:9px 10px}.jwr .th{width:36px;height:36px}
-.jwc small em{font-style:normal;font-family:var(--cz);color:#f0c56a;font-size:12.5px}
+/* ---------- LOTS › JACKPOTS: Won so far / Each batch's picks (compact) ---------- */
+.jsw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin:0 0 10px;border:1px solid rgba(233,199,126,.5)}
+.jsw button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:4px 6px;font-family:var(--cz);font-size:10px;letter-spacing:.12em;color:var(--mut)}
+.jsw button+button{border-left:1px solid rgba(233,199,126,.35)}
+.jsw button[aria-pressed=true]{color:#ffe9b8;background:linear-gradient(180deg,rgba(192,24,42,.5),rgba(90,10,22,.5))}
+.jsw i{font-style:normal;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border-radius:9px;background:#e9c77e;color:#2a1606;font-family:var(--nu);font-weight:700;font-size:10.5px;letter-spacing:0}.jsw i:empty{display:none}
+.jwt{display:flex;flex-wrap:wrap;gap:6px}
+.jwc{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border:1px solid #2e2023;border-radius:16px;background:rgba(140,16,32,.14);font-size:12.5px}
+.jwc.top{border-color:rgba(233,199,126,.75);background:rgba(192,24,42,.3)}
+.jwc .tl{flex:none;width:22px;height:22px}.jwc b{font-weight:600;color:var(--tx)}.jwc small{font-size:11px;color:var(--mut)}
+.jwc em{font-style:normal;font-family:var(--cz);font-size:11.5px;color:#f0c56a}
+.jwn{margin:7px 2px 0;font-size:11.5px;color:var(--mut);font-style:italic;line-height:1.4}
+.jwl{margin-top:10px;border:1px solid #2a1d20;background:#0e0809}
+.jwr{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;text-align:left;color:var(--tx)}
+.jwr+.jwr{border-top:1px solid #23181b}
+.jwr .th{flex:none;width:26px;height:26px}
+.jwm{flex:1;min-width:0}
+.jwh{display:flex;align-items:baseline;gap:6px;min-width:0}.jwh b{flex:none;font-family:var(--nm);font-weight:400;font-size:14px;line-height:1.2}
+.jwh span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:var(--mut)}
+.jww{display:flex;align-items:center;gap:5px;margin-top:3px;min-width:0}.jww .tl{flex:none;width:18px;height:18px}.jww b{font-weight:600;font-size:12.5px;white-space:nowrap}
+.jtg{flex:none;font-style:normal;font-family:var(--cz);font-size:8.5px;letter-spacing:.1em;padding:1px 5px;border:1px solid rgba(233,199,126,.55);color:#f3d79c;white-space:nowrap}
+.jtg.fr{border-color:rgba(255,90,106,.65);color:#ffb3bb}.jtg.dd{background:#e9c77e;color:#2a1606;border-color:#e9c77e}
+.jwr strong{flex:none;font-family:var(--cz);font-size:14px;color:#f0c56a}
+.jtg{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.jww{overflow:hidden}

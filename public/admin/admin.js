@@ -20,12 +20,13 @@ const sgn=v=>(v>0?"+":"")+EK.fmt(v);
 const today=()=>new Date().toLocaleDateString("en-CA");
 const DAYS=[...new Set(EK.order.map(e=>e.d))];   // festival days that have events, in order
 const dparts=d=>{const x=new Date(d+"T00:00:00"),f=o=>x.toLocaleDateString("en-IN",o);return{wd:f({weekday:"short"}).toUpperCase(),day:f({day:"numeric"}),mon:f({month:"short"}).toUpperCase(),long:f({weekday:"long"}),full:f({day:"numeric",month:"long"}),dm:f({day:"numeric",month:"short"})}};
-/* fixed points entries, typed by hand: Batch Money Collection (no date), Cheering and Ace of the Day (one per festival day); surprise events are added one by one (below).
+/* fixed points entries, typed by hand: Batch Money Collection (no date), Cheering, Ace of the Day and The Royal Deck (one per festival day); surprise events are added one by one (below).
    Entries saved earlier with "+ New points entry" are recognised by name (and date) and keep their own id. */
 const SLOTS=[{id:"xbmcelysium",g:"bmc",name:"Batch Money Collection ~ Elysium’26",m:/elysium/i,date:""},
  {id:"xbmcekagra",g:"bmc",name:"Batch Money Collection ~ Ekagra’26",m:/ekagra/i,date:""},
  ...DAYS.map(d=>({id:"xcheer"+d.replace(/-/g,""),g:"cheer",name:"Cheering ("+dparts(d).dm+")",date:d})),
- ...DAYS.map(d=>({id:"xace"+d.replace(/-/g,""),g:"ace",name:"Ace of the Day ("+dparts(d).dm+")",date:d}))];
+ ...DAYS.map(d=>({id:"xace"+d.replace(/-/g,""),g:"ace",name:"Ace of the Day ("+dparts(d).dm+")",date:d})),
+ ...DAYS.map(d=>({id:"xdeck"+d.replace(/-/g,""),g:"deck",name:"The Royal Deck ("+dparts(d).dm+")",date:d}))];
 /* Surprise events: as many as wanted, each added with "+ Add a surprise event", named freely (Surprise Event 1, Treasure Hunt…),
    with a date and each batch's points typed by hand. Id xsurn<time made>; the ones first saved by day (xsurYYYYMMDD,
    "Surprise Event (25 Dec)") are listed with them, oldest first, and can be renamed too. */
@@ -34,7 +35,7 @@ const surAt=id=>/^xsurn/.test(id)?parseInt(id.slice(5),36)||0:S.ev[id]&&S.ev[id]
 const surList=()=>Object.keys(S.ev).filter(isSur).sort((a,b)=>surAt(a)-surAt(b)||(a<b?-1:1));
 /* Cheering and Ace of the Day: the picker lists the days already saved (newest first) under "+ Add …"; adding opens today's
    (or the nearest day not saved yet) and the Day list on the card moves it to another day. Names stay "Cheering (25 Dec)". */
-const DAYG={cheer:"cheering",ace:"Ace of the Day"};
+const DAYG={cheer:"cheering",ace:"Ace of the Day",deck:"The Royal Deck"};
 const dayAdd=g=>{const M=slotMap(),l=SLOTS.filter(x=>x.g===g),free=l.filter(x=>!S.ev[M.of[x.id]]),t=today();
  const pick=free.find(x=>x.date===t)||free.filter(x=>x.date<t).pop()||free.find(x=>x.date>t)||l.find(x=>x.date===t)||l[l.length-1];return pick?M.of[pick.id]:""};
 function switchDay(d){   // a cheering / Ace of the Day entry not saved yet goes to another day, with the points typed so far
@@ -47,11 +48,11 @@ function switchDay(d){   // a cheering / Ace of the Day entry not saved yet goes
 const surNext=()=>{const used=new Set(surList().map(k=>(S.ev[k].name||"").trim().toLowerCase()));let n=surList().length+1;while(used.has("surprise event "+n))n++;return "Surprise Event "+n};
 const SLOTID=new Set(SLOTS.map(x=>x.id));
 const SURHINT="Type each batch’s points for this surprise event (minus for deductions). They count in the standings as soon as they are saved.";
-const SLHINT={bmc:"No date or time. Type each team’s points: they count in the standings as soon as they are saved.",cheer:"Cheering points for this day, typed by hand. They count in the standings as soon as they are saved.",ace:"Ace of the Day points for this day, typed by hand. They count in the standings as soon as they are saved.",sur:"Surprise Event points for this day, typed by hand. They count in the standings as soon as they are saved."};
-const SLNAME={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",sur:"Surprise Event"};
+const SLHINT={bmc:"No date or time. Type each team’s points: they count in the standings as soon as they are saved.",cheer:"Cheering points for this day, typed by hand. They count in the standings as soon as they are saved.",ace:"Ace of the Day points for this day, typed by hand. They count in the standings as soon as they are saved.",deck:"The Royal Deck points for this day, typed by hand (minus for deductions). They count in the standings as soon as they are saved.",sur:"Surprise Event points for this day, typed by hand. They count in the standings as soon as they are saved."};
+const SLNAME={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};
 function slotMap(){   // slot → id it is saved under; id → slot; saved entries that are not a slot
  const of={},back={},taken=new Set(),xs=Object.keys(S.ev).filter(k=>isX(k)&&!SLOTID.has(k)&&!isSur(k));   // surprise events are listed on their own
- const fits=(sl,r)=>{const n=r.name||"";return sl.g==="bmc"?/batch\s*money/i.test(n)&&sl.m.test(n):sl.g==="ace"?/^ace of the day/i.test(n)&&r.date===sl.date:sl.g==="sur"?/^surprise event/i.test(n)&&r.date===sl.date:/^cheer/i.test(n)&&r.date===sl.date};
+ const fits=(sl,r)=>{const n=r.name||"";return sl.g==="bmc"?/batch\s*money/i.test(n)&&sl.m.test(n):sl.g==="ace"?/^ace of the day/i.test(n)&&r.date===sl.date:sl.g==="deck"?/^the royal deck/i.test(n)&&r.date===sl.date:sl.g==="sur"?/^surprise event/i.test(n)&&r.date===sl.date:/^cheer/i.test(n)&&r.date===sl.date};
  SLOTS.forEach(sl=>{const k=S.ev[sl.id]?sl.id:xs.find(o=>!taken.has(o)&&fits(sl,S.ev[o]))||sl.id;taken.add(k);of[sl.id]=k;back[k]=sl});
  return{of,back,other:xs.filter(k=>!taken.has(k))};
 }
@@ -178,7 +179,7 @@ function showTab(t){tab=t;document.querySelectorAll(".tabs button").forEach(b=>b
  scrollTo({top:0});
 }
 
-/* ---------- event picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, Surprise Event, then the days; one section opens at a time ---------- */
+/* ---------- event picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, The Royal Deck, Surprise Event, then the days; one section opens at a time ---------- */
 const pk={open:false,g:""};
 const stOf=id=>{const r=S.ev[id];return!r?"":r.award?"done":r.st==="live"?"live":r.st==="done"?"done":r.soon?"soon":"saved"};
 const MK={soon:["◷","Upcoming"],live:["●","Live"],done:["✓","Completed"],saved:["◦","Saved"]};
@@ -187,6 +188,7 @@ const ICON={bmc:'<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 
  aw:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
  cheer:'<path d="M4 10v4h3l6 4.5v-13L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
  ace:'<path d="M12 3.5C9.6 7 5 9.4 5 13.2a3.4 3.4 0 0 0 5.9 2.3L10 20.5h4l-.9-5a3.4 3.4 0 0 0 5.9-2.3c0-3.8-4.6-6.2-7-9.7z"/>',
+ deck:'<path d="M8.5 6.5h7a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V8a1.5 1.5 0 0 1 1.5-1.5zM7 17.5l-2.4-.7a1.5 1.5 0 0 1-1-1.8L6.2 5.5M17 17.5l2.4-.7a1.5 1.5 0 0 0 1-1.8L17.8 5.5M12 10.5l1.6 2.5L12 15.5 10.4 13z"/>',
  sur:'<path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1.1-1.3 2v.6M12 17.6v.4M18 3.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',other:'<path d="M12 5v14M5 12h14"/>'};
 const dchip=d=>{const p=dparts(d);return `<span class="dc${d===today()?" now":""}" aria-hidden="true"><small>${p.wd}</small><b>${p.day}</b><small>${p.mon}</small></span>`};
 const ichip=k=>`<span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
@@ -202,15 +204,16 @@ function panelHTML(){
  const M=slotMap(),cid=cur&&cur.id,cd=cur&&EK.byId[cid]?EK.byId[cid].d:"";
  const row=(id,chip,title,sub)=>`<button class="pe${id===cid?" on":""}" data-pick="${esc(id)}">${chip}<span class="pn"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${mk(id)}</button>`;
  const sec=(g,chip,title,sub,body,cls)=>{const o=pk.g===g;return `<div class="pg${o?" open":""}${cls||""}"><button class="ph" data-g="${esc(g)}" aria-expanded="${o}">${chip}<span class="pn"><b>${title}</b><small>${sub}</small></span><i class="cv" aria-hidden="true"></i></button>${o?`<div class="pb">${body()}</div>`:""}</div>`};
- const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),su=surList(),n=(k,one,many)=>k+" "+(k===1?one:many);
+ const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),dk=SLOTS.filter(x=>x.g==="deck"),su=surList(),n=(k,one,many)=>k+" "+(k===1?one:many);
  let h=sec("bmc",ichip("bmc"),"Batch Money Collection","2 entries · no date · points by hand",()=>bm.map(x=>row(M.of[x.id],"",x.name,"Points by hand")).join(""));
  h+=sec("aw",ichip("aw"),"Overall awards",n(RULES.AWARDS.length,"category","categories")+" · counted at once",()=>RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return row(a.id,"",c,w||"")}).join(""));
  // "+ Add" on top, then what is saved, newest first (no long list of empty days to scroll through)
  const add=(attr,title,sub)=>`<button class="pe padd" ${attr}><span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON.other}</svg></span><span class="pn"><b>${title}</b><small>${sub}</small></span></button>`;
- const days=(g,l)=>{const sv=l.filter(x=>S.ev[M.of[x.id]]).reverse();return{n:sv.length,body:()=>add(`data-addday="${g}"`,g==="cheer"?"Add cheering points":"Add Ace of the Day",(()=>{const sl=slotOf(dayAdd(g)),d=sl&&sl.date;return d?(d===today()?"Opens today":"Opens "+dparts(d).full)+" · the day can be changed":""})())+sv.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join("")}};
- const dc=days("cheer",ch),da=days("ace",ac);
+ const days=(g,l)=>{const sv=l.filter(x=>S.ev[M.of[x.id]]).reverse();return{n:sv.length,body:()=>add(`data-addday="${g}"`,g==="cheer"?"Add cheering points":g==="deck"?"Add The Royal Deck points":"Add Ace of the Day",(()=>{const sl=slotOf(dayAdd(g)),d=sl&&sl.date;return d?(d===today()?"Opens today":"Opens "+dparts(d).full)+" · the day can be changed":""})())+sv.map(x=>{const p=dparts(x.date);return row(M.of[x.id],dchip(x.date),p.long,p.full)}).join("")}};
+ const dc=days("cheer",ch),da=days("ace",ac),dd=days("deck",dk);
  h+=sec("cheer",ichip("cheer"),"Cheering",(dc.n?n(dc.n,"day","days")+" saved":"None yet")+" · points by hand",dc.body);
  h+=sec("ace",ichip("ace"),"Ace of the Day",(da.n?n(da.n,"day","days")+" saved":"None yet")+" · points by hand",da.body);
+ h+=sec("deck",ichip("deck"),"The Royal Deck",(dd.n?n(dd.n,"day","days")+" saved":"None yet")+" · points by hand",dd.body);
  h+=sec("sur",ichip("sur"),"Surprise Event",(su.length?n(su.length,"surprise event","surprise events"):"None yet")+" · points by hand",()=>add("data-addsur","Add a surprise event","Give it a name, then each batch’s points")+su.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("sur"),r.name||"Surprise Event",r.date?dparts(r.date).full:"")}).join(""));
  if(M.other.length)h+=sec("other",ichip("other"),"Other points",n(M.other.length,"entry","entries")+" saved earlier",()=>M.other.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):"",r.name||"Points entry",r.date?dparts(r.date).full:"")}).join(""));
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
@@ -923,12 +926,13 @@ mbox.addEventListener("change",e=>{const t=e.target,f=t.dataset.mf;if(!f||!mc||t
  mDirty(true);renderMatch()});
 
 /* ---------- Adjust scores ---------- */
-function adjOptions(){   // same order as the picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, Surprise Event, other entries, then the days
+function adjOptions(){   // same order as the picker: Batch Money Collection, Overall awards, Cheering, Ace of the Day, The Royal Deck, Surprise Event, other entries, then the days
  const M=slotMap(),o=(id,t)=>`<option value="${esc(id)}">${esc(t)}</option>`,g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  return `<optgroup label="Batch Money Collection">${SLOTS.filter(x=>x.g==="bmc").map(x=>o(M.of[x.id],x.name)).join("")}</optgroup>`+
   `<optgroup label="Overall awards">${RULES.AWARDS.map(a=>o(a.id,a.name)).join("")}</optgroup>`+
   `<optgroup label="Cheering">${SLOTS.filter(x=>x.g==="cheer").map(x=>o(M.of[x.id],"Cheering — "+dlabel(x.date))).join("")}</optgroup>`+
   `<optgroup label="Ace of the Day">${SLOTS.filter(x=>x.g==="ace").map(x=>o(M.of[x.id],"Ace of the Day — "+dlabel(x.date))).join("")}</optgroup>`+
+  `<optgroup label="The Royal Deck">${SLOTS.filter(x=>x.g==="deck").map(x=>o(M.of[x.id],"The Royal Deck — "+dlabel(x.date))).join("")}</optgroup>`+
   (surList().length?`<optgroup label="Surprise Event">${surList().map(id=>o(id,(S.ev[id].name||"Surprise Event")+(S.ev[id].date?" — "+dlabel(S.ev[id].date):""))).join("")}</optgroup>`:"")+
   (M.other.length?`<optgroup label="Other points">${M.other.map(id=>o(id,S.ev[id].name||"Points entry")).join("")}</optgroup>`:"")+
   DAYS.map(d=>`<optgroup label="${dlabel(d)}">${g[d].map(e=>o(e.id,nm(e)+" — "+EK.cat(e))).join("")}</optgroup>`).join("");
@@ -1031,7 +1035,7 @@ const holdIds=h=>[...EK.ev.filter(e=>h.has(e.c)).map(e=>e.id),...RULES.AWARDS.fi
 function heldCat(id){const c=EKS.cfgOf(S.cfg);if(!c.hid.includes(id))return"";const m=meta(id);return CATS[m.c]?CATS[m.c].n:"This category"}
 const host=n=>{const t=TEAMS.find(x=>x.n===n);return t&&t.with||n};   // marks of a team counted under another (Invincibles → SOS)
 /* ---------- the standings at the end of a day: everything counted up to and including that day.
-   An event counts on its date in the schedule; Cheering, Ace of the Day and surprise events on their own date; special awards
+   An event counts on its date in the schedule; Cheering, Ace of the Day, The Royal Deck and surprise events on their own date; special awards
    (and entries with no date) on the day they were saved; Batch Money Collection from the start; an adjustment on its event's
    day, else on the day it was added. ---------- */
 
@@ -1084,7 +1088,7 @@ function renderStand(){
   <p class="hint"><b class="sdo">Counted on ${esc(dd.dm)}:</b> ${on.length?esc(on.join(", ")):"nothing yet"}.</p>
   ${open.length?`<p class="hint sdo"><b>Not completed yet${D<td?" (counted on its day once it is)":""}:</b> ${esc(open.map(e=>e.n).join(", "))}.</p>`:""}
   <details class="sinfo"><summary>How it’s counted</summary><p class="hint"><b>Now</b> is every completed event and adjustment saved here, including what the main site doesn’t show (the Enigma holder’s points, categories kept off the main site).</p>
-   <p class="hint"><b>End of a day</b> is each batch’s total once everything up to that day is in. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p></details>
+   <p class="hint"><b>End of a day</b> is each batch’s total once everything up to that day is in. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day, The Royal Deck and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p></details>
   <button class="btn" data-sa="ref">Refresh</button></div>`;
 }
 {const el=$("#t-stand");

@@ -6,13 +6,13 @@ const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
  let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();let pinL="";   // pinL = the event whose matches were asked for from its schedule card: shown on the LIVE tab even when nothing in it is live   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
  const X=id=>D&&D.ev&&D.ev[id]||null;
- const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",sur:"Surprise Event"};   // points entries typed in the scoring site
+ const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,rd:e.rd,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
-  if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|sur)/.test(id))return null;
-  const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"||g==="ace"||g==="sur"?(id.match(/^x[a-z]+(\d{4})(\d\d)(\d\d)$/)||[]).slice(1).join("-"):"";
+  if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|deck|sur)/.test(id))return null;
+  const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"||g==="ace"||g==="deck"||g==="sur"?(id.match(/^x[a-z]+(\d{4})(\d\d)(\d\d)$/)||[]).slice(1).join("-"):"";
   return{name:x&&x.name||XN[g]||"Points",cat:XN[g]||"Other points",c:4,d,o:-1}};
  const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
  const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.rd||A.d||"").localeCompare(B.rd||B.d||"")||A.o-B.o};   // rd: results on a later day
@@ -21,7 +21,7 @@ const LV=(()=>{
  const logo=(n,c)=>`<div class="tl ${TI[n]!==undefined?TEAMS[TI[n]].c:"kx"} ${c||""}"></div>`;
  const lockI=`<svg class="klk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
  const sgn=v=>(v>0?"+":"")+fmt(v);
- const artOf=id=>{const g=/^x/.test(id)&&EK.xgrp(id,X(id));return g==="cheer"?"ach":g==="ace"?"aace":g==="sur"?"asur":CATS[(meta(id)||{c:4}).c].c};   // cheering, Ace of the Day and Surprise Event have their own emblems
+ const artOf=id=>{const g=/^x/.test(id)&&EK.xgrp(id,X(id));return g==="cheer"?"ach":g==="ace"?"aace":g==="deck"?"adeck":g==="sur"?"asur":CATS[(meta(id)||{c:4}).c].c};   // cheering, Ace of the Day, The Royal Deck and Surprise Event have their own emblems
  const thA=id=>`<div class="th ${artOf(id)}"></div>`;
  /* the placing(s) each team got in an event: from its placings, or for an event scored in points (e.g. Banner Reveal) from the points */
  const titlesOnly=x=>!x.res.length&&x.lines.length>0&&x.lines.every(l=>l.kind==="award"||l.kind==="qual");   // marked by titles and qualifiers only
@@ -36,7 +36,7 @@ const LV=(()=>{
 
  /* ---------- overall table: every team, ranked by points (Enigma holder last, without numbers) ---------- */
  /* a batch's points of today and how many places it moved since yesterday (x.g, x.mv): an event counts on its date in the
-    schedule; Cheering, Ace of the Day and surprise events on their own date; special awards on the day saved; Batch Money
+    schedule; Cheering, Ace of the Day, The Royal Deck and surprise events on their own date; special awards on the day saved; Batch Money
     Collection never; adjustments on their event's day, else the day added (as the scoring site's "Standings at the end of a day") */
  const istD=t=>t?new Date(t).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"}):"";
  function dayOfEntry(v){const id=v.id;if(!id)return"";const e=EK.byId[id];if(e)return e.rd||e.d||"";const x=D.ev&&D.ev[id];
@@ -187,7 +187,7 @@ const LV=(()=>{
    const awl=ev&&done?ev.lines.filter(l=>l.n===x.n&&l.kind==="award"):[],pts=Math.round((v.pts-awl.reduce((s,l)=>s+l.pts,0))*100)/100;   // special awards get their own entry
    const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
     :(v.lines||[]).map(l=>[l.label.replace(/^Adjustment: /,""),l.pts]);
-   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":artOf(v.id)==="asur"?sn||"Surprise Event":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
+   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":artOf(v.id)==="adeck"?"The Royal Deck":artOf(v.id)==="asur"?sn||"Surprise Event":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
    return main+awl.map(l=>`<div class="ke kesp">${thA(v.id)}<div class="ken"><span>Special Award</span><small>${esc(e.name+(/^special award$/i.test(l.label)?"":" · "+l.label))}</small></div><strong>${sgn(l.pts)}</strong></div>`).join("")}).join("");
  }
  function teamsView(){
@@ -246,7 +246,7 @@ const LV=(()=>{
   const e=EK.byId[id];if(e)return e.c===4||e.c===6?"ir":e.c===2?"s"+e.s:"c"+e.c;
   const x=X(id);if(!x)return"other";
   if(x.award){if(x.cat===2){const i=CATS[2].sec.findIndex(s=>(x.name||"").startsWith(s.n));return i<0?"other":"s"+i}return CATS[x.cat]&&x.cat!==4?"c"+x.cat:"other"}
-  const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":g==="sur"?"sur":"other";
+  const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":g==="deck"?"deck":g==="sur"?"sur":"other";
  }
  const irRank=id=>{const e=EK.byId[id],x=X(id);if(e)return/^supergame/i.test(e.n)?3:5;const n=x&&x.name||"";return/elysium/i.test(n)?0:/ekagra/i.test(n)?1:2};
  const shownE=id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)};
@@ -254,7 +254,7 @@ const LV=(()=>{
   // inside its category a card needs no category line: awards drop the category from their name, Batch Money Collection shows no line
   const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name,sub=x.award?"Overall award":e.name.startsWith(e.cat)||EK.byId[id]&&isMar(EK.byId[id])?"":[e.c===4?"":e.cat,dspan(e)].filter(Boolean).join(" · ");
   return `<div class="kc${o?" o":""}" id="k-${id}"><button class="kch" data-e="${id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(name)}</h3>${sub?`<p>${esc(sub)}</p>`:""}</div>${x.award?"":chip(x)}<b class="kar" aria-hidden="true">▾</b></button>${winLine(x,id)}${o?pointsOnly(x,id)+(x.st==="done"||x.award?`<div class="kmf">${shareBtn(id)}</div>`:""):""}</div>`}
- /* Cheering and Ace of the Day: just the team, the points and the day they were given, newest first */
+ /* Cheering, Ace of the Day and The Royal Deck: just the team, the points and the day they were given, newest first */
  /* a surprise event's own name; "" for the ones first saved by day ("Surprise Event (25 Dec)"), which show as "Surprise Event" with their date */
  const surName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^surprise event\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};   // only the plain day names ("Surprise Event", "Surprise Event (25 Dec)") are not repeated: "Surprise Event (E-Sports)" shows
  /* STANDINGS · Events › Surprise Event: one block per surprise event, newest first: its name and date, then each batch's points */
@@ -277,12 +277,12 @@ const LV=(()=>{
  }
  /* STANDINGS · Events: Cheering and Surprise Event as sections on top, then the other categories as cards, three to a row;
     tapping a card opens its results in a panel under its row (one at a time), pointing at the card */
- const GRID=[["cheer","Cheering","a8",""],["ace","Ace of the Day","a7",""],["sur","Surprise Event","a9",""],["ir",CATS[6].n,"a4",""],["c3",CATS[3].n,"a3",""],["c0",CATS[0].n,"a0",""],["s2",CATS[2].sec[2].n,"a2",""],["s0",CATS[2].sec[0].n,"a2",""],["s1",CATS[2].sec[1].n,"a2",""],["c5",CATS[5].n,"a5",""],["c1",CATS[1].n,"a1",""]];
+ const GRID=[["cheer","Cheering","a8",""],["ace","Ace of the Day","a7",""],["sur","Surprise Event","a9",""],["ir",CATS[6].n,"a4",""],["c3",CATS[3].n,"a3",""],["c0",CATS[0].n,"a0",""],["s2",CATS[2].sec[2].n,"a2",""],["s0",CATS[2].sec[0].n,"a2",""],["s1",CATS[2].sec[1].n,"a2",""],["c5",CATS[5].n,"a5",""],["c1",CATS[1].n,"a1",""],["deck","The Royal Deck","a10",""]];   // The Royal Deck completes the last row
  function eventsView(){
   const by={},w={live:0,done:1,up:2};Object.keys(D.ev||{}).filter(shownE).forEach(id=>{const k=secOf(id);(by[k]=by[k]||[]).push(id)});
   const list=k=>(by[k]||[]).sort(k==="ir"?(a,b)=>irRank(a)-irRank(b)||chrono(a,b):(a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
-  const subOf=(k,l)=>{const lv=l.filter(id=>D.ev[id].st==="live").length;return !l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="sur"?l.length+" surprise event"+(l.length===1?"":"s"):k==="ace"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"")};
-  const body=(k,l)=>k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="sur"?surTable(l):l.length?l.map(evCard).join(""):none("No results yet.");
+  const subOf=(k,l)=>{const lv=l.filter(id=>D.ev[id].st==="live").length;return !l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="deck"?"No Royal Deck points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="sur"?l.length+" surprise event"+(l.length===1?"":"s"):k==="ace"||k==="deck"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"")};
+  const body=(k,l)=>k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="deck"?cheerTable(l,"No Royal Deck points yet."):k==="sur"?surTable(l):l.length?l.map(evCard).join(""):none("No results yet.");
   const sec=([k,n,c])=>{const l=list(k),o=openK===k,lv=l.filter(id=>D.ev[id].st==="live").length;
    return `<div class="kg${o?" o":""}${k==="cheer"||k==="sur"?" hl":""}" id="kg-${k}"><button class="kgh" data-k="${k}" aria-expanded="${o}">${c<0?`<div class="th ${k==="sur"?"asur":"ach"}"></div>`:th(c)}<div><h3>${esc(n).toUpperCase()}</h3><p>${subOf(k,l)}</p></div>${lv?'<i class="kl">LIVE</i>':""}<b class="kar" aria-hidden="true">▾</b></button>`+
     (o?`<div class="kgb">${body(k,l)}</div>`:"")+`</div>`};
@@ -321,7 +321,7 @@ const LV=(()=>{
  /* ---------- share as story: a 1080 × 1920 picture of a result or of the standings (story.js), shown with Share / Download ---------- */
  const SHI=`<svg class="kshi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`;
  const shareBtn=id=>typeof STORY!=="undefined"?`<button class="kmo kshr" data-shr="${esc(id)}">${SHI}SHARE RESULT</button>`:"";
- const SYM={a0:"kalakrithi-heart",a1:"alankara-diamond",a2:"literature-quadra",a3:"simhastra-club",a4:"spade-main",a5:"alterverse-jack",ach:"cheering-card",aace:"ace-card",asur:"surprise-card"};
+ const SYM={a0:"kalakrithi-heart",a1:"alankara-diamond",a2:"literature-quadra",a3:"simhastra-club",a4:"spade-main",a5:"alterverse-jack",ach:"cheering-card",aace:"ace-card",adeck:"royal-deck-card",asur:"surprise-card"};
  const artSrc=id=>{const k=artOf(id);return SYM[k]?"assets/img/symbols/symbol-"+SYM[k]+".webp":""};
  const dtxt=d=>d?f(dt(d),{day:"numeric",month:"short",year:"numeric"}):"";
  function evSpec(id){

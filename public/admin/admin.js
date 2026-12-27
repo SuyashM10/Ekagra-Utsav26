@@ -292,7 +292,8 @@ function todoHTML(){
  return daily.join("")+(T.length?T.join(""):`<p class="hint hok">✓ ${daily.length?"Nothing else waiting":"Nothing waiting"}: every earlier event is Completed.</p>`);
 }
 function renderHome(){
- const box=$("#home");if(!box.querySelector("#hq")){box.innerHTML=`<div class="card hs"><label class="hsq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="hq" type="search" placeholder="Find any event…" autocomplete="off" enterkeyhint="go" aria-label="Find an event"></label><div id="hres"></div></div><div id="hbody"></div>`;$("#hq").value=homeQ}
+ const box=$("#home");if(!box.querySelector("#hq")){box.innerHTML=`<div class="card hs"><label class="hsq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="hq" type="search" placeholder="Find any event…" autocomplete="off" enterkeyhint="go" aria-label="Find an event"></label><div id="hres"></div></div>
+  <div class="hbt"><button class="btn" data-home="all">All days</button><button class="btn" data-home="pts">Points entries</button></div><div id="hbody"></div>`;$("#hq").value=homeQ}   // All days / Points entries right under the search
  $("#hres").innerHTML=searchHTML(homeQ);
  const td=today(),p=dparts(td),tl=EK.order.filter(e=>e.d===td||e.rd===td),nd=tl.length?"":DAYS.find(d=>d>td);
  const sub=e=>e.rd===td&&e.d!==td?"Results today · "+esc(EK.cat(e)):sportSub(e.id)||esc(EK.cat(e)+(e.t?" · "+EK.t12(e.t):""));
@@ -301,8 +302,7 @@ function renderHome(){
  <div class="card hc"><h3>Today <small>${esc(p.long+", "+p.full)}</small></h3>
   ${ldBlock(td,"Live days today")}${tl.length?`${ldOfDate(td).length?`<p class="hlab">Events</p>`:""}<div class="hl">${tl.map(e=>hrow(e.id,"",nm(e),sub(e))).join("")}</div>`:`<p class="hint">No events today.</p>`}
   ${nd?`<p class="hlab">Next · ${esc(dparts(nd).long+", "+dparts(nd).full)}</p><div class="hl">${EK.order.filter(e=>e.d===nd).map(e=>hrow(e.id,"",nm(e),esc(EK.cat(e)+(e.t?" · "+EK.t12(e.t):"")))).join("")}</div>`:""}</div>
- ${rc.length?`<div class="card hc"><h3>Recently opened</h3><div class="hl">${rc.map(id=>{const i=info(id);return hrow(id,i.chip,i.title,esc(i.sub))}).join("")}</div></div>`:""}
- <div class="hbt"><button class="btn" data-home="all">All days</button><button class="btn" data-home="pts">Points entries</button></div>`;
+ ${rc.length?`<div class="card hc"><h3>Recently opened</h3><div class="hl">${rc.map(id=>{const i=info(id);return hrow(id,i.chip,i.title,esc(i.sub))}).join("")}</div></div>`:""}`;
 }
 {const hm=$("#home");
  hm.addEventListener("input",e=>{if(e.target.id==="hq"){homeQ=e.target.value;$("#hres").innerHTML=searchHTML(homeQ)}});

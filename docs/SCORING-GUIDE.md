@@ -26,7 +26,7 @@ The Scores tab opens on **Today**:
 * **To do**: today's Cheering, Ace of the Day and Surprise Event, every festival day: **Add ›** while not added (for a surprise event, a new one dated today: name it, type the points, Save), then ticked green with **Open ›** once saved (a surprise event also has **+ Another** for a second one that day). Then events from earlier days not marked *Completed* (**Show** lists them), and events marked *Completed* that give no points yet.
 * **Today**: the day's live-day switches (see *Live days*), then today's events with their status (LIVE, UPCOMING, DONE) and, for sports, how many matches are live and up next. An event whose results come later (the Queen's Gambit) shows on its results day as *Results today*. On a day with no events, the next day's events are listed.
 * **Recently opened**: the last events you opened on this phone.
-* **All days** opens the full list at today; **Points entries** opens it at Batch Money Collection, Overall awards, Cheering, Ace of the Day, The Royal Deck and Surprise Event.
+* **All days** (right under the search box) opens the full list at today; **Points entries** opens it at Batch Money Collection, Overall awards, Cheering, Ace of the Day, The Royal Deck and Surprise Event.
 
 
 ## Finding your way on an event's screen

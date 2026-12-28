@@ -119,6 +119,7 @@ Each sport with matches can have a **knockout fixture** per division (e.g. *Bask
 6. **Corrections:** change the result as usual. If that changes who plays in a later match that has not started, it simply changes. If the later match was already played, you are asked first: its result is cleared and it starts again with the right teams.
 7. **Third-place match** (tick it): the two semi-final losers play for 3rd.
 8. When the final is done, **Fill placings from the fixture** puts the champion, runner-up (and third) in the event's placings: check them and tap **Save**. Points are only given when you save the placings, as before.
+   **Men's volleyball:** SOS plays as two teams, **SOS 1** and **SOS 2 (INV)**, in place of Super Giants of Saveetha (in the fixture and in + Add match). SOS 1 shows the SOS logo and SOS 2 (INV) the Invincibles logo. Whichever of them wins, Fill placings puts **Super Giants of Saveetha** in that place, so the points go to SOS.
 9. **Rebuild from the N matches played**: a fixture with no results yet whose division has matches played outside it (e.g. set up by hand after the matches) is arranged again from those matches and links them in.
 10. **Reset match** (in the match) clears one result. **Reset fixture** clears every result and starts the first round again. **Delete fixture** removes the bracket (matches already played stay as ordinary matches). The teams and their order can be changed only until a result is in (or after a reset).
 

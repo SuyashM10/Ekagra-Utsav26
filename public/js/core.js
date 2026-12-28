@@ -19,7 +19,10 @@ const EK=(()=>{
  const KEEP=["PUBG","WWE","EA","FC","DJ","KBC","FIFA","M","W","CARDIVAL"],SM=["of","the","in","a","an","and","on","to","for"];
  const nice=s=>s.split(" ").map((w,i)=>{if(/^[IVX]+$/.test(w)||!/^[A-Z][A-Z’,:!?.\-]*$/.test(w))return w;
   return w.split("-").map(p=>{const c=p.replace(/[^A-Z]/g,"");if(KEEP.includes(c))return p;const l=p.toLowerCase();return(i&&SM.includes(l))?l:l.replace(/[a-z]/,x=>x.toUpperCase())}).join("-")}).join(" ");
- const OUT=new Set(TEAMS.filter(t=>t.with).map(t=>t.n));   // teams whose marks are counted under another team (with:"…" in data.js): no line of their own in scores
+ const OUT=new Set(TEAMS.filter(t=>t.with).map(t=>t.n));
+ /* SQUADS (data.js): a sport's extra teams ("SOS 1"). squad(n) = the batch whose logo and colour a name shows; batch(n) = the team its points go to */
+ const SQ={};Object.values(typeof SQUADS==="object"?SQUADS:{}).forEach(o=>Object.assign(SQ,o&&o.t||{}));
+ const squad=n=>SQ[n]||n,batch=n=>{const t=TEAMS.find(x=>x.n===squad(n));return t?t.with||t.n:n};   // teams whose marks are counted under another team (with:"…" in data.js): no line of their own in scores
  /* points entries typed in the scoring site (id "x…"): "bmc" = Batch Money Collection (no date), "cheer" = cheering for one day
     (id xcheerYYYYMMDD), "ace" = Ace of the Day for one day (id xaceYYYYMMDD), "deck" = The Royal Deck for one day (id xdeckYYYYMMDD),
     "sur" = a Surprise Event (id xsurn… with its own name, or
@@ -47,5 +50,5 @@ const EK=(()=>{
  const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const ord=n=>{const v=n%100;return n+(["th","st","nd","rd"][(v-20)%10]||["th","st","nd","rd"][v]||"th")};
  const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
- return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,xgrp,subs,days,dayOn,dayFor,ist};
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,SQ,squad,batch,xgrp,subs,days,dayOn,dayFor,ist};
 })();

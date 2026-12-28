@@ -875,3 +875,18 @@ test("Imperium Royale: CARDIVAL (150/125/100) and the Queen's Gambit (Minimum Ro
   const c2 = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: cc, res: { "": ["Valerians", "SOS", "Kyros"] } }), {});
   assert.deepEqual(JSON.parse(JSON.stringify(c2.tp)), { Valerians: 150, SOS: 125, Kyros: 100 });
 });
+
+test("Men's volleyball: SOS 1 and SOS 2 (INV) show SOS's and the Invincibles' logos, and their placings go to Super Giants of Saveetha", () => {
+  const read = (p) => fs.readFileSync(path.join(root, "public", p), "utf8");
+  const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
+  assert.equal(EK.squad("SOS 1"), "Super Giants of Saveetha");
+  assert.equal(EK.squad("SOS 2 (INV)"), "Invincibles");
+  for (const n of ["SOS 1", "SOS 2 (INV)", "Super Giants of Saveetha", "Invincibles"]) assert.equal(EK.batch(n), "Super Giants of Saveetha", n);
+  assert.equal(EK.batch("Kyros"), "Kyros");
+  // a fixture won by SOS 2 (INV): Fill placings puts Super Giants of Saveetha 1st
+  const T = { id: "tvb1", sp: "volleyball", ev: "e1", div: "Men", slots: ["SOS 2 (INV)", "Kyros"], third: false, show: true, sch: {} };
+  const m = Object.assign(EKM.newMatch("volleyball", { ev: "e1", name: "Final", div: "Men", fin: true, a: "SOS 2 (INV)", b: "Kyros" }), { id: "m1", kt: "tvb1", kg: "0-0", st: "done", w: "a" });
+  const B = EKB.resolve(T, [m]);
+  assert.equal(B.champion, "SOS 2 (INV)");
+  assert.deepEqual([B.champion, B.runnerUp].map((n) => EK.batch(n)), ["Super Giants of Saveetha", "Kyros"]);
+});

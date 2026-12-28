@@ -3,7 +3,7 @@
    keeps up to date; it is fetched every 10 s while the page is visible. Without it (e.g. opened as a file) the rest of the
    site works as before. Loads after app.js and uses its helpers: $, th, head, none, paint, st, day, f, dt. */
 const LV=(()=>{
- const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);
+ const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);Object.keys(EK.SQ).forEach(k=>{if(TI[k]===undefined&&TI[EK.SQ[k]]!==undefined)TI[k]=TI[EK.SQ[k]]});   // "SOS 1": the SOS logo
  let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();let pinL="";   // pinL = the event whose matches were asked for from its schedule card: shown on the LIVE tab even when nothing in it is live   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
  const X=id=>D&&D.ev&&D.ev[id]||null;
  const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};   // points entries typed in the scoring site

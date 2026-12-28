@@ -63,7 +63,11 @@ function slotMap(){   // slot → id it is saved under; id → slot; saved entri
  return{of,back,other:xs.filter(k=>!taken.has(k))};
 }
 const slotOf=id=>slotMap().back[id];
-const teamOpts=(v,blank)=>`<option value="">${blank||"—"}</option>`+TN.map(n=>`<option value="${esc(n)}" ${v===n?"selected":""}>${esc(n)}</option>`).join("");
+const teamOpts=(v,blank,sp,div)=>`<option value="">${blank||"—"}</option>`+TNs(sp,div).concat(v&&!TNs(sp,div).includes(v)?[v]:[]).map(n=>`<option value="${esc(n)}" ${v===n?"selected":""}>${esc(n)}</option>`).join("");   // sp, div: the teams of that sport's division (match teams only, never placings); v is kept if it is not one of them
+/* the teams a sport and division's matches and fixtures can have: the batches, with SQUADS (data.js) in place of their batch:
+   Men's volleyball has SOS 1 and SOS 2 (INV) where Super Giants of Saveetha would be */
+const TNs=(sp,div)=>{const q=sp&&SQUADS[sp];if(!q||(q.div&&div!==q.div))return TN.slice();const k=Object.keys(q.t);return TN.flatMap(n=>n===q.in?k:[n])};
+const sqHint=(sp,div)=>{const q=sp&&SQUADS[sp];return q&&(!q.div||div===q.div)?`<p class="hint">${esc(Object.keys(q.t).join(" and "))} are SOS’s two teams here. Whichever of them finishes 1st, 2nd or 3rd, the placing and its points go to ${esc(q.in)}.</p>`:""};
 const meta=(id,rec)=>{
  const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};
  const a=RULES.awardById[id];if(a)return{name:a.name,cat:CATS[a.c].n+" · Overall awards",d:"",t:"",c:a.c};
@@ -500,7 +504,10 @@ ed.addEventListener("click",e=>{
  const md=e.target.closest("[data-mtdiv]");if(md){mtView[cur.id].div=md.dataset.mtdiv;return renderEvent()}
  const mdn=e.target.closest("[data-mtdone]");if(mdn){mtView[cur.id].done=mdn.getAttribute("aria-expanded")!=="true";return renderEvent()}
  const x=e.target.closest("[data-kx]");if(x&&x.tagName!=="INPUT"&&x.tagName!=="SELECT")return void kxAct(x);const m=e.target.closest("[data-mt]");if(m)return openMatch(m.dataset.mt);const b=e.target.closest("[data-act]");if(!b||b.tagName==="INPUT")return;if(b.dataset.act==="madd")return addMatch(b);act(b.dataset.act,b)});
-ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))return void kxChange(t);if(t.matches("select[data-sday]"))return void switchDay(t.value);if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
+ed.addEventListener("change",e=>{const t=e.target;if(t.matches("[data-kx]"))return void kxChange(t);
+ // + Add match: the chosen division's teams (Men's volleyball: SOS 1 and SOS 2 (INV) instead of Super Giants of Saveetha)
+ if(t.id==="nm-div"){const sp=spOf(cur.id),L=TNs(sp,t.value);["#nm-a","#nm-b"].forEach(s=>{const x=$(s);x.innerHTML=teamOpts(L.includes(x.value)?x.value:"","Choose…",sp,t.value)});$("#nm-sq").innerHTML=sqHint(sp,t.value);return}
+ if(t.matches("select[data-sday]"))return void switchDay(t.value);if(t.matches("input[type=checkbox][data-act]"))act(t.dataset.act,t);else if(t.matches("select[data-f]"))field(t)});
 ed.addEventListener("input",e=>{if(e.target.matches("input[data-f]"))field(e.target)});
 ed.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("ktmore")){d.open?kx.more.add(d.dataset.kt):kx.more.delete(d.dataset.kt)}if(d.classList&&d.classList.contains("jpx")&&cur){d.open?jpOpen.add(cur.id):jpOpen.delete(cur.id)}},true);   // a fixture's "All matches and settings" stays as it was left
 function act(a,el){
@@ -642,7 +649,8 @@ function ktEditHTML(d){
  return `<div class="kte"><h4>${E.id?"Change the":"New"} fixture${d?" · "+esc(d):""}</h4>
   ${E.from?`<p class="mtx">Worked out from ${E.from} match${E.from>1?"es":""} already played. Check the first round below, then tap <b>${E.id?"Save changes":"Create fixture"}</b>: those matches are linked into the fixture with their scores, nothing is entered again.</p>`:""}
   <p class="hint"><b>1.</b> Tick the teams taking part. A team you tick goes into a free place; a team you untick leaves a bye.</p>
-  <div class="ktpick">${TN.map(t=>`<label class="chk"><input type="checkbox" data-kx="pick" value="${esc(t)}"${E.pick.includes(t)?" checked":""}> ${esc(t)}</label>`).join("")}</div>
+  <div class="ktpick">${TNs(spOf(E.ev),E.div).map(t=>`<label class="chk"><input type="checkbox" data-kx="pick" value="${esc(t)}"${E.pick.includes(t)?" checked":""}> ${esc(t)}</label>`).join("")}</div>
+  ${sqHint(spOf(E.ev),E.div)}
   ${n>=2?`<p class="hint"><b>2.</b> First round: ${size} places, ${byes?byes+" bye"+(byes>1?"s":"")+" (a team with a bye goes straight to the next round)":"no byes"}. Change any place to move a team or a bye: the two swap places.</p>
   ${pairs.map((i,j)=>`<div class="ktpair"><span>Game ${j+1}</span><select data-kx="slot" data-i="${i}" aria-label="Game ${j+1}, first team">${opt(E.slots[i])}</select><small>vs</small><select data-kx="slot" data-i="${i+1}" aria-label="Game ${j+1}, second team">${opt(E.slots[i+1])}</select></div>`).join("")}
   <button class="btn" data-kx="auto">Arrange automatically</button><p class="hint">Arrange automatically seeds the ticked teams afresh${E.from?" and drops the draw worked out from the matches":""}.</p>`:`<p class="hint">Tick at least two teams.</p>`}
@@ -661,15 +669,15 @@ async function ktSave(t,cascade){
 function fromMatches(id,d,T){
  const r=EKB.infer(loose(id,d));
  if(r.error){toast(r.error,1);return false}
- kx.ed={ev:id,div:d,pick:TN.filter(t=>r.slots.includes(t)).concat(r.slots.filter(t=>t&&!TN.includes(t))),slots:r.slots,id:T?T.id:"",rev:T?T.rev:0,show:true,third:r.third,from:r.used};
+ const L=TNs(spOf(id),d);kx.ed={ev:id,div:d,pick:L.filter(t=>r.slots.includes(t)).concat(r.slots.filter(t=>t&&!L.includes(t))),slots:r.slots,id:T?T.id:"",rev:T?T.rev:0,show:true,third:r.third,from:r.used};
  return true;
 }
 async function kxAct(b){
  const a=b.dataset.kx,T=b.dataset.t?ktById(b.dataset.t):null,id=cur.id,busy=x=>{b.disabled=x};
- if(a==="new"){kx.ed={ev:id,div:b.dataset.d||"",pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
- if(a==="infer"){const d=b.dataset.d||"";if(!fromMatches(id,d))kx.ed={ev:id,div:d,pick:TN.slice(),slots:EKB.build(TN),id:"",rev:0,show:false};return renderEvent()}
+ if(a==="new"){const d=b.dataset.d||"",L=TNs(spOf(id),d);kx.ed={ev:id,div:d,pick:L,slots:EKB.build(L),id:"",rev:0,show:false};return renderEvent()}
+ if(a==="infer"){const d=b.dataset.d||"",L=TNs(spOf(id),d);if(!fromMatches(id,d))kx.ed={ev:id,div:d,pick:L,slots:EKB.build(L),id:"",rev:0,show:false};return renderEvent()}
  if(a==="rebuild"&&T){if(fromMatches(id,T.div||"",T))renderEvent();return}
- if(a==="edit"&&T){const pick=TN.filter(n=>T.slots.includes(n));kx.ed={ev:id,div:T.div||"",pick,slots:T.slots.slice(),id:T.id,rev:T.rev};return renderEvent()}
+ if(a==="edit"&&T){const L=TNs(T.sp,T.div||""),pick=L.filter(n=>T.slots.includes(n)).concat(T.slots.filter(n=>n&&!L.includes(n)));kx.ed={ev:id,div:T.div||"",pick,slots:T.slots.slice(),id:T.id,rev:T.rev};return renderEvent()}
  if(a==="cancel"){kx.ed=null;return renderEvent()}
  if(a==="auto"&&kx.ed){kx.ed.slots=EKB.build(kx.ed.pick);kx.ed.from=0;return renderEvent()}
  if(a==="save"&&kx.ed){const E=kx.ed,old=E.id?ktById(E.id):null;busy(true);
@@ -683,15 +691,16 @@ async function kxAct(b){
   try{const j=await api("POST",{action:"delTourney",tid:T.id,rev:T.rev});takeLists(j);toast(j.status===409?"Someone else changed this fixture just now: try again.":"Fixture deleted.",j.status===409)}catch(e){if(!e.silent)toast(e.message,1)}finally{busy(false)}return renderEvent()}
  if(a==="fill"&&T){const B=EKB.resolve(T,S.mt),r=cur.rec,D=divOpts(id),d=D.includes(T.div)?T.div:"";
   if(!r.res||!Array.isArray(r.res[d]))return toast("This event's card has no placings to fill.",1);
-  const p=[B.champion,B.runnerUp,B.thirdPlace];r.res[d]=r.res[d].map((x,i)=>p[i]||x);setDirty(true);renderEvent();
+  const p=[B.champion,B.runnerUp,B.thirdPlace].map(n=>n&&EK.batch(n));r.res[d]=r.res[d].map((x,i)=>p[i]||x);setDirty(true);renderEvent();   // SOS 1 / SOS 2 (INV) → Super Giants of Saveetha
   return toast("Placings filled from the fixture. Check them on the card, then tap Save.")}
 }
 async function kxChange(t){
  const a=t.dataset.kx;
  if(a==="go"&&t.dataset.t){const T=ktById(t.dataset.t),g=T&&EKB.resolve(T,S.mt).byKey[t.value];t.value="";if(g&&g.m)return openMatch(g.m.id);return}
  if(a==="eshow"&&kx.ed){kx.ed.show=t.checked;return}
- if(a==="pick"&&kx.ed){const E=kx.ed,v=t.value;
-  if(t.checked){if(!E.pick.includes(v))E.pick=TN.filter(n=>n===v||E.pick.includes(n)).concat(E.pick.filter(n=>!TN.includes(n)));
+ if(a==="pick"&&kx.ed){const E=kx.ed,v=t.value,L=TNs(spOf(E.ev),E.div),b=EK.batch(v);
+  if(t.checked&&b!==v&&E.pick.includes(b)){E.pick=E.pick.map(n=>n===b?v:n);E.slots=E.slots.map(x=>x===b?v:x)}   // SOS 1 / SOS 2 (INV) take SOS's place
+  if(t.checked){if(!E.pick.includes(v))E.pick=L.filter(n=>n===v||E.pick.includes(n)).concat(E.pick.filter(n=>!L.includes(n)));
    if(!E.slots.includes(v)){const h=E.home&&E.home[v];let i=h!=null&&h<E.slots.length&&!E.slots[h]?h:E.slots.indexOf("");if(i<0){E.slots=E.slots.concat(Array(E.slots.length).fill(""));i=E.slots.indexOf("")}E.slots[i]=v}}   // back to its own place if free, else a free place (a full draw doubles, the new half all byes)
   else{E.pick=E.pick.filter(n=>n!==v);E.home=E.home||{};E.home[v]=E.slots.indexOf(v);E.slots=E.slots.map(x=>x===v?"":x);while(E.slots.length>2&&E.slots.slice(E.slots.length/2).every(x=>!x))E.slots=E.slots.slice(0,E.slots.length/2)}   // a bye where it was
   return renderEvent()}
@@ -717,7 +726,7 @@ function matchesHTML(id){
   <details class="addm"><summary>+ Add match</summary>
    ${D.length?`<label>Division<select id="nm-div">${D.map(d=>`<option>${esc(d)}</option>`).join("")}</select></label>`:""}
    <label>Match<input id="nm-name" list="nm-list" placeholder="e.g. Semi-final 1" maxlength="60"></label><datalist id="nm-list">${STAGES.map(x=>`<option value="${x}">`).join("")}</datalist>
-   <div class="two"><label>Team A<select id="nm-a">${teamOpts("","Choose…")}</select></label><label>Team B<select id="nm-b">${teamOpts("","Choose…")}</select></label></div>
+   <div class="two"><label>Team A<select id="nm-a">${teamOpts("","Choose…",spOf(id),D[0]||"")}</select></label><label>Team B<select id="nm-b">${teamOpts("","Choose…",spOf(id),D[0]||"")}</select></label></div><div id="nm-sq">${sqHint(spOf(id),D[0]||"")}</div>
    <button class="btn pri" data-act="madd">Add match</button></details></div>`;
 }
 async function addMatch(b){
@@ -758,8 +767,8 @@ const MMK="ek-mmode",mmode=()=>{try{return localStorage.getItem(MMK)==="type"?"t
 const tapOn=k=>!!k&&k.mode==="tap"&&TAPSP(k.m.sp);
 /* a team's colour (data.js rc) on its tap pad, with the text colour that reads best on it; its logo beside its name */
 const TCOL={};TEAMS.forEach(t=>{const c=(t.rc||"184,146,74").split(",").map(Number),L=c.map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}),l=.2126*L[0]+.7152*L[1]+.0722*L[2];
- TCOL[t.n]={rc:c.join(","),tx:1.05/(l+.05)>=(l+.05)/.056?"#fff":"#160a0c"}});
-const tlogo=n=>{const t=TEAMS.find(x=>x.n===n);return t?`<img class="tapl" src="/assets/img/teams/team-${t.n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}.webp" alt="" width="26" height="26">`:""};
+ TCOL[t.n]={rc:c.join(","),tx:1.05/(l+.05)>=(l+.05)/.056?"#fff":"#160a0c"}});Object.keys(EK.SQ).forEach(k=>{if(TCOL[EK.SQ[k]])TCOL[k]=TCOL[EK.SQ[k]]});
+const tlogo=n=>{const t=TEAMS.find(x=>x.n===EK.squad(n));return t?`<img class="tapl" src="/assets/img/teams/team-${t.n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}.webp" alt="" width="26" height="26">`:""};
 const tstyle=n=>{const c=TCOL[n];return c?` style="--tc:${c.rc};--tt:${c.tx}"`:""};
 /* Swap ends: the two pads change sides (when teams change ends), remembered on this phone for that match */
 const SWK="ek-swap",swapped=id=>{try{return(JSON.parse(store.get(SWK)||"[]")||[]).includes(id)}catch(e){return false}};
@@ -836,7 +845,7 @@ function detailsHTML(m){
  return `<details class="card"${mc.det?" open":""} id="mdet"><summary><h3>Match details <small>name, teams, format</small></h3></summary>
   <label>Match<input data-mf="name" value="${esc(m.name)}" maxlength="60"></label>
   ${D.length?`<label>Division<select data-mf="div">${D.map(d=>`<option ${m.div===d?"selected":""}>${esc(d)}</option>`).join("")}</select></label>`:""}
-  <div class="two"><label>Team A<select data-mf="a"${m.kt?" disabled":""}>${teamOpts(m.a,"Choose…")}</select></label><label>Team B<select data-mf="b"${m.kt?" disabled":""}>${teamOpts(m.b,"Choose…")}</select></label></div>${m.kt?`<p class="hint">The knockout fixture sets who plays in this match.</p>`:""}
+  <div class="two"><label>Team A<select data-mf="a"${m.kt?" disabled":""}>${teamOpts(m.a,"Choose…",m.sp,m.div)}</select></label><label>Team B<select data-mf="b"${m.kt?" disabled":""}>${teamOpts(m.b,"Choose…",m.sp,m.div)}</select></label></div>${m.kt?`<p class="hint">The knockout fixture sets who plays in this match.</p>`:""}
   ${S_.k==="sets"?`<div class="two"><label>Set to (points)<input type="number" min="1" max="99" data-mf="to" value="${sc.to}"></label><label>Best of (sets)<select data-mf="bo">${[1,3,5].map(x=>`<option ${sc.bo===x?"selected":""}>${x}</option>`).join("")}</select></label></div>`:""}
   ${S_.k==="tennis"?`<label>Games to win<input type="number" min="1" max="9" data-mf="first" value="${sc.first}"></label>`:""}
   <label>Note on the result <small>(optional)</small><input data-mf="note" value="${esc(m.note)}" maxlength="120" placeholder="e.g. Won in a super over"></label>

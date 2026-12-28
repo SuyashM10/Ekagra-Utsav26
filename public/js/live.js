@@ -28,7 +28,9 @@ const LV=(()=>{
  function positions(x,id,pl){   // pl: write "2nd place" instead of "2nd"
   const out={},put=(n,t)=>(out[n]=out[n]||[]).push(t),P=p=>EK.ord(p)+(pl?" place":"");
   if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,P(r.p)+(r.d?" ("+r.d+")":""))});return out}
-  if(!EK.byId[id]||(D&&D.hidden)||titlesOnly(x))return out;   // events scored in points (Banner Reveal, the Marathon) are placed by their points; points entries (Batch Money Collection, Cheering) and awards have no placing; with Enigma on, a placing worked out from points could be wrong
+  if(!EK.byId[id]||titlesOnly(x))return out;   // events scored in points (Banner Reveal, the Marathon) are placed by their points; points entries (Batch Money Collection, Cheering) and awards have no placing
+  if(x.rk){Object.keys(x.rk).forEach(n=>put(n,P(x.rk[n])));return out}   // Enigma on: the placings the server worked out from everyone's points
+  if(D&&D.hidden)return out;   // (an older reply without them: a placing worked out without the hidden team's points could be wrong)
   const l=Object.keys(x.tp).filter(n=>x.tp[n]).sort((a,b)=>x.tp[b]-x.tp[a]);
   l.forEach((n,i)=>{const r=i&&x.tp[l[i-1]]===x.tp[n]?out[l[i-1]][0]:P(i+1);put(n,r)});
   return out;
@@ -54,7 +56,7 @@ const LV=(()=>{
    y.forEach((x,i)=>ry[x.n]=i&&(y[i-1].total-y[i-1].g)===(x.total-x.g)?ry[y[i-1].n]:i+1);shown.forEach(x=>x.mv=ry[x.n]-x.rank)}
   return shown.concat(t.filter(x=>x.h));
  }
- const rowsOf=(x,list)=>list.map(r=>`<div class="kr"><span class="kn">${r.h?"":r.rank||"–"}</span>${logo(r.n,"sm")}<b>${esc(r.n)}</b><strong>${r.h?lockI:r.has?fmt(r.total):"–"}</strong></div>`).join("");
+ const rowsOf=(x,list)=>list.map(r=>`<div class="kr"><span class="kn">${r.rank||"–"}</span>${logo(r.n,"sm")}<b>${esc(r.n)}</b><strong>${r.h?lockI:r.has?fmt(r.total):"–"}</strong></div>`).join("");
  const totals=x=>x.rows.length?rowsOf(x,x.rows):none("Teams will be announced.");
 
  /* ---------- LIVE tab ---------- */
@@ -201,27 +203,32 @@ const LV=(()=>{
  const who=n=>n?`${logo(n,"sm")}<b>${esc(n)}</b>`:`<b>${lockI} Hidden</b>`;
  /* STANDINGS · Events card: only the points from this event. Each team shows its placing, and any special mention,
     jackpot or adjustment, as a note under its name (the separate result and marks lists said the same thing again).
-    While Enigma is on (D.hidden), every card shows just the teams and their points: no placings or notes (a gap in the
-    placings would point at the hidden team) and no line for the hidden team at all */
+    While Enigma is on (D.hidden), the hidden team still shows its placing, special awards and jackpots by name, with a padlock
+    where its points would be (the server sends them without points: pts null, h 1) */
  const enig=()=>!!(D&&D.hidden);
+ const hidPts=`<strong class="kph">${lockI}<small>HIDDEN</small></strong>`;
+ /* the Enigma team among the others (sorted by points): just before the first team with a lower best placing, else last */
+ function withHidden(names,x,pos){
+  const H=enig()&&D.hidden;if(!H||names.includes(H)||!(pos[H]||x.lines.some(l=>l.h&&l.n===H)))return names;
+  const best=n=>Math.min(...(pos[n]||[]).map(p=>parseInt(p,10)||1e9),1e9),b=best(H),i=names.findIndex(n=>best(n)>b);
+  return i<0?names.concat(H):names.slice(0,i).concat(H,names.slice(i));
+ }
  function pointsOnly(x,id){
   const tot=Object.assign({},x.tp),pos=positions(x,id),note={},add=(n,t)=>(note[n]=note[n]||[]).push(t);
-  const awl=enig()?[]:x.lines.filter(l=>l.kind==="award");   // special awards: their own list under the placings (while Enigma is on they stay in the team's points)
-  awl.forEach(l=>{tot[l.n]=Math.round(((tot[l.n]||0)-l.pts)*100)/100});
-  x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct"&&(l.kind!=="award"||enig()))add(l.n,l.label+" "+sgn(l.pts))});
+  const awl=x.lines.filter(l=>l.kind==="award");   // special awards: their own list under the placings
+  awl.forEach(l=>{if(!l.h)tot[l.n]=Math.round(((tot[l.n]||0)-l.pts)*100)/100});
+  x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award")add(l.n,l.label+(l.h?"":" "+sgn(l.pts)))});
   x.adj.forEach(a=>{tot[a.n]=(tot[a.n]||0)+a.pts;add(a.n,(a.note||"Adjustment")+" "+sgn(a.pts))});
-  const names=Object.keys(tot).filter(n=>tot[n]||note[n]).sort((a,b)=>tot[b]-tot[a]);
-  const hid=!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n));
-  if(!names.length&&!hid&&!awl.length)return none(x.st==="live"?"Live now: the scores are on the LIVE tab.":"No points yet.");
-  return (names.length||hid?`<div class="sub">POINTS</div><div class="km">`+
-   names.map(n=>{const t=enig()?"":[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div><strong>${sgn(tot[n])}<small>PTS</small></strong></div>`}).join("")+
-   (hid?`<div class="kr kpt"><span class="kn"></span><div class="kpn"><b>${lockI} Hidden</b><small>Enigma: scorecard hidden</small></div><strong></strong></div>`:"")+`</div>`:"")+
-   (awl.length?`<div class="sub ksp">${titlesOnly(x)?"TITLE":"SPECIAL AWARD"}${awl.length>1?"S":""}</div><div class="km">`+awl.map(l=>`<div class="kr kpt">${logo(l.n,"sm")}<div class="kpn"><b>${esc(l.n)}</b><small>${esc(l.label)}</small></div><strong>${sgn(l.pts)}<small>PTS</small></strong></div>`).join("")+`</div>`:"")+
+  const names=withHidden(Object.keys(tot).filter(n=>tot[n]||note[n]).sort((a,b)=>tot[b]-tot[a]),x,pos),H=enig()&&D.hidden;
+  if(!names.length&&!awl.length)return none(x.st==="live"?"Live now: the scores are on the LIVE tab.":"No points yet.");
+  return (names.length?`<div class="sub">POINTS</div><div class="km">`+
+   names.map(n=>{const t=[...(pos[n]||[]),...(note[n]||[])].join(" · ");return `<div class="kr kpt">${logo(n,"sm")}<div class="kpn"><b>${esc(n)}</b>${t?`<small>${esc(t)}</small>`:""}</div>${n===H?hidPts:`<strong>${sgn(tot[n])}<small>PTS</small></strong>`}</div>`}).join("")+`</div>`:"")+
+   (awl.length?`<div class="sub ksp">${titlesOnly(x)?"TITLE":"SPECIAL AWARD"}${awl.length>1?"S":""}</div><div class="km">`+awl.map(l=>`<div class="kr kpt">${logo(l.n,"sm")}<div class="kpn"><b>${esc(l.n)}</b><small>${esc(l.label)}</small></div>${l.h?hidPts:`<strong>${sgn(l.pts)}<small>PTS</small></strong>`}</div>`).join("")+`</div>`:"")+
    (x.st==="done"||x.award?"":`<p class="hn">Points count in the standings once the event is completed.</p>`);
  }
  const chip=x=>x.st==="live"?`<i class="kl">LIVE</i>`:x.st==="done"?`<i class="kd">FINAL</i>`:"";
  /* the winner under a closed card; points entries (Batch Money Collection…) show nothing until opened.
-    An event the Enigma team won shows no winner line at all */
+    An event the Enigma team won names it too (Enigma hides points, not placings) */
  function winners(x,id){
   let w=x.res.filter(r=>r.p===1).map(r=>[r.d,r.n]);
   if(!w.length&&EK.byId[id]){const p=positions(x,id);w=Object.keys(p).filter(n=>p[n][0]==="1st").map(n=>["",n])}
@@ -331,10 +338,9 @@ const LV=(()=>{
   const e=meta(id),x=D.ev[id],w=winners(x,id),pos=positions(x,id),t=Object.assign({},x.tp),why={};
   (x.adj||[]).forEach(a=>{t[a.n]=Math.round(((t[a.n]||0)+a.pts)*100)/100;(why[a.n]=why[a.n]||[]).push(a.note||"Adjustment")});
   x.lines.forEach(l=>{if(l.kind!=="place"&&l.kind!=="direct")(why[l.n]=why[l.n]||[]).push(l.label)});
-  const names=Object.keys(t).filter(n=>t[n]).sort((a,b)=>t[b]-t[a]);
+  const names=withHidden(Object.keys(t).filter(n=>t[n]).sort((a,b)=>t[b]-t[a]),x,pos),H=enig()&&D.hidden;   // the Enigma team: its placing, no points
   const ord=p=>(/^\d+\w+/.exec(p||"")||[""])[0].toUpperCase(),dv=(pos[names[0]]||[]).some(p=>/\(/.test(p))||names.some(n=>(pos[n]||[]).length>1);   // with men and women, the divisions go on the line under the name
-  const rows=names.map(n=>({tag:enig()?"":ord((pos[n]||[])[0]),n,sub:enig()?"":[...(dv?pos[n]||[]:[]),...(why[n]||[])].join(" · "),right:sgn(t[n])}));
-  if(!enig()&&(x.res.some(r=>!r.n)||x.aw.some(a=>!a.n)))rows.push({tag:"",n:"",sub:"Enigma: scorecard hidden",right:""});
+  const rows=names.map(n=>({tag:ord((pos[n]||[])[0]),n,sub:[...(dv?pos[n]||[]:[]),...(why[n]||[])].join(" · "),right:n===H?"HIDDEN":sgn(t[n])}));
   const name=x.award?e.name.replace(/^[^·]*·\s*/,""):e.name;
   return{label:x.award?"OVERALL AWARD":x.st==="done"?"FINAL RESULT":"RESULTS SO FAR",title:name,sub:[x.award?e.cat.replace(/ · Overall awards$/,""):e.c===4?"":e.cat,EK.byId[id]?dspan(e):e.d?dtxt(e.d):""].filter(Boolean).join(" · "),art:artSrc(id),
    lead:w.length&&w.length<=3&&!w.some(([,n])=>!n)?{label:w.length>1?"WINNERS":"WINNER",items:w.map(([d,n])=>({tag:d||"",n}))}:null,rows,file:"EKAGRA "+name+" result"};   // more than 3 winners (indoor categories): the list says who won what
@@ -389,18 +395,18 @@ const LV=(()=>{
   const el=$("#jpw");if(!el)return;if(status!=="ok"){el.innerHTML=status==="loading"?skel(3,"Loading jackpots"):none("The jackpots won will show here.");return}
   const L=[];Object.keys(D.ev||{}).forEach(id=>{const x=D.ev[id];if(!meta(id))return;(x.lines||[]).forEach(l=>{if(l.kind!=="jackpot")return;
    const m=/^Jackpot(?: \((Double Dhamaka)\))?(?: from (.+?))?(?: · (.+))?$/.exec(l.label||"")||[];
-   L.push({id,n:l.n,pts:l.pts,dd:!!m[1],from:m[2]||"",d:m[3]||"",at:x.dn||0})})});
+   L.push({id,n:l.n,pts:l.pts,h:!!l.h,dd:!!m[1],from:m[2]||"",d:m[3]||"",at:x.dn||0})})});
   L.sort((a,b)=>b.at-a.at||chrono(b.id,a.id));
   const n=$("#jpwn");if(n)n.textContent=L.length?String(L.length):"";
   if(!L.length){el.innerHTML=none("No jackpot won yet. They show here as soon as an event with a jackpot is completed.");return}
-  const T={};L.forEach(j=>{const k=j.n||"";T[k]=T[k]||{n:k,c:0,p:0};T[k].c++;T[k].p+=j.pts});
+  const T={};L.forEach(j=>{const k=j.n||"";T[k]=T[k]||{n:k,c:0,p:0,h:0};T[k].c++;if(j.h)T[k].h=1;else T[k].p+=j.pts});   // the Enigma team's jackpots: by name, no points
   const tl=Object.values(T).sort((a,b)=>b.p-a.p||b.c-a.c);
   const shortN=s=>s.split(", ").map(n=>(TEAMS.find(t=>t.n===n)||{}).sh||n).join(", ");
-  el.innerHTML=`<div class="jwt">${tl.map((t,i)=>`<span class="jwc${i===0?" top":""}">${t.n?logo(t.n,"sm"):""}<b>${esc(t.n?shn(t.n):"Hidden")}</b><small>${t.c}×</small><em>+${fmt(t.p)}</em></span>`).join("")}</div>`+
+  el.innerHTML=`<div class="jwt">${tl.map((t,i)=>`<span class="jwc${i===0?" top":""}">${t.n?logo(t.n,"sm"):""}<b>${esc(t.n?shn(t.n):"Hidden")}</b><small>${t.c}×</small><em>${t.h?lockI:"+"+fmt(t.p)}</em></span>`).join("")}</div>`+
 
    `<div class="jwl">${L.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
     return `<button class="jwr" data-evd="${esc(j.id)}">${thA(j.id)}<div class="jwm"><div class="jwh"><b>${esc(nmOf(j.id).replace(/\s*\(M\/W\)$/,""))}</b><span>${esc([j.d,dd].filter(Boolean).join(" · "))}</span></div>
-     <div class="jww">${j.n?logo(j.n,"sm"):""}<b>${esc(j.n?shn(j.n):"Hidden")}</b><i class="jtg${j.dd?" dd":j.from?" fr":""}">${j.dd?"DOUBLE DHAMAKA":j.from?"FROM "+esc(shortN(j.from)).toUpperCase():"OWN"}</i></div></div><strong>+${fmt(j.pts)}</strong></button>`}).join("")}</div>
+     <div class="jww">${j.n?logo(j.n,"sm"):""}<b>${esc(j.n?shn(j.n):"Hidden")}</b><i class="jtg${j.dd?" dd":j.from?" fr":""}">${j.dd?"DOUBLE DHAMAKA":j.from?"FROM "+esc(shortN(j.from)).toUpperCase():"OWN"}</i></div></div><strong>${j.h?lockI:"+"+fmt(j.pts)}</strong></button>`}).join("")}</div>
 `;
  }
 
@@ -501,9 +507,7 @@ const LV=(()=>{
  const SPARK=c=>`<svg class="fsk ${c}" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0 6 4 10 5 6 6 5 10 4 6 0 5 4 4z"/></svg>`;
  const emblem=n=>`<div class="fcm">${LAUREL}${CROWN}${flogo(n,"fcl")}${SPARK("k1")}${SPARK("k2")}${SPARK("k3")}</div>`;
  function fxChamp(B){
-  const H=D&&D.hidden;
   if(!B.champion)return `<div class="fch tbd">${cupI}<b>To be decided</b><small>Winner of the final</small></div>`;
-  if(H&&(B.champion===H||B.runnerUp===H))return `<div class="fch">${cupI}<b>${lockI} Hidden</b><small>Enigma</small></div>`;
   return `<div class="fch won">${emblem(B.champion)}<b>${esc(shn(B.champion))}</b><small>CHAMPION</small>${B.runnerUp?`<p>Runner-up · ${esc(shn(B.runnerUp))}</p>`:""}${B.thirdPlace?`<p>Third · ${esc(shn(B.thirdPlace))}</p>`:""}</div>`;
  }
  function renderFixtures(el){
@@ -544,13 +548,12 @@ const LV=(()=>{
   const nx=g.k==="T"?null:g.r<B.R-1?B.rounds[g.r+1].games[Math.floor(g.i/2)]:null,dest=g.k==="T"?"third place":nx?nx.name+(nx.no?" (Match "+nx.no+")":""):"the title";
   const side=x=>x.t?`${flogo(x.t)}<b>${esc(x.t)}</b>`:`<i class="fl fl0" aria-hidden="true"></i><em>${esc(x.bye?"Bye":x.wait||"To be decided")}</em>`;
   const sch=g.sch||{},dd=(t,v)=>v?`<dt>${t}</dt><dd>${esc(v)}</dd>`:"";   // only what was set (the scoring site no longer asks for these)
-  const H=D&&D.hidden,hideW=g.rn==="Final"&&H&&(g.w===H||g.l===H);
   const res=g.st==="bye"?`<p class="fxr"><b>${esc(g.out.t||"")}</b> goes straight to ${esc(dest)} (bye).</p>`:
    g.w?`<p class="fxr">Winner: <b>${esc(g.w)}</b>${g.k==="T"?" (third place)":g.rn==="Final"?" (champion)":` · moves on to ${esc(dest)}`}</p><p class="fxr out">Eliminated: ${esc(g.l)}</p>`:
    g.st==="tie"?`<p class="fxr">Level: the organisers will declare who goes through.</p>`:g.st==="wait"?`<p class="fxr">The teams come from the earlier matches.</p>`:"";
   document.getElementById("fxsb").innerHTML=`<p class="fxk">${esc(fxName(T))}</p><h3 id="fxst">${esc(g.m&&g.m.name||g.name)}${g.no&&!/^match\b/i.test(g.m&&g.m.name||g.name)?` · Match ${g.no}`:""}</h3><i class="fgs ${g.st}">${FXS[g.st]}</i>
    ${g.m&&g.m.st!=="up"?`<div class="fxb">${mBoard(g.m)}</div>`:`<div class="fxt"><p>${side(g.A)}</p><small>VS</small><p>${side(g.B)}</p></div>`}
-   ${hideW?"":res}${sch.date||sch.time||sch.venue?`<dl class="fxdl">${dd("Date",sch.date?f(dt(sch.date),{weekday:"short",day:"numeric",month:"short"}):"")}${dd("Time",sch.time)}${dd("Venue",sch.venue)}</dl>`:""}`;
+   ${res}${sch.date||sch.time||sch.venue?`<dl class="fxdl">${dd("Date",sch.date?f(dt(sch.date),{weekday:"short",day:"numeric",month:"short"}):"")}${dd("Time",sch.time)}${dd("Venue",sch.venue)}</dl>`:""}`;
   if(s.hidden){s.hidden=false;document.body.classList.add("fxon");const x=s.querySelector(".fxx");if(x)x.focus()}
  }
  function fxClose(){const s=document.getElementById("fxs");fxOpenK="";if(s&&!s.hidden){s.hidden=true;document.body.classList.remove("fxon");if(fxBack&&document.body.contains(fxBack))fxBack.focus()}fxBack=null}

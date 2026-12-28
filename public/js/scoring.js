@@ -23,7 +23,8 @@
                hid: [ids of those categories' events, worked out by the scoring site], live: {live-day key: time switched on},
                ldv: {live-day key: {time, venue}} (shown for every event of that day unless the event has its own),
                mode/pts (old records only), rev }
-     Enigma active: the ENIGMA holder's numbers are removed from the public view. */
+     Enigma active: the ENIGMA holder's numbers are removed from the public view: its points, marks, adjustments and total.
+     Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
 const CV=13;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
@@ -168,7 +169,10 @@ function overall(state,skip){
  return T;
 }
 
-/* ---------- what the public site may see (Enigma: the holder's numbers are removed, not just hidden;
+/* what the Enigma team still shows in an event's result, by name and without points: its placings, special awards, qualifiers and jackpots
+   (not points given directly, marathon extras or bonuses: those are only points) */
+const ENIG_SHOWS=new Set(["place","award","qual","jackpot"]);
+/* ---------- what the public site may see (Enigma: the holder's points are removed, not just hidden; its placings stay;
    held categories (hold/hid in the settings): their events, matches and points are left out until they are revealed) ---------- */
 function hiddenTeam(cfg){cfg=cfgOf(cfg);return cfg.enigma?(cfg.powers.ENIGMA||""):""}
 function publicView(state,now){
@@ -182,16 +186,17 @@ function publicView(state,now){
    ...(rec.soon&&(rec.st||"up")==="up"&&!rec.custom&&!rec.award?{soon:true}:{}),
    ...(rec.st==="done"&&!rec.custom&&!rec.award?{dn:rec.dn||rec.at||0,...(rec.nolv?{nolv:true}:{})}:{}),   // completed: shown on LIVE that day (time saved before dn existed: the last save)
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),
-   ...(rec.sub?{sub:Object.fromEntries(Object.keys(rec.sub).map(k=>[k,rec.sub[k].map(n=>n&&n===H?{n:"",h:1}:{n:n||""})]))}:{}),
+   ...(rec.sub?{sub:Object.fromEntries(Object.keys(rec.sub).map(k=>[k,rec.sub[k].map(n=>({n:n||""}))]))}:{}),   // placings only: shown with Enigma on too
    mode:rec.card?rec.card.mode:"old",div:rec.card?rec.card.div:[],
    rounds:(rec.rounds||[]).map(x=>({name:x.name||"",time:x.time||"",live:!!x.live})),
    rows:shown.map(x=>({n:x.n,time:x.time,sc:x.sc,total:x.total,has:x.has,rank:x.rank,pts:x.pts}))
-    .concat(hid.map(x=>({n:x.n,h:1,time:x.time,sc:x.sc.map(v=>v==="x"?"x":null)}))),     // keeps which rounds it plays in, never its marks
-   res:r.res.map(x=>x.n===H?{d:x.d,p:x.p,n:"",pts:null}:x),
-   aw:r.aw.map(x=>x.n===H?{name:x.name,n:"",pts:null}:x),
-   lines:r.lines.filter(l=>l.n!==H).map(l=>({n:l.n,label:l.label,pts:l.pts,kind:l.kind})),tp,
-   winner:r.winner.map(n=>n===H?"":n),
-   ...(H&&!r.res.length?{top:(m=>m>0?Object.keys(r.tp).filter(n=>r.tp[n]===m).map(n=>n===H?"":n):[])(Math.max(0,...Object.values(r.tp)))}:{}),   // Enigma on, points-only event: who has the most points ("" = the hidden team), so the site can name a winner without working it out from partial points
+    .concat(hid.map(x=>({n:x.n,h:1,time:x.time,rank:x.rank,sc:x.sc.map(v=>v==="x"?"x":null)}))),     // its placing and which rounds it plays in, never its marks
+   res:r.res.map(x=>x.n===H?{d:x.d,p:x.p,n:H,pts:null,h:1}:x),   // Enigma: the hidden team's placing by name, without its points
+   aw:r.aw.map(x=>x.n===H?{name:x.name,n:H,pts:null,h:1}:x),
+   lines:r.lines.filter(l=>l.n!==H||ENIG_SHOWS.has(l.kind)).map(l=>l.n===H?{n:l.n,label:l.label,pts:null,kind:l.kind,h:1}:{n:l.n,label:l.label,pts:l.pts,kind:l.kind}),tp,
+   winner:r.winner.slice(),
+   ...(H&&!r.res.length&&!rec.custom&&!rec.award&&r.lines.some(l=>l.kind==="direct"||l.kind==="extra")?(()=>{const T=Object.keys(r.tp).filter(n=>r.tp[n]>0).sort((a,b)=>r.tp[b]-r.tp[a]),rk={};T.forEach((n,i)=>rk[n]=i&&r.tp[T[i-1]]===r.tp[n]?rk[T[i-1]]:i+1);
+     return{top:T.filter(n=>rk[n]===1),rk}})():{}),   // Enigma on, an event placed by its points (not a points entry such as Cheering, nor awards): each team's placing from everyone's points (ties share one), so the site needn't work it out from points without the hidden team's
    adj:adj.filter(a=>a&&a.ev===id&&a.n!==H).map(a=>({n:a.n,pts:a.pts,note:a.note||""}))};
  });
  const all=overall(state,HELD),teams=Object.values(all).filter(t=>t.n!==H).sort((a,b)=>b.total-a.total);

@@ -85,7 +85,8 @@ const STORY=(()=>{
     logo(c,L[r.n],r.n,262,mid,rh*.34,false);
     c.fillStyle=r.n?TX:MUT;fit(c,shn(r.n),470,`$px ${FONT.nm}`,40,26);c.fillText(shn(r.n),318,r.sub?mid+2:mid+14);
     if(r.sub){c.font=`600 21px ${FONT.nu}`;c.fillStyle=MUT;let t=r.sub;while(c.measureText(t).width>470&&t.length>3)t=t.slice(0,-2);if(t!==r.sub)t=t.replace(/.$/,"…");c.fillText(t,318,mid+34)}
-    c.textAlign="right";c.font=`700 40px ${FONT.cz}`;c.fillStyle=goldFill(c,mid-24,mid+16);c.fillText(r.right||"",W-130,mid+14);c.textAlign="center"});
+    const word=/^[A-Z]/.test(r.right||"");   // a word (HIDDEN: the Enigma team's points) is drawn smaller than a number
+    c.textAlign="right";c.font=`700 ${word?26:40}px ${FONT.cz}`;c.fillStyle=goldFill(c,mid-24,mid+16);c.fillText(r.right||"",W-130,mid+(word?10:14));c.textAlign="center"});
    if(s.rows.length>rows.length){c.font=`600 22px ${FONT.nu}`;c.fillStyle=MUT;c.fillText("+ "+(s.rows.length-rows.length)+" more on ekagra-utsav26.vercel.app",W/2,y+rows.length*rh+30)}
   }
   if(s.note){c.font=`600 22px ${FONT.nu}`;c.fillStyle=MUT;c.fillText(s.note,W/2,foot+6)}

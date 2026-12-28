@@ -53,7 +53,7 @@ test("only completed events count towards the tournament", () => {
   assert.equal(all.B.total, 50);
 });
 
-test("Enigma: the public view contains none of the hidden team's numbers", () => {
+test("Enigma: the public view contains none of the hidden team's numbers, only its placing by name", () => {
   const state = {
     cfg: { powers: { ENIGMA: "B" }, enigma: true },
     ev: { e1: ev({ rounds: [round({ A: 11, B: 987654, C: 9 })], bonus: [{ n: "B", pts: 4321, note: "secret jackpot" }] }) },
@@ -62,8 +62,11 @@ test("Enigma: the public view contains none of the hidden team's numbers", () =>
   const s = JSON.stringify(v);
   for (const leak of ["987654", "4321", "secret jackpot"]) assert.ok(!s.includes(leak), "leaked " + leak);
   assert.deepEqual(v.teams.at(-1), { n: "B", h: 1 });
-  assert.deepEqual(v.ev.e1.winner, [""]);
-  assert.equal(v.ev.e1.rows.at(-1).h, 1);
+  assert.deepEqual(v.ev.e1.winner, ["B"]);
+  assert.deepEqual(plain(v.ev.e1.res.find((r) => r.n === "B")), { d: "", p: 1, n: "B", pts: null, h: 1 });   // its placing, never its points
+  assert.equal(v.ev.e1.tp.B, undefined);
+  const hb = v.ev.e1.rows.find((r) => r.n === "B");
+  assert.equal(hb.h, 1); assert.equal(hb.rank, 1); assert.deepEqual(plain(hb.sc), [null]);
   state.cfg.enigma = false;
   assert.ok(JSON.stringify(EKS.publicView(state, 1)).includes("987654"));
 });
@@ -292,7 +295,7 @@ test("adjustments count at once; Enigma hides them", () => {
   state.cfg = { powers: { ENIGMA: "Kyros" }, enigma: true };
   const v = EKS.publicView(state, 1), s = JSON.stringify(v);
   assert.ok(!s.includes("Late") && !s.includes("-10"));
-  assert.deepEqual(v.ev.e1.res[0], { d: "", p: 1, n: "", pts: null });
+  assert.deepEqual(plain(v.ev.e1.res[0]), { d: "", p: 1, n: "Kyros", pts: null, h: 1 });   // its placing by name, without points
   assert.equal(EKS.cleanAdj({ n: "Kyros", pts: 0 }), null);
 });
 
@@ -443,7 +446,7 @@ test("individual events (Athletics, Swimming): one per division, results kept an
   const rec = EKS.cleanEvent({ st: "done", sub: { "100m · Men": ["Kyros", "Valerians", "", "extra"], "200m · Men": ["", "", ""], bad: "x" } });
   assert.deepEqual(plain(rec.sub), { "100m · Men": ["Kyros", "Valerians", ""] });
   const v = EKS.publicView({ ev: { e1: rec }, cfg: { powers: { ENIGMA: "Kyros" }, enigma: true }, adj: [] }, 1);
-  assert.deepEqual(plain(v.ev.e1.sub["100m · Men"]), [{ n: "", h: 1 }, { n: "Valerians" }, { n: "" }]);
+  assert.deepEqual(plain(v.ev.e1.sub["100m · Men"]), [{ n: "Kyros" }, { n: "Valerians" }, { n: "" }]);   // placings only: Enigma leaves them
 });
 
 test("held categories: left out of the public view and its totals until revealed; the full totals keep them", () => {
@@ -465,12 +468,13 @@ test("held categories: left out of the public view and its totals until revealed
   assert.deepEqual(EKS.cleanCfg({ hold: [], hid: ["eabc"] }).hid, []);
 });
 
-test("Enigma: a points-only event says who has the most points, with the hidden team blanked", () => {
+test("Enigma: an event placed by points gives every team's placing (the hidden team's too), never its points", () => {
   const dpEv = (dp) => ({ st: "done", card: EKS.cleanCard({ mode: "direct", div: [] }), dp, teams: [], rounds: [] });
   const st = { ev: { e1: dpEv({ A: 50, H: 30, B: 20 }), e2: dpEv({ A: 20, H: 60 }) }, cfg: { enigma: true, powers: { ENIGMA: "H" } } };
   const v = EKS.publicView(st);
   assert.deepEqual(v.ev.e1.top, ["A"]);
-  assert.deepEqual(v.ev.e2.top, [""]);
+  assert.deepEqual(v.ev.e2.top, ["H"]);
+  assert.deepEqual(plain(v.ev.e1.rk), { A: 1, H: 2, B: 3 });
   assert.equal(JSON.stringify(v.ev.e2).includes("60"), false);
   assert.equal(EKS.publicView({ ev: st.ev, cfg: {} }).ev.e1.top, undefined);   // only while Enigma is on
 });
@@ -889,4 +893,21 @@ test("Men's volleyball: SOS 1 and SOS 2 (INV) show SOS's and the Invincibles' lo
   const B = EKB.resolve(T, [m]);
   assert.equal(B.champion, "SOS 2 (INV)");
   assert.deepEqual([B.champion, B.runnerUp].map((n) => EK.batch(n)), ["Super Giants of Saveetha", "Kyros"]);
+});
+
+test("Enigma: the hidden team's placings, special awards and jackpots show by name without points; direct points and points entries stay hidden", () => {
+  const card = EKS.cleanCard({ mode: "place", div: ["Men", "Women"], pts: [50, 30], aw: [{ k: "bp", n: "Best Player", pts: 20 }], jp: true });
+  const rec = { st: "done", card, res: { Men: ["SOS", "G"], Women: ["G", "K"] }, aw: { bp: "G" }, jp: { Women: { t: ["G"] } }, teams: [], rounds: [] };
+  const pe = { st: "done", custom: true, name: "Cheering", card: EKS.cleanCard({ mode: "direct", div: [] }), dp: { G: 40, K: 10 }, teams: [], rounds: [] };
+  const v = EKS.publicView({ ev: { e1: rec, xcheer20261228: pe }, cfg: { enigma: true, powers: { ENIGMA: "G" } } });
+  const e = v.ev.e1;
+  assert.deepEqual(plain(e.res.filter((r) => r.n === "G").map((r) => [r.d, r.p, r.pts, r.h])), [["Men", 2, null, 1], ["Women", 1, null, 1]]);
+  assert.deepEqual(plain(e.aw), [{ name: "Best Player", n: "G", pts: null, h: 1 }]);
+  assert.deepEqual(plain(e.lines.filter((l) => l.n === "G").map((l) => [l.kind, l.label, l.pts])), [["place", "2nd · Men", null], ["place", "1st · Women", null], ["award", "Best Player", null], ["jackpot", "Jackpot · Women", null]]);
+  assert.deepEqual(plain(e.winner), ["SOS", "G"]);
+  assert.equal(e.tp.G, undefined); assert.equal(e.tp.K, 30);
+  for (const leak of ['"pts":50,"kind":"jackpot"', '"G":']) assert.ok(!JSON.stringify(e).includes(leak), leak);
+  const c = v.ev.xcheer20261228;   // a points entry has no placing: the hidden team is left out
+  assert.deepEqual(plain(c.lines.map((l) => l.n)), ["K"]); assert.equal(c.rk, undefined); assert.equal(c.top, undefined);
+  assert.deepEqual(plain(v.teams.at(-1)), { n: "G", h: 1 });
 });

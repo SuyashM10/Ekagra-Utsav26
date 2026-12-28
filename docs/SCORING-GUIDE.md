@@ -167,9 +167,9 @@ Open it from the event: **± Adjust points for this event** (under *Points from 
 
 **Powers** tab: choose the team that holds each power and tap **Save superpowers**. *Keep off the main site* is on this tab too (see Standings).
 
-**Enigma:** tick *Enigma is active* to hide the holder’s scorecard. While it is on, the main site shows that team as *Hidden*: no placings, points, mentions, jackpots, adjustments or total, and it is listed last in the standings. The numbers are removed before they leave the server, so they cannot be found in the page either. The scoring site still shows everything. Untick it when the power ends: everything reappears.
+**Enigma:** tick *Enigma is active* to hide the holder’s scorecard. While it is on, the main site hides that team’s **points**: its total (it shows as *Hidden*, listed last in the standings), the points it got in each event, its marks, points entries (Cheering, Ace of the Day…) and adjustments. The numbers are removed before they leave the server, so they cannot be found in the page either. The scoring site still shows everything. Untick it when the power ends: everything reappears.
 
-While Enigma is on, **Standings › Events** on the main site also shows each event’s points as just **team and points**: no placings, mentions or jackpots (a gap in the placings would point at the hidden team), and no line at all for the hidden team. An event the hidden team **won** shows no *Winner* line; other events still show their winner.
+Its **results still show by name**, without points, in every event: its placings (e.g. *Gregorians · 2nd (Men)* with a padlock where the points would be), special awards, qualifiers and jackpots (LOTS › Jackpots too), the *Winner* line of an event it won, and fixtures (champion and runner-up) and match scores as usual.
 
 ## Good to know
 

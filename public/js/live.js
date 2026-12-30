@@ -438,7 +438,7 @@ const LV=(()=>{
    (e.rd?`<div class="lt"><b>Results</b><span>${f(dt(e.rd),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`:`<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`)+
    `<div class="lt"><b>Venue</b><span>${esc(vnOf(e,x)||(e.c===5?"Online":"To be announced"))}</span></div>`;
   const sb=EK.subs(e.n);
-  if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&x.sub[s.k],t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
+  if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&(x.sub[s.k]||s.o&&x.sub[s.o]),t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
    return `<div class="ksr"><b>${esc(s.k)}</b>${t?`<small>${esc(t)}</small>`:""}</div>`}).join("")).join("");
   const ms=MT().filter(m=>m.ev===id),nl=ms.filter(m=>m.st==="live").length;   // the matches themselves are on the LIVE tab
   if(ms.length)h+=`<div class="sub">MATCHES</div><button class="op kgo" data-golive="${id}"><span class="kgt">VIEW ${ms.length} MATCH${ms.length===1?"":"ES"} ON LIVE${nl?`<i class="kl">${nl} LIVE</i>`:""}</span><span>›</span></button>`;

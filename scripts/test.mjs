@@ -441,7 +441,8 @@ test("individual events (Athletics, Swimming): one per division, results kept an
   assert.deepEqual(keys("Athletics").slice(0, 4), ["1500m · Men", "800m · Women", "400m · Men", "400m · Women"]);
   assert.ok(keys("Athletics").includes("4 × 100m Mixed Relay") && keys("Athletics").includes("Javelin Throw · Women"));
   assert.equal(keys("Athletics").length, 19);
-  assert.deepEqual(keys("Swimming"), ["25-metre stroke event · Men", "25-metre freestyle · Women", "50-metre freestyle · Men", "2 × 50-metre relay · Men", "2 × 50-metre relay · Women", "4 × 25-metre mixed relay"]);
+  assert.deepEqual(keys("Swimming"), ["25-metre stroke event · Men", "25-metre freestyle · Women", "50-metre freestyle · Men", "2 × 50-metre relay · Men", "2 × 25-metre relay · Women", "4 × 25-metre mixed relay"]);
+  assert.equal(EK.subs("Swimming")[0].l.find((x) => x.d === "Women" && /relay/.test(x.k)).o, "2 × 50-metre relay · Women");   // its result saved under the old name still shows
   assert.equal(EK.subs("Cricket (M/W)"), null);
   const rec = EKS.cleanEvent({ st: "done", sub: { "100m · Men": ["Kyros", "Valerians", "", "extra"], "200m · Men": ["", "", ""], bad: "x" } });
   assert.deepEqual(plain(rec.sub), { "100m · Men": ["Kyros", "Valerians", ""] });

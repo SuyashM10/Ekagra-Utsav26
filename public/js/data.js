@@ -509,7 +509,7 @@ const S0=[
 // Each item gets its own 1st–3rd in the scoring site, one per division: "– Men & Women" or "(Men’s & Women’s)" = two, "– Men" / "(Men only)" = men, no division = one.
 // Results are saved under the item's text: change an item's wording only before its results are entered.
 const SUB={
-"Swimming":[["",["25-metre stroke event (Men only)","25-metre freestyle (Women’s only)","50-metre freestyle (Men only)","2 × 50-metre relay (Men’s & Women’s)","4 × 25-metre mixed relay"]]],
+"Swimming":[["",["25-metre stroke event (Men only)","25-metre freestyle (Women’s only)","50-metre freestyle (Men only)","2 × 50-metre relay (Men only)","2 × 25-metre relay (Women’s only)","4 × 25-metre mixed relay"]]],
 "Athletics":[["Track events",["1500m – Men","800m – Women","400m – Men & Women","200m – Men & Women","100m – Men & Women","4 × 100m Relay – Men & Women","4 × 100m Mixed Relay"]],["Field events",["Long Jump – Men & Women","Shot Put – Men & Women","Discus Throw – Men & Women","Javelin Throw – Men & Women"]]]};
 // Timed lists: [category 0 Kalakrithi / 1 Alankara / 2 Akshara, section (Akshara: 0 Carré Noir, 1 साहित्य, 2 வாகை சூடவா), group, date, [[name, time], ...]]
 const L=[

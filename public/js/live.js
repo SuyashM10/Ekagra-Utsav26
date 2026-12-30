@@ -8,7 +8,8 @@ const LV=(()=>{
  const X=id=>D&&D.ev&&D.ev[id]||null;
  const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
- const ttl=id=>{const e=EK.byId[id];return e&&EK.surEv(e)&&X(id)&&X(id).ttl||""};   // a surprise event's own name for the day (scoring site)
+ /* what follows an event's schedule name: its English name (Tamil events: the scoring site's, else data.js) and a surprise event's own name for the day */
+ const ttl=id=>{const e=EK.byId[id];if(!e)return"";const x=X(id);return[x&&x.en||EK.en(e),EK.surEv(e)&&x&&x.ttl||""].filter(Boolean).join(" · ")};
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n)+(ttl(id)?" · "+ttl(id):""),cat:EK.cat(e),c:e.c,d:e.d,rd:e.rd,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};

@@ -57,9 +57,11 @@ const EK=(()=>{
  const fmt=v=>typeof v==="number"?String(Math.round(v*100)/100):"";
  /* a surprise event on the schedule (any category: SURPRISE EVENT I, सरप्राइज़ इवेंट 1, புதுசா இருக்கே – 1…): the scoring site can give it its own name for the day */
  const surEv=e=>!!e&&/surprise|सरप्राइज़|புதுசா இருக்கே/i.test(e.n);
+ /* an event's English name (data.js EN_NAMES: the Tamil literature events), shown after its own name */
+ const en=e=>!!e&&typeof EN_NAMES==="object"&&EN_NAMES[e.n]||"";
  /* the batches that picked an event for their jackpot (data.js JP). A pick also covers the event's final ("X" → "X – இறுதிச்சுற்று", "X (Finals)") */
  const pickKey=s=>String(s).toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9ऀ-ॿ஀-௿]+/g," ").trim();
  const picks=e=>{if(!e||typeof JP!=="object")return[];const k=pickKey(e.n);
   return Object.keys(JP).filter(t=>Object.values(JP[t]).some(l=>l.some(x=>{const p=pickKey(Array.isArray(x)?x[1]:x);return p&&(k===p||k.startsWith(p+" "))})))};
- return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,SQ,squad,batch,xgrp,subs,days,dayOn,dayFor,ist,surEv,picks};
+ return{id,ev,order,byId,cat,t12,esc,ord,fmt,nice,OUT,SQ,squad,batch,xgrp,subs,days,dayOn,dayFor,ist,surEv,picks,en};
 })();

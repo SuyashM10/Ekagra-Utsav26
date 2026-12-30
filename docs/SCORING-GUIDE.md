@@ -80,6 +80,8 @@ If two people edit the same event, the second **Save** is refused with a message
 If a card shows *“The scoring card for this event has been updated”*, the rules changed since it was saved: check it and **Save**.
 **Clear this event** (bottom, tap twice) deletes everything saved for that event.
 
+**Tennis** is placed separately for **Men’s singles, Women’s singles and Mixed doubles** (1st 50, 2nd 30 each), the same categories as its matches; the Jackpot part leaves out Mixed doubles.
+
 **Indoor games** are placed separately per category, 1st 50 and 2nd 30 in each: Table Tennis, Badminton and Carrom (Men’s singles, Men’s doubles, Women’s singles, Women’s doubles, Mixed doubles), Pickleball (Men’s, Women’s and Mixed doubles), Chess (Men’s and Women’s singles). The Jackpot part leaves out Mixed doubles (no jackpot there); Chess and Carrom take no jackpot.
 
 ## Live days (Akshara, Kalakrithi, Alankara, Indoor events, Athletics, Esports)

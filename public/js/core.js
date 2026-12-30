@@ -32,10 +32,11 @@ const EK=(()=>{
  const xgrp=(id,x)=>{const p=XG.find(([k])=>String(id).startsWith(k));if(p)return p[1];const n=x&&x.name||"";
   return/batch\s*money/i.test(n)?"bmc":/^cheer/i.test(n)?"cheer":/^ace of the day/i.test(n)?"ace":/^the royal deck/i.test(n)?"deck":/^surprise event/i.test(n)?"sur":""};
  /* events inside an event (SUB in data.js), one per division: [{g:heading, l:[{k:"100m · Men", n:"100m", d:"Men"}]}] */
+ const SUBWAS={"2 × 25-metre relay · Women":"2 × 50-metre relay · Women"};   // renamed (30 Dec): o = the key results were saved under before
  const subs=n=>{const s=typeof SUB!=="undefined"&&SUB[n];if(!s)return null;
   const one=x=>{const t=x.replace(/\s+/g," ").trim(),both=/men(’s|'s)?\s*&\s*women/i.test(t),men=!both&&/\bmen\b/i.test(t.replace(/women/ig,"")),women=!both&&/women/i.test(t);
    const n=t.replace(/\s*[–-]\s*(men|women)(\s*&\s*women)?\s*$/i,"").replace(/\s*\((men|women)[^)]*\)\s*$/i,"").trim();
-   return(both?["Men","Women"]:men?["Men"]:women?["Women"]:[""]).map(d=>({k:d?n+" · "+d:n,n,d}))};
+   return(both?["Men","Women"]:men?["Men"]:women?["Women"]:[""]).map(d=>{const k=d?n+" · "+d:n;return Object.assign({k,n,d},SUBWAS[k]?{o:SUBWAS[k]}:{})})};
   return s.map(([g,l])=>({g,l:l.flatMap(one)}))};
  /* LIVE days, switched on in the scoring site: a whole day of Akshara, Kalakrithi or Alankara (Day 1, 2… by date), or a Simhastra
     group (Indoor events, Athletics, Esports), shown on the LIVE tab as one section listing that day's events. k is saved in the settings. */

@@ -331,6 +331,7 @@ function openEvent(id){
   r.teams=(r.teams||[]).filter(t=>keep(t.n));(r.rounds||[]).forEach(x=>{if(Array.isArray(x.who))x.who=x.who.filter(keep);Object.keys(x.sc||{}).forEach(n=>{if(!keep(n))delete x.sc[n]})});Object.keys(r.place||{}).forEach(n=>{if(!keep(n))delete r.place[n]})}
  {const keep=n=>TN.includes(n);r.bonus=(r.bonus||[]).filter(b=>!b.n||keep(b.n))}
  let changed=prepare(id,r);delete r.at;delete r.rev;
+ {const sb=EK.byId[id]&&EK.subs(EK.byId[id].n);if(sb&&r.sub)sb.forEach(g=>g.l.forEach(x=>{if(x.o&&r.sub[x.o]&&!r.sub[x.k]){r.sub[x.k]=r.sub[x.o];delete r.sub[x.o];if(saved)changed=true}}))}   // a renamed individual event keeps its saved result (Save to store it under the new name)
  {const keep=n=>!n||TN.includes(n);   // and anything else that names a team not scored on its own
   Object.keys(r.dp).forEach(n=>{if(!keep(n))delete r.dp[n]});Object.keys(r.aw).forEach(k=>{if(!keep(r.aw[k]))delete r.aw[k]});Object.keys(r.mx.att).forEach(n=>{if(!keep(n))delete r.mx.att[n]});
   if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.keys(r.sh||{}).forEach(d=>r.sh[d]=r.sh[d].map(l=>l.filter(n=>n&&keep(n))));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}

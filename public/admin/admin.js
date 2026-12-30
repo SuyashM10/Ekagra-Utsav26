@@ -331,7 +331,8 @@ function openEvent(id){
   r.teams=(r.teams||[]).filter(t=>keep(t.n));(r.rounds||[]).forEach(x=>{if(Array.isArray(x.who))x.who=x.who.filter(keep);Object.keys(x.sc||{}).forEach(n=>{if(!keep(n))delete x.sc[n]})});Object.keys(r.place||{}).forEach(n=>{if(!keep(n))delete r.place[n]})}
  {const keep=n=>TN.includes(n);r.bonus=(r.bonus||[]).filter(b=>!b.n||keep(b.n))}
  let changed=prepare(id,r);delete r.at;delete r.rev;
- {const sb=EK.byId[id]&&EK.subs(EK.byId[id].n);if(sb&&r.sub)sb.forEach(g=>g.l.forEach(x=>{if(x.o&&r.sub[x.o]&&!r.sub[x.k]){r.sub[x.k]=r.sub[x.o];delete r.sub[x.o];if(saved)changed=true}}))}   // a renamed individual event keeps its saved result (Save to store it under the new name)
+ {const sb=EK.byId[id]&&EK.subs(EK.byId[id].n);if(sb&&r.sub)sb.forEach(g=>g.l.forEach(x=>{if(x.o&&r.sub[x.o]&&!r.sub[x.k]){r.sub[x.k]=r.sub[x.o];delete r.sub[x.o];if(saved)changed=true}}))}
+ if(r.card.race&&r.sub){const D=EKS.divsOf(r.card);D.forEach(d=>{const a=r.sub[d];if(Array.isArray(a)&&a.some(Boolean)&&!r.res[d].some(Boolean)){r.res[d]=r.res[d].map((n,i)=>a[i]||"");changed=true}})}   // Swimming: each race's 1st–3rd entered under Individual events become its placings (Save to give the points)   // a renamed individual event keeps its saved result (Save to store it under the new name)
  {const keep=n=>!n||TN.includes(n);   // and anything else that names a team not scored on its own
   Object.keys(r.dp).forEach(n=>{if(!keep(n))delete r.dp[n]});Object.keys(r.aw).forEach(k=>{if(!keep(r.aw[k]))delete r.aw[k]});Object.keys(r.mx.att).forEach(n=>{if(!keep(n))delete r.mx.att[n]});
   if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.keys(r.sh||{}).forEach(d=>r.sh[d]=r.sh[d].map(l=>l.filter(n=>n&&keep(n))));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}
@@ -360,7 +361,7 @@ function renderEvent(){
   ${A||SL||SR||SD?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:SD?DECKHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Keep on the LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves by itself when the day ends, and stays in Latest results.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
- ${E&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
+ ${E&&!r.card.race&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
  <div class="card" data-sec="pts" data-lab="Points"><h3>Points from this ${W}</h3><div id="res" class="reswrap"></div>${E||A||SL||S.ev[cur.id]?`<button class="btn ajb" data-act="adj">± Adjust points for this ${W}</button>`:""}</div>
  ${E?`<div class="card" data-sec="sch" data-lab="Venue & time" data-def="shut"><h3>On the schedule card <small>venue and time</small></h3>
   ${(()=>{const dk=EK.dayFor(cur.id),dv=dk&&EKS.cfgOf(S.cfg).ldv[dk]||{},dx=dk&&EK.days.find(x=>x.k===dk);

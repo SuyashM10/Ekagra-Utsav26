@@ -26,9 +26,10 @@ const LV=(()=>{
  const thA=id=>`<div class="th ${artOf(id)}"></div>`;
  /* the placing(s) each team got in an event: from its placings, or for an event scored in points (e.g. Banner Reveal) from the points */
  const titlesOnly=x=>!x.res.length&&x.lines.length>0&&x.lines.every(l=>l.kind==="award"||l.kind==="qual");   // marked by titles and qualifiers only
+ const raceS=d=>String(d).replace(/(\d+)-metre/g,"$1m").replace(/\s+event\b/i,"");   // "25-metre stroke event · Men" -> "25m stroke · Men"
  function positions(x,id,pl){   // pl: write "2nd place" instead of "2nd"
   const out={},put=(n,t)=>(out[n]=out[n]||[]).push(t),P=p=>EK.ord(p)+(pl?" place":"");
-  if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,P(r.p)+(r.d?" ("+r.d+")":""))});return out}
+  if(x.res.length){x.res.slice().sort((a,b)=>a.p-b.p).forEach(r=>{if(r.n)put(r.n,P(r.p)+(r.d?" ("+(x.race?raceS(r.d):r.d)+")":""))});return out}
   if(!EK.byId[id]||titlesOnly(x))return out;   // events scored in points (Banner Reveal, the Marathon) are placed by their points; points entries (Batch Money Collection, Cheering) and awards have no placing
   if(x.rk){Object.keys(x.rk).forEach(n=>put(n,P(x.rk[n])));return out}   // Enigma on: the placings the server worked out from everyone's points
   if(D&&D.hidden)return out;   // (an older reply without them: a placing worked out without the hidden team's points could be wrong)
@@ -131,7 +132,7 @@ const LV=(()=>{
   const x=X(e.id),ms=MT().filter(m=>m.ev===e.id&&m.st!=="up").sort((a,b)=>(b.c||b.at)-(a.c||a.at)),o=openL.has(e.id),n=ms.filter(m=>m.st==="live").length;
   const done=!!(x&&x.st==="done"),on=!done&&(n>0||(x&&x.st==="live")),fin=!on&&!done&&ms.length&&MT().filter(m=>m.ev===e.id).every(m=>m.st==="done");
   const tag=done?`<i class="kd kdone">COMPLETED</i>`:on?`<i class="kl">LIVE</i>`:fin?`<i class="kd kfin">FINAL</i>`:"";   // marked Completed in the scoring site: no LIVE tag any more
-  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x,n>1?`${n} live matches`:"")}</div>${tag}<b class="kar" aria-hidden="true">▾</b></button>${done?`<div class="klw">${winLine(x,e.id)}</div>`:""}`+
+  return `<div class="klv${o?" o":""}" id="kl-${e.id}"><button class="klh" data-lv="${e.id}" aria-expanded="${o}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x,n>1?`${n} live matches`:"")}</div>${tag}<b class="kar" aria-hidden="true">▾</b></button>${done||x&&x.race&&x.res.length?`<div class="klw">${winLine(x,e.id)}</div>`:""}`+
    (o?`<div class="klb">${ms.length?liveMatches(e,ms):done?pointsOnly(x,e.id):!on&&MT().some(m=>m.ev===e.id)?none("The match scores will show here once the matches begin."):liveBody(e)}<div class="kmf">${done?shareBtn(e.id):""}<button class="kmo" data-evd="${e.id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`;
  }
  /* an opened event's matches: All / Men / Women (when there are several divisions and a few matches), one Open fixture link,
@@ -155,7 +156,7 @@ const LV=(()=>{
   if(!l.length)return"";
   return `<div class="sub ksub">LATEST RESULTS</div>`+l.map(({id,m})=>{
    if(m){const i=EKM.info(m);return `<button class="it kbt klr" data-ev="${id}">${thA(id)}<div><h3>${esc(nmOf(id))} · ${esc(mtTitle(m))}</h3><p>${esc(i.hidden?"Score hidden":i.text||EKM.line(m))}</p></div><i class="ka" aria-hidden="true">›</i></button>`}
-   const x=D.ev[id],p=x.winner.length||!EK.byId[id]?null:positions(x,id),w=p?Object.keys(p).filter(n=>p[n][0]==="1st"):x.winner;
+   const x=D.ev[id],p=x.race||x.winner.length||!EK.byId[id]?null:positions(x,id),w=x.race?[]:p?Object.keys(p).filter(n=>p[n][0]==="1st"):x.winner;   // Swimming: no single winner, the points instead
    // no winner to name (cheering, surprise events, points by hand): who got the points, the most first
    const t=Object.assign({},x.tp);(x.adj||[]).forEach(a=>t[a.n]=(t[a.n]||0)+a.pts);const gl=Object.keys(t).filter(n=>t[n]).sort((a,b)=>t[b]-t[a]);
    const got=gl.slice(0,3).map(n=>esc(shn(n))+" "+sgn(t[n])).join(" · ")+(gl.length>3?` · +${gl.length-3} more`:"");
@@ -241,7 +242,19 @@ const LV=(()=>{
  /* a result completed in the last 6 hours, with every winner known, gets the crown-and-confetti reveal once on each phone
     (two at most per visit: any more just get the gold sweep, so it stays special) */
  const celKey=(id,w)=>id+":"+w.map(([,n])=>n).join("|");
+ /* Swimming (x.race: each division is a race): RESULTS BY RACE, a dropdown of the races and the chosen race's 1st, 2nd, 3rd */
+ const raceSel={};
+ const raceHas=(x,d)=>x.res.some(r=>r.d===d);
+ const raceCur=(x,id)=>{const R=x.div||[];return R.includes(raceSel[id])?raceSel[id]:R.find(d=>raceHas(x,d))||R[0]||""};
+ const racePod=(x,d)=>{const l=x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p);
+  return l.length?`<div class="km">`+l.map(r=>`<div class="kr kpt"><span class="kn">${EK.ord(r.p)}</span>${logo(r.n,"sm")}<div class="kpn"><b>${esc(r.n)}</b></div>${r.h?`<strong class="kph">${lockI}<small>HIDDEN</small></strong>`:`<strong>${sgn(r.pts)}<small>PTS</small></strong>`}</div>`).join("")+`</div>`:`<p class="krn">Results for this race will show here soon.</p>`};
+ function raceBox(x,id){
+  const R=x.div||[],d=raceCur(x,id),n=R.filter(r=>raceHas(x,r)).length;
+  const w1=r=>x.res.filter(q=>q.d===r&&q.p===1).map(q=>q.n?shn(q.n):"Hidden").join(", ");   // a race's winner, under its name in the list
+  return `<div class="krc" data-rc="${id}"><select data-race="${id}" data-cap="RESULTS BY RACE · ${n} OF ${R.length}" aria-label="Choose a race">${R.map(r=>`<option value="${esc(r)}"${r===d?" selected":""}${raceHas(x,r)?` data-sub="${esc("Winner · "+w1(r))}"`:` data-tag="SOON"`}>${esc(r)}</option>`).join("")}</select><div class="krp">${racePod(x,d)}</div></div>`;
+ }
  function winLine(x,id){
+  if(x.race)return raceBox(x,id);
   const w=winners(x,id);
   if(w.some(([,n])=>!n))return"";
   const cel=x.st==="done"&&w.length&&x.dn&&Date.now()-x.dn<216e5&&!celSeen(celKey(id,w))?` data-cel="${esc(celKey(id,w))}"`:"";
@@ -438,7 +451,8 @@ const LV=(()=>{
    (e.rd?`<div class="lt"><b>Results</b><span>${f(dt(e.rd),{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>`:`<div class="lt"><b>Time</b><span>${esc(tmOf(e,x)||"To be announced")}</span></div>`)+
    `<div class="lt"><b>Venue</b><span>${esc(vnOf(e,x)||(e.c===5?"Online":"To be announced"))}</span></div>`;
   const sb=EK.subs(e.n);
-  if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const r=x&&x.sub&&(x.sub[s.k]||s.o&&x.sub[s.o]),t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
+  if(sb)h+=sb.map(g=>`<div class="sub">${esc((g.g||"Events").toUpperCase())}</div>`+g.l.map(s=>{const q=x&&x.race?x.res.filter(p=>p.d===s.k).sort((a,b)=>a.p-b.p):null;   // Swimming: each race's own placings
+   const r=q?q.map(p=>({n:p.n,h:p.h&&!p.n})):x&&x.sub&&(x.sub[s.k]||s.o&&x.sub[s.o]),t=r&&r.some(p=>p.n||p.h)?r.map((p,i)=>p.n||p.h?EK.ord(q?q[i].p:i+1)+" "+(p.h?"Hidden":p.n):"").filter(Boolean).join(" · "):"";
    return `<div class="ksr"><b>${esc(s.k)}</b>${t?`<small>${esc(t)}</small>`:""}</div>`}).join("")).join("");
   const ms=MT().filter(m=>m.ev===id),nl=ms.filter(m=>m.st==="live").length;   // the matches themselves are on the LIVE tab
   if(ms.length)h+=`<div class="sub">MATCHES</div><button class="op kgo" data-golive="${id}"><span class="kgt">VIEW ${ms.length} MATCH${ms.length===1?"":"ES"} ON LIVE${nl?`<i class="kl">${nl} LIVE</i>`:""}</span><span>›</span></button>`;
@@ -565,6 +579,8 @@ const LV=(()=>{
  }
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fxOpenK)fxClose()});
  // another event from the list: the same division if it has one (Men stays Men), else its first
+ document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("select[data-race]");if(!s||!D)return;const id=s.dataset.race,x=D.ev[id];if(!x)return;
+  raceSel[id]=s.value;document.querySelectorAll(`.krc[data-rc="${id}"]`).forEach(b=>{b.querySelector(".krp").innerHTML=racePod(x,s.value);const o=b.querySelector("select");if(o!==s)o.value=s.value})});   // RESULTS BY RACE: the chosen race, wherever it shows
  document.addEventListener("change",e=>{const s=e.target.closest&&e.target.closest("#lv [data-fxsel]");if(!s)return;
   const l=fxList().filter(t=>t.ev===s.value),cu=KT().find(t=>t.id===fxSel);fxSel=((cu&&l.find(t=>t.div===cu.div))||l[0]||{}).id||fxSel;renderLive()});
 

@@ -12,6 +12,7 @@
      jp    true if a jackpot may be placed on this event
      qf    (optional) qualifiers: [{k, n: "Minimum Rose (1,000 roses)", pts: 75}]: every batch ticked gets the points
      nomk  (optional) true: placings only, no live scores or marks rounds on the scoring site
+     race  (optional) true: each division is one race (Swimming: div = its races from SUB in data.js), placed and scored on its own
      src   where the numbers come from; note: anything the scorer should know (assumptions are marked "To confirm")
 
    To change a rule: edit it here and open a pull request. Events already saved pick up the new card the next time
@@ -74,7 +75,10 @@ const RULES=(()=>{
   if(/\(m\/w\)/i.test(raw))o.div=MW;
   if(n==="iron man woman")o.div=["Iron-man","Iron-woman"];
   if(g==="Indoor"&&INDOOR[n]){o.div=INDOOR[n];o.note="Each category is placed separately: 1st 50, 2nd 30."+(jp?" Jackpot only on singles or doubles, never on mixed doubles.":"")}
-  if(n==="athletics"||n==="swimming"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
+  if(n==="athletics"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
+  // organisers (30 Dec 2026): swimming has no overall placing; every race is placed on its own and each gives 1st 50, 2nd 30, 3rd 20
+  if(n==="swimming"){const R=typeof EK!=="undefined"&&EK.subs&&EK.subs("Swimming");o.div=R?R.flatMap(g=>g.l.map(x=>x.k)):MW;o.race=true;o.nomk=true;
+   o.src="Simhastra · organisers’ update (30 Dec 2026): each race 1st 50, 2nd 30, 3rd 20";o.note="No overall placing: choose the 1st, 2nd and 3rd of each race. Every race gives its own points.";}
   if(n==="athletics")o.aw=aw([["Best Male Athlete",20],["Best Female Athlete",20]]);
   if(SPECIAL20[n])o.aw=aw([["Best Player (Men)",20],["Best Player (Women)",20]]);   // organisers: the special award is Best Player, one for men and one for women
   if(n==="football m w")o.aw=aw([["Golden Glove (Men)",10],["Golden Glove (Women)",10],["Golden Boot (Men)",10],["Golden Boot (Women)",10]]);   // organisers: one each for men and for women

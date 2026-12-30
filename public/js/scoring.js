@@ -27,7 +27,7 @@
      Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=16;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=17;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -63,7 +63,7 @@ function cleanEvent(x){
  if(st==="up"&&x.soon)out.soon=true;
  if(st==="done"){const t=Math.floor(+x.dn);if(t>0&&t<1e14)out.dn=t;if(x.nolv)out.nolv=true}   // when it was marked Completed (it stays on the LIVE tab, tagged COMPLETED, until that day ends) and whether that is switched off   // the UPCOMING tag on the main site’s LIVE tab; only while the event has not started
  if(x.custom)Object.assign(out,{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""});
- else if(!x.award&&str(x.ttl,60))out.ttl=str(x.ttl,60);   // an event's own name for the day (surprise events), shown after its schedule name
+ else if(!x.award){const t=str(x.ttl,60),en=str(x.en,60);if(t)out.ttl=t;if(en)out.en=en}   // ttl: a surprise event's own name for the day; en: an English name (Tamil events); both shown after the schedule name
  {const s={};Object.keys(obj(x.sub)).slice(0,60).forEach(k=>{const a=x.sub[k];if(!Array.isArray(a))return;const v=a.slice(0,3).map(n=>str(n,60));if(v.some(Boolean))s[str(k,80)]=v});
   if(Object.keys(s).length)out.sub=s}   // results of the events inside this event (e.g. 100m · Men): 1st, 2nd, 3rd; no points
  if(x.award)Object.assign(out,{award:true,name:str(x.name,100)||"Awards",cat:Number.isInteger(x.cat)&&x.cat>=0&&x.cat<10?x.cat:4});
@@ -191,7 +191,7 @@ function publicView(state,now){
   Object.keys(r.tp).forEach(n=>{if(n!==H)tp[n]=r.tp[n]});
   ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
    ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
-   ...(rec.ttl&&!rec.custom?{ttl:rec.ttl}:{}),
+   ...(rec.ttl&&!rec.custom?{ttl:rec.ttl}:{}),...(rec.en&&!rec.custom?{en:rec.en}:{}),
    ...(rec.soon&&(rec.st||"up")==="up"&&!rec.custom&&!rec.award?{soon:true}:{}),
    ...(rec.st==="done"&&!rec.custom&&!rec.award?{dn:rec.dn||rec.at||0,...(rec.nolv?{nolv:true}:{})}:{}),   // completed: shown on LIVE that day (time saved before dn existed: the last save)
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),

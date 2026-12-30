@@ -69,7 +69,7 @@ const teamOpts=(v,blank,sp,div)=>`<option value="">${blank||"—"}</option>`+TNs
 const TNs=(sp,div)=>{const q=sp&&SQUADS[sp];if(!q||(q.div&&div!==q.div))return TN.slice();const k=Object.keys(q.t);return TN.flatMap(n=>n===q.in?k:[n])};
 const sqHint=(sp,div)=>{const q=sp&&SQUADS[sp];return q&&(!q.div||div===q.div)?`<p class="hint">${esc(Object.keys(q.t).join(" and "))} are SOS’s two teams here. Whichever of them finishes 1st, 2nd or 3rd, the placing and its points go to ${esc(q.in)}.</p>`:""};
 const meta=(id,rec)=>{
- const e=EK.byId[id];if(e){const t=EK.surEv(e)&&(rec||S.ev[id]||{}).ttl;return{name:nm(e)+(t?" · "+t:""),cat:EK.cat(e),d:e.d,t:e.t,c:e.c}}   // a surprise event: its own name after it
+ const e=EK.byId[id];if(e){const r=rec||S.ev[id]||{},x=[r.en||EK.en(e),EK.surEv(e)&&r.ttl].filter(Boolean);return{name:nm(e)+x.map(v=>" · "+v).join(""),cat:EK.cat(e),d:e.d,t:e.t,c:e.c}}   // its English name (Tamil events) and a surprise event's own name after it
  const a=RULES.awardById[id];if(a)return{name:a.name,cat:CATS[a.c].n+" · Overall awards",d:"",t:"",c:a.c};
  const sl=slotOf(id);if(sl)return sl.g==="bmc"?{name:sl.name,cat:"Batch Money Collection",d:"",t:"",c:4}:{name:sl.name,title:SLNAME[sl.g],cat:dlong(sl.date),d:"",t:"",c:4};
  if(isSur(id)){rec=rec||S.ev[id]||{};return{name:rec.name||"Surprise Event",cat:"Surprise Event"+(rec.date?" · "+dlong(rec.date):""),d:rec.date||"",t:"",c:4}}
@@ -271,7 +271,7 @@ const hrow=(id,chip,title,sub,tail)=>`<button class="pe hr" data-pick="${esc(id)
 const fold=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9\u0900-\u0dff]+/g," ").trim();
 function searchHTML(q){
  q=fold(q);if(!q)return"";const M=slotMap();
- const items=[...EK.order.map(e=>({id:e.id,t:nm(e),s:EK.cat(e)+" · "+dparts(e.d).dm,k:fold(nm(e)+" "+EK.cat(e))})),
+ const items=[...EK.order.map(e=>({id:e.id,t:nm(e),s:EK.cat(e)+" · "+dparts(e.d).dm,k:fold(nm(e)+" "+EK.en(e)+" "+EK.cat(e))})),   // Tamil events are found by their English name too
   ...deckList().map(id=>({id,t:deckNm(S.ev[id])||"The Royal Deck",s:"The Royal Deck"+(S.ev[id].date?" · "+dparts(S.ev[id].date).dm:""),k:fold(deckNm(S.ev[id])+" the royal deck")})),
   ...RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return{id:a.id,t:c,s:"Overall awards"+(w?" · "+w:""),k:fold(a.name+" overall awards")}}),
   ...SLOTS.filter(x=>x.g==="bmc").map(x=>({id:M.of[x.id],t:x.name,s:"Points by hand",k:fold(x.name)})),
@@ -400,6 +400,7 @@ function shHTML(r,c,d,i){
 function cardHTML(r){
  const c=r.card,D=EKS.divsOf(c),multi=c.div.length>0,mar=c.mode==="marathon";
  let h=`<div class="card sc" data-sec="sc" data-lab="Scoring"><h3>Scoring card <small>placings and points</small></h3><p class="src">${esc(c.src)}</p>${c.note?`<p class="note">${esc(c.note)}</p>`:""}`;
+ if(EK.en(EK.byId[cur.id]))h+=`<label class="row ttl"><span>English name <small>on the main site after ${esc(nm(EK.byId[cur.id]))}</small></span><input data-f="en" maxlength="60" value="${esc(r.en||EK.en(EK.byId[cur.id]))}" placeholder="${esc(EK.en(EK.byId[cur.id]))}" aria-label="English name"></label>`;
  if(EK.surEv(EK.byId[cur.id]))h+=`<label class="row ttl"><span>Name of this surprise event <small>on the main site after ${esc(nm(EK.byId[cur.id]))}</small></span><input data-f="ttl" maxlength="60" value="${esc(r.ttl||"")}" placeholder="e.g. Blind Date with a Book" aria-label="Name of this surprise event"></label>`;
  if(c.mode==="none")h+=`<p class="hint">This event gives no points. If a team should still gain or lose points, use <b>Adjust scores</b>.</p>`;
  if((c.mode==="place"||mar)&&c.pts.length){
@@ -566,6 +567,7 @@ function field(t){
  else if(f==="sc"){const x=r.rounds[i];x.sc=x.sc||{};if(numv===null)delete x.sc[n];else x.sc[n]=numv}
  else if(f==="res"){r.res[d][+t.dataset.i]=v;setDirty(true);return renderEvent()}
  else if(f==="sh")r.sh[d][+t.dataset.i][+t.dataset.j]=v;
+ else if(f==="en"){const w=v.trim(),dflt=EK.en(EK.byId[cur.id]);if(w&&w!==dflt)r.en=w;else delete r.en;const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=meta(cur.id,r).name}   // empty or the usual one: the usual English name
  else if(f==="ttl"){r.ttl=v.trim();const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=meta(cur.id,r).name}
  else if(f==="aw"){if(v)r.aw[t.dataset.k]=v;else delete r.aw[t.dataset.k]}
  else if(f==="dp"){if(numv===null)delete r.dp[n];else r.dp[n]=numv}

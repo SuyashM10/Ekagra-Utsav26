@@ -959,3 +959,19 @@ test("Swimming: every race is placed on its own (50/30/20 each), no overall plac
   assert.equal(v.res.length, 6);
   assert.ok(v.lines.some((l) => l.n === "Kyros" && l.label === "3rd · 4 × 25-metre mixed relay"));
 });
+
+test("Tamil literature: every event has an English name; three events moved to Day 1; surprise events 30/20/10; an English name typed on the score site is published", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const T = EK.order.filter((e) => e.c === 2 && e.s === 2);
+  assert.equal(T.length, 16);
+  T.forEach((e) => assert.ok(EK.en(e), e.n));
+  assert.equal(EK.en(EK.order.find((e) => e.n === "கவியருவி")), "Kaviyaruvi");
+  assert.equal(EK.en(EK.order.find((e) => e.n === "IN A HEARTBEAT")), "");
+  for (const n of ["கண்ணில் படும்… கருத்தில் பிடி!", "கண்டுபிடி பார்க்கலாம்", "புதுசா இருக்கே – 3"]) assert.equal(EK.order.find((e) => e.n === n).d, "2026-12-30", n);
+  for (const n of ["புதுசா இருக்கே – 1", "புதுசா இருக்கே – 2", "புதுசா இருக்கே – 3"]) assert.deepEqual(plain(RULES.cardFor(EK.order.find((e) => e.n === n)).pts), [30, 20, 10], n);
+  assert.deepEqual(plain(RULES.cardFor(EK.order.find((e) => e.n === "கவியருவி")).pts), [50, 30, 20]);
+  const e = EK.order.find((x) => x.n === "கவியருவி");
+  const rec = EKS.cleanEvent({ st: "done", en: " Kavi Aruvi ", card: RULES.cardFor(e), res: { "": ["Centaurians", "Valerians", "Zephyrians"] }, teams: [], rounds: [] });
+  assert.equal(rec.en, "Kavi Aruvi");
+  assert.equal(EKS.publicView({ ev: { [e.id]: rec } }).ev[e.id].en, "Kavi Aruvi");
+});

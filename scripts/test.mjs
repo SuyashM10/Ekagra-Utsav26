@@ -220,7 +220,8 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 30]);
   for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
   assert.deepEqual(cardOf("Iron-man/woman").pts, [50, 30, 20], "Iron-man/woman");   // organisers, 25 Dec: a 3rd place of 20
-  for (const n of ["Cheerleading", "Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
+  for (const n of ["Cheerleading", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
+  assert.deepEqual(cardOf("Swimming").pts, [30, 20, 10]);   // each race (organisers, 30 Dec)
   // organisers, 26 Dec: indoor games give 1st 50, 2nd 30, placed separately per category
   const S5 = ["Men’s singles", "Men’s doubles", "Women’s singles", "Women’s doubles", "Mixed doubles"];
   for (const [n, d] of [["Table Tennis", S5], ["Badminton", S5], ["Carrom", S5], ["Pickleball", ["Men’s doubles", "Women’s doubles", "Mixed doubles"]], ["Chess", ["Men’s singles", "Women’s singles"]]]) {

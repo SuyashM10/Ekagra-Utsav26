@@ -41,7 +41,11 @@ const EK=(()=>{
  /* LIVE days, switched on in the scoring site: a whole day of Akshara, Kalakrithi or Alankara (Day 1, 2… by date), or a Simhastra
     group (Indoor events, Athletics, Esports), shown on the LIVE tab as one section listing that day's events. k is saved in the settings. */
  const days=[];
- [[2,"Akshara"],[0,"Kalakrithi"],[1,"Alankara"]].forEach(([c,n])=>[...new Set(order.filter(e=>e.c===c).map(e=>e.d))].sort().forEach((d,i)=>
+ /* Akshara: one live day per literature section and date (Carré Noir · Day 1, साहित्य · Day 1, வாகை சூடவா · Day 1…), the earliest date first */
+ {const sec=typeof CATS!=="undefined"&&CATS[2]&&CATS[2].sec||[],A=order.filter(e=>e.c===2),L=[];
+  sec.forEach((s,si)=>{const l=A.filter(e=>String(e.s)===String(si));[...new Set(l.map(e=>e.d))].sort().forEach((d,i)=>L.push({k:"c2s"+si+"d"+(i+1),n:s.n,day:"Day "+(i+1),c:2,s:si,d,ids:l.filter(e=>e.d===d).map(e=>e.id)}))});
+  L.sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s).forEach(x=>days.push(x))}
+ [[0,"Kalakrithi"],[1,"Alankara"]].forEach(([c,n])=>[...new Set(order.filter(e=>e.c===c).map(e=>e.d))].sort().forEach((d,i)=>
   days.push({k:"c"+c+"d"+(i+1),n,day:"Day "+(i+1),c,d,ids:order.filter(e=>e.c===c&&e.d===d).map(e=>e.id)})));
  [["indoor","Indoor events",e=>e.c===3&&e.g==="Indoor"],["athletics","Athletics",e=>e.c===3&&/^athletics$/i.test(e.n)],["esports","Esports",e=>e.c===3&&e.g==="Esports"]].forEach(([k,n,f])=>{
   const l=order.filter(f);if(l.length)days.push({k,n,day:"",c:3,d:l[0].d,ids:l.map(e=>e.id)})});

@@ -777,3 +777,11 @@ button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
 .krp{margin-top:8px}.krp .km{margin:0}
 .krp .kr .kn{min-width:34px;font-family:var(--cz);font-size:12px;letter-spacing:.08em;color:var(--gold2)}
 .krn{margin:6px 2px;font-size:13px;color:#b3a595;font-style:italic}
+
+/* ---------- live days: a completed event stays in its day (name and winner; tapped, its top three) ---------- */
+.kdr{border-bottom:1px solid #1f1519}.kdr:last-child{border-bottom:0}.kdr .kdi{border-bottom:0}
+.kdi.kdd span em{display:block;margin-top:2px;font-family:var(--nu);font-style:normal;font-size:11px;letter-spacing:.03em;color:var(--gold2)}
+.kdi.kdd>i{transition:transform .2s}.kdr.o .kdi.kdd>i{transform:rotate(180deg)}
+.kdi b.kl{flex:none;margin-left:0;font-size:9px;padding:1px 6px}
+.kdp{padding:0 0 8px}.kdp .km{margin:4px 0 0}.kdp .kmf{margin-top:8px}
+.kdp .kr .kn{min-width:34px;font-family:var(--cz);font-size:12px;letter-spacing:.08em;color:var(--gold2)}

@@ -483,7 +483,9 @@ test("Enigma: an event placed by points gives every team's placing (the hidden t
 test("live days: the days and groups, settings keep them, they go off after the day (India time)", () => {
   const read = (p) => fs.readFileSync(path.join(root, "public", p), "utf8");
   const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
-  assert.deepEqual(Array.from(EK.days, (x) => x.k), ["c2d1", "c2d2", "c0d1", "c0d2", "c0d3", "c1d1", "c1d2", "indoor", "athletics", "esports"]);
+  assert.deepEqual(Array.from(EK.days, (x) => x.k), ["c2s0d1", "c2s1d1", "c2s2d1", "c2s0d2", "c2s1d2", "c2s2d2", "c0d1", "c0d2", "c0d3", "c1d1", "c1d2", "indoor", "athletics", "esports"]);
+  assert.deepEqual(Array.from(EK.days.filter((x) => x.c === 2), (x) => x.n + " · " + x.day), ["Carré Noir · Day 1", "साहित्य · Day 1", "வாகை சூடவா · Day 1", "Carré Noir · Day 2", "साहित्य · Day 2", "வாகை சூடவா · Day 2"]);   // literature: one per section
+  assert.equal(EK.days.filter((x) => x.c === 2).reduce((n, x) => n + x.ids.length, 0), EK.order.filter((e) => e.c === 2).length);
   EK.days.forEach((x) => { assert.ok(x.ids.length > 0); x.ids.forEach((id) => assert.equal(EK.byId[id].d, x.d)); });
   const on = Date.parse("2026-12-30T10:00:00+05:30");
   assert.equal(EK.dayOn({ c2d1: on }, "c2d1", Date.parse("2026-12-30T23:30:00+05:30")), true);

@@ -27,7 +27,7 @@
      Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=15;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=16;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -41,10 +41,10 @@ function cleanCard(c){
  if(!c||typeof c!=="object")return null;
  const mode=["place","direct","none","marathon"].includes(c.mode)?c.mode:"place";
  const pts=(Array.isArray(c.pts)?c.pts:[]).slice(0,12).map(v=>{const n=cleanNum(v);return n===null?0:n});
- const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,6).map(d=>str(d,20)).filter(Boolean))];   // up to 6 (indoor games: 5 categories)
+ const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,8).map(d=>str(d,48)).filter(Boolean))];   // up to 8 (indoor games: 5 categories; swimming: 6 races, named in full)
  const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
  const qf=(Array.isArray(c.qf)?c.qf:[]).slice(0,6).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);   // every batch ticked gets the points
- return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{},c.nomk?{nomk:true}:{});
+ return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{},c.nomk?{nomk:true}:{},c.race?{race:true}:{});
 }
 const divsOf=card=>card&&card.div&&card.div.length?card.div:[""];
 function cleanEvent(x){
@@ -196,7 +196,7 @@ function publicView(state,now){
    ...(rec.st==="done"&&!rec.custom&&!rec.award?{dn:rec.dn||rec.at||0,...(rec.nolv?{nolv:true}:{})}:{}),   // completed: shown on LIVE that day (time saved before dn existed: the last save)
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),
    ...(rec.sub?{sub:Object.fromEntries(Object.keys(rec.sub).map(k=>[k,rec.sub[k].map(n=>({n:n||""}))]))}:{}),   // placings only: shown with Enigma on too
-   mode:rec.card?rec.card.mode:"old",div:rec.card?rec.card.div:[],
+   mode:rec.card?rec.card.mode:"old",div:rec.card?rec.card.div:[],...(rec.card&&rec.card.race?{race:1}:{}),   // race: each division is a race (Swimming)
    rounds:(rec.rounds||[]).map(x=>({name:x.name||"",time:x.time||"",live:!!x.live})),
    rows:shown.map(x=>({n:x.n,time:x.time,sc:x.sc,total:x.total,has:x.has,rank:x.rank,pts:x.pts}))
     .concat(hid.map(x=>({n:x.n,h:1,time:x.time,rank:x.rank,sc:x.sc.map(v=>v==="x"?"x":null)}))),     // its placing and which rounds it plays in, never its marks

@@ -770,3 +770,10 @@ button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
 
 /* a surprise event's own name for the day, after its schedule name */
 .ttn{color:var(--gold2)}
+
+/* ---------- Swimming: RESULTS BY RACE (a dropdown of the races, then the chosen race's 1st, 2nd, 3rd) ---------- */
+.krc{margin:10px 0 4px}
+.krc .ddb{width:100%}
+.krp{margin-top:8px}.krp .km{margin:0}
+.krp .kr .kn{min-width:34px;font-family:var(--cz);font-size:12px;letter-spacing:.08em;color:var(--gold2)}
+.krn{margin:6px 2px;font-size:13px;color:#b3a595;font-style:italic}

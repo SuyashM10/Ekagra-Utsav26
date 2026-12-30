@@ -944,3 +944,16 @@ test("Literature: Carré Noir surprise events are 30/20/10; the Tamil debate fin
   assert.equal(EKS.publicView({ ev: { [ev("SURPRISE EVENT I").id]: rec } }).ev[ev("SURPRISE EVENT I").id].ttl, "Blind Date with a Book");
   assert.equal(EKS.cleanEvent({ custom: true, name: "X", ttl: "Y", card: RULES.directCard() }).ttl, undefined);
 });
+
+test("Swimming: every race is placed on its own (50/30/20 each), no overall placing; the public view marks it as races", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const e = EK.order.find((x) => x.n === "Swimming"), c = EKS.cleanCard(RULES.cardFor(e));
+  assert.deepEqual(plain(c.div), ["25-metre stroke event · Men", "25-metre freestyle · Women", "50-metre freestyle · Men", "2 × 50-metre relay · Men", "2 × 25-metre relay · Women", "4 × 25-metre mixed relay"]);
+  assert.equal(c.race, true); assert.equal(c.jp, false); assert.deepEqual(plain(c.pts), [50, 30, 20]);
+  const rec = EKS.cleanEvent({ st: "done", card: c, res: { "25-metre stroke event · Men": ["Zephyrians", "Centaurians", "Valerians"], "4 × 25-metre mixed relay": ["Centaurians", "Zephyrians", "Kyros"] }, teams: [], rounds: [] });
+  const v = EKS.publicView({ ev: { [e.id]: rec } }).ev[e.id];
+  assert.equal(v.race, 1);
+  assert.deepEqual(plain(v.tp), { Zephyrians: 80, Centaurians: 80, Valerians: 20, Kyros: 20 });
+  assert.equal(v.res.length, 6);
+  assert.ok(v.lines.some((l) => l.n === "Kyros" && l.label === "3rd · 4 × 25-metre mixed relay"));
+});

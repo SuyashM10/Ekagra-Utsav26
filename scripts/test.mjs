@@ -968,6 +968,7 @@ test("Tamil literature: every event has an English name; three events moved to D
   assert.equal(EK.en(EK.order.find((e) => e.n === "கவியருவி")), "Kaviyaruvi");
   assert.equal(EK.en(EK.order.find((e) => e.n === "IN A HEARTBEAT")), "");
   for (const n of ["கண்ணில் படும்… கருத்தில் பிடி!", "கண்டுபிடி பார்க்கலாம்", "புதுசா இருக்கே – 3"]) assert.equal(EK.order.find((e) => e.n === n).d, "2026-12-30", n);
+  for (const n of ["கருத்துக் கச்சேரி", "செய்தி வாசித்தல்"]) assert.equal(EK.order.find((e) => e.n === n).d, "2026-12-31", n);
   for (const n of ["புதுசா இருக்கே – 1", "புதுசா இருக்கே – 2", "புதுசா இருக்கே – 3"]) assert.deepEqual(plain(RULES.cardFor(EK.order.find((e) => e.n === n)).pts), [30, 20, 10], n);
   assert.deepEqual(plain(RULES.cardFor(EK.order.find((e) => e.n === "கவியருவி")).pts), [50, 30, 20]);
   const e = EK.order.find((x) => x.n === "கவியருவி");

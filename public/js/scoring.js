@@ -27,7 +27,7 @@
      Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=14;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=15;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -44,7 +44,7 @@ function cleanCard(c){
  const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,6).map(d=>str(d,20)).filter(Boolean))];   // up to 6 (indoor games: 5 categories)
  const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
  const qf=(Array.isArray(c.qf)?c.qf:[]).slice(0,6).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);   // every batch ticked gets the points
- return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{});
+ return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{},c.nomk?{nomk:true}:{});
 }
 const divsOf=card=>card&&card.div&&card.div.length?card.div:[""];
 function cleanEvent(x){
@@ -63,6 +63,7 @@ function cleanEvent(x){
  if(st==="up"&&x.soon)out.soon=true;
  if(st==="done"){const t=Math.floor(+x.dn);if(t>0&&t<1e14)out.dn=t;if(x.nolv)out.nolv=true}   // when it was marked Completed (it stays on the LIVE tab, tagged COMPLETED, until that day ends) and whether that is switched off   // the UPCOMING tag on the main site’s LIVE tab; only while the event has not started
  if(x.custom)Object.assign(out,{custom:true,name:str(x.name,80)||"Points",date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:""});
+ else if(!x.award&&str(x.ttl,60))out.ttl=str(x.ttl,60);   // an event's own name for the day (surprise events), shown after its schedule name
  {const s={};Object.keys(obj(x.sub)).slice(0,60).forEach(k=>{const a=x.sub[k];if(!Array.isArray(a))return;const v=a.slice(0,3).map(n=>str(n,60));if(v.some(Boolean))s[str(k,80)]=v});
   if(Object.keys(s).length)out.sub=s}   // results of the events inside this event (e.g. 100m · Men): 1st, 2nd, 3rd; no points
  if(x.award)Object.assign(out,{award:true,name:str(x.name,100)||"Awards",cat:Number.isInteger(x.cat)&&x.cat>=0&&x.cat<10?x.cat:4});
@@ -73,6 +74,10 @@ function cleanEvent(x){
    const j=obj(obj(x.jp)[d]),t=[...new Set((Array.isArray(j.t)?j.t:[]).map(n=>str(n,60)).filter(Boolean))].slice(0,16);
    jp[d]={t,dd:t.includes(j.dd)?j.dd:"",ff:t.includes(j.ff)?j.ff:""}});
   out.res=res;if(card.jp)out.jp=jp;
+  if(card.mode==="place"){   // shared placings: sh[d][i] = the other batches that share place i+1 with res[d][i] (each gets that place's points)
+   const sh={};D.forEach(d=>{const a=Array.isArray(obj(x.sh)[d])?x.sh[d]:[];const v=Array.from({length:len},(_,i)=>res[d][i]?[...new Set((Array.isArray(a[i])?a[i]:[]).map(n=>str(n,60)).filter(n=>n&&n!==res[d][i]))].slice(0,4):[]);
+    if(v.some(l=>l.length))sh[d]=v});
+   if(Object.keys(sh).length)out.sh=sh}
   out.aw={};card.aw.forEach(a=>{const v=str(obj(x.aw)[a.k],60);if(v)out.aw[a.k]=v});
   if(card.qf){out.qf={};card.qf.forEach(q=>{const l=[...new Set((Array.isArray(obj(x.qf)[q.k])?x.qf[q.k]:[]).map(n=>str(n,60)).filter(Boolean))].slice(0,16);if(l.length)out.qf[q.k]=l})}
   if(card.mode==="direct"){out.dp={};Object.keys(obj(x.dp)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(x.dp[k]);if(n&&v!==null)out.dp[n]=v})}
@@ -116,9 +121,11 @@ function computeEvent(rec,cfg){
  const c=rec.card;
  if(c){
   const D=divsOf(c),multi=c.div.length>0,R=d=>obj(rec.res)[d]||[];
+  const SH=(d,i)=>c.mode==="place"&&R(d)[i]?((obj(rec.sh)[d]||[])[i]||[]).filter(n=>n&&n!==R(d)[i]):[];   // batches sharing that place
+  const AT=(d,i)=>R(d)[i]?[R(d)[i],...SH(d,i)]:[];   // everyone in place i+1
   if(c.mode==="place"||c.mode==="marathon"){
-   D.forEach(d=>R(d).forEach((n,i)=>{if(!n)return;const p=c.pts[i]||0;res.push({d,p:i+1,n,pts:p});line(n,ord(i+1)+(multi?" · "+d:""),p,"place")}));
-   winner=[...new Set(D.map(d=>R(d)[0]).filter(Boolean))];
+   D.forEach(d=>R(d).forEach((n,i)=>{if(!n)return;const p=c.pts[i]||0;AT(d,i).forEach(m=>{res.push({d,p:i+1,n:m,pts:p});line(m,ord(i+1)+(SH(d,i).length?" (shared)":"")+(multi?" · "+d:""),p,"place")})}));
+   winner=[...new Set(D.flatMap(d=>AT(d,0)))];
   }
   if(c.mode==="marathon"&&rec.mx){const m=rec.mx;if(m.b30)line(m.b30,"Most finishers within 30 min",30,"extra");Object.keys(obj(m.att)).forEach(n=>line(n,"Attendance "+m.att[n]+"%",m.att[n],"extra"))}
   if(c.mode==="direct")Object.keys(obj(rec.dp)).forEach(n=>line(n,"Points",rec.dp[n],"direct"));
@@ -127,11 +134,12 @@ function computeEvent(rec,cfg){
   // Jackpot (Imperium Royale rulebook): the winner gets +50 for its own jackpot, +100 with Double Dhamaka. If the winner had no
   // jackpot here, a losing team's jackpot (+50, never doubled) goes to the winner, unless that team used Fortune's Flip
   // (it moves the jackpot to a later event instead). Several jackpots on one event still give a single jackpot.
-  if(c.jp)D.forEach(d=>{const j=obj(obj(rec.jp)[d]),t=Array.isArray(j.t)?j.t:[],W=R(d)[0],sfx=multi?" · "+d:"";
-   if(!W||!t.length)return;
-   if(t.includes(W))line(W,(j.dd===W?"Jackpot (Double Dhamaka)":"Jackpot")+sfx,j.dd===W?100:50,"jackpot");
-   else{const lost=t.filter(x=>x!==j.ff);if(lost.length)line(W,"Jackpot from "+lost.join(", ")+sfx,50,"jackpot")}});
-  if(!multi&&c.mode==="place"&&R("").some(Boolean)){const a=R("");rows.forEach(r=>{const i=a.indexOf(r.n);r.rank=i>=0?i+1:null})}   // placings set: they rank the marks table
+  // A shared 1st place: each batch in it counts as the winner.
+  if(c.jp)D.forEach(d=>{const j=obj(obj(rec.jp)[d]),t=Array.isArray(j.t)?j.t:[],sfx=multi?" · "+d:"";
+   if(!R(d)[0]||!t.length)return;
+   AT(d,0).forEach(W=>{if(t.includes(W))line(W,(j.dd===W?"Jackpot (Double Dhamaka)":"Jackpot")+sfx,j.dd===W?100:50,"jackpot");
+    else{const lost=t.filter(x=>x!==j.ff&&!AT(d,0).includes(x));if(lost.length)line(W,"Jackpot from "+lost.join(", ")+sfx,50,"jackpot")}})});
+  if(!multi&&c.mode==="place"&&R("").some(Boolean)){const a=R("");rows.forEach(r=>{const i=a.findIndex((n,k)=>AT("",k).includes(r.n));r.rank=i>=0?i+1:null})}   // placings set: they rank the marks table
 
   else if(!multi){const s=rows.filter(r=>r.has).sort((a,b)=>b.total-a.total);s.forEach((r,i)=>{r.rank=i&&s[i-1].total===r.total?s[i-1].rank:i+1})}
  } else {
@@ -183,6 +191,7 @@ function publicView(state,now){
   Object.keys(r.tp).forEach(n=>{if(n!==H)tp[n]=r.tp[n]});
   ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
    ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
+   ...(rec.ttl&&!rec.custom?{ttl:rec.ttl}:{}),
    ...(rec.soon&&(rec.st||"up")==="up"&&!rec.custom&&!rec.award?{soon:true}:{}),
    ...(rec.st==="done"&&!rec.custom&&!rec.award?{dn:rec.dn||rec.at||0,...(rec.nolv?{nolv:true}:{})}:{}),   // completed: shown on LIVE that day (time saved before dn existed: the last save)
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),

@@ -767,3 +767,6 @@ button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
 .kpt strong.kph .klk{width:16px;height:16px;vertical-align:0}
 .kpt strong.kph small{font-size:8.5px;letter-spacing:.14em;margin:0}
 .jwc em .klk,.jwr strong .klk{width:13px;height:13px;vertical-align:-1px}
+
+/* a surprise event's own name for the day, after its schedule name */
+.ttn{color:var(--gold2)}

@@ -69,7 +69,7 @@ const teamOpts=(v,blank,sp,div)=>`<option value="">${blank||"—"}</option>`+TNs
 const TNs=(sp,div)=>{const q=sp&&SQUADS[sp];if(!q||(q.div&&div!==q.div))return TN.slice();const k=Object.keys(q.t);return TN.flatMap(n=>n===q.in?k:[n])};
 const sqHint=(sp,div)=>{const q=sp&&SQUADS[sp];return q&&(!q.div||div===q.div)?`<p class="hint">${esc(Object.keys(q.t).join(" and "))} are SOS’s two teams here. Whichever of them finishes 1st, 2nd or 3rd, the placing and its points go to ${esc(q.in)}.</p>`:""};
 const meta=(id,rec)=>{
- const e=EK.byId[id];if(e)return{name:nm(e),cat:EK.cat(e),d:e.d,t:e.t,c:e.c};
+ const e=EK.byId[id];if(e){const t=EK.surEv(e)&&(rec||S.ev[id]||{}).ttl;return{name:nm(e)+(t?" · "+t:""),cat:EK.cat(e),d:e.d,t:e.t,c:e.c}}   // a surprise event: its own name after it
  const a=RULES.awardById[id];if(a)return{name:a.name,cat:CATS[a.c].n+" · Overall awards",d:"",t:"",c:a.c};
  const sl=slotOf(id);if(sl)return sl.g==="bmc"?{name:sl.name,cat:"Batch Money Collection",d:"",t:"",c:4}:{name:sl.name,title:SLNAME[sl.g],cat:dlong(sl.date),d:"",t:"",c:4};
  if(isSur(id)){rec=rec||S.ev[id]||{};return{name:rec.name||"Surprise Event",cat:"Surprise Event"+(rec.date?" · "+dlong(rec.date):""),d:rec.date||"",t:"",c:4}}
@@ -92,9 +92,11 @@ function prepare(id,r){
  const D=EKS.divsOf(c),len=c.mode==="place"||c.mode==="marathon"?c.pts.length:0;
  r.res=r.res||{};D.forEach(d=>{const a=Array.isArray(r.res[d])?r.res[d]:[];r.res[d]=Array.from({length:len},(_,i)=>a[i]||"")});
  r.aw=r.aw||{};r.jp=r.jp||{};D.forEach(d=>{const j=r.jp[d]||{};r.jp[d]={t:Array.isArray(j.t)?j.t:[],dd:j.dd||"",ff:j.ff||""}});
+ {const o=r.sh||{};r.sh={};if(c.mode==="place")D.forEach(d=>{r.sh[d]=Array.from({length:len},(_,i)=>Array.isArray((o[d]||[])[i])?o[d][i].slice():[])})}   // shared placings: the other batches in each place
  r.qf=r.qf||{};(c.qf||[]).forEach(q=>{if(!Array.isArray(r.qf[q.k]))r.qf[q.k]=[]});   // qualifiers: the batches ticked
  r.dp=r.dp||{};r.mx=r.mx||{b30:"",att:{}};r.mx.att=r.mx.att||{};
  let changed=old!==null&&old!==JSON.stringify(c);
+ if(c.nomk&&((r.rounds||[]).length||(r.teams||[]).length)){if(r.at||r.rev)changed=true;r.rounds=[];r.teams=[]}   // placings only (கருத்துக் கச்சேரி – இறுதிச்சுற்று): no marks rounds
  if(old===null&&(r.at||r.rev)){   // saved before scoring cards existed: carry the result over
   const lg=EKS.computeEvent(Object.assign({},r,{card:undefined}),S.cfg);
   if(c.mode==="direct"){lg.lines.forEach(l=>{if(l.kind==="direct")r.dp[l.n]=(r.dp[l.n]||0)+l.pts});if(r.pm==="marks")r.rounds=isX(id)?[]:[{name:"Round 1",time:"",live:false,who:null,sc:{}}]}
@@ -331,7 +333,7 @@ function openEvent(id){
  let changed=prepare(id,r);delete r.at;delete r.rev;
  {const keep=n=>!n||TN.includes(n);   // and anything else that names a team not scored on its own
   Object.keys(r.dp).forEach(n=>{if(!keep(n))delete r.dp[n]});Object.keys(r.aw).forEach(k=>{if(!keep(r.aw[k]))delete r.aw[k]});Object.keys(r.mx.att).forEach(n=>{if(!keep(n))delete r.mx.att[n]});
-  if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}
+  if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.keys(r.sh||{}).forEach(d=>r.sh[d]=r.sh[d].map(l=>l.filter(n=>n&&keep(n))));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}
  {const sl=slotOf(id);if(sl){const want={custom:true,name:sl.name,date:sl.date,st:"done"};Object.keys(want).forEach(k=>{if(r[k]!==want[k]){r[k]=want[k];if(saved)changed=true}})}}   // fixed entries keep their fixed name and date
  if((isSur(id)||isDeck(id))&&(r.custom!==true||r.st!=="done")){r.custom=true;r.st="done";if(saved)changed=true}   // a surprise event or Royal Deck entry counts as soon as it is saved
  view="event";if(!/^x(surn|deckn)/.test(id)||saved)store.set(RK,JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,8)));   // a new surprise event only once saved
@@ -365,7 +367,7 @@ function renderEvent(){
   <label>Time<input data-f="time" value="${esc(r.time)}" placeholder="${esc(dv.time||e.t||"e.g. 10:00 AM – 1:00 PM")}" maxlength="60"></label>
   ${dv.time||dv.venue?`<p class="hint">Left empty, this event shows the time and venue of ${esc(ldName(dx))} (set on Today or in the day’s list).</p>`:""}`})()}
   <p class="hint">Leave Time empty to keep the time printed in the schedule.</p></div>
- ${spOf(cur.id)&&!r.rounds.some(x=>Object.keys(x.sc||{}).length||x.live)?"":`<div class="card" id="livebox" data-sec="marks" data-lab="Marks" data-def="${liveOpen?"open":"shut"}"><h3>Live scores and marks <small>optional</small></h3>
+ ${(spOf(cur.id)||r.card&&r.card.nomk)&&!r.rounds.some(x=>Object.keys(x.sc||{}).length||x.live)?"":`<div class="card" id="livebox" data-sec="marks" data-lab="Marks" data-def="${liveOpen?"open":"shut"}"><h3>Live scores and marks <small>optional</small></h3>
   <p class="hint">For the LIVE tab and to fill the placings from marks. Not needed if you only enter the result.</p>
   <h4>Teams taking part</h4>
   <div class="chips">${TN.map(n=>`<button data-act="team" data-n="${esc(n)}" class="chip ${hasTeam(n)?"on":""}" aria-pressed="${hasTeam(n)}">${esc(n)}</button>`).join("")}</div>
@@ -387,13 +389,21 @@ function subsHTML(r,G){
   G.map(g=>(g.g?`<h4>${esc(g.g)}</h4>`:"")+g.l.map(x=>{const a=S_[x.k]||[];return `<details class="sbx" data-sk="${esc(x.k)}"><summary><span class="pn"><b>${esc(x.k)}</b><small>${esc(subSum(a))}</small></span></summary>
    ${[0,1,2].map(i=>`<label class="row"><span>${EK.ord(i+1)}</span><select data-f="sub" data-k="${esc(x.k)}" data-i="${i}" aria-label="${esc(x.k)} ${EK.ord(i+1)}">${teamOpts(a[i]||"")}</select></label>`).join("")}</details>`}).join("")).join("")+`</div>`;
 }
+/* the other batches sharing place i+1 of division d (each gets that place's points), and + Shared; only once the place is filled */
+function shHTML(r,c,d,i){
+ if(c.mode!=="place"||!r.res[d][i])return"";const o=EK.ord(i+1),l=r.sh[d][i];
+ return l.map((n,j)=>`<label class="row shr"><span>${o} <small>shared</small></span><select data-f="sh" data-d="${esc(d)}" data-i="${i}" data-j="${j}" aria-label="${o} shared">${teamOpts(n)}</select><button class="shx" data-act="shdel" data-d="${esc(d)}" data-i="${i}" data-j="${j}" aria-label="Remove">×</button></label>`).join("")+
+  `<button class="shadd" data-act="shadd" data-d="${esc(d)}" data-i="${i}">+ Shared ${o}</button>`;
+}
 function cardHTML(r){
  const c=r.card,D=EKS.divsOf(c),multi=c.div.length>0,mar=c.mode==="marathon";
  let h=`<div class="card sc" data-sec="sc" data-lab="Scoring"><h3>Scoring card <small>placings and points</small></h3><p class="src">${esc(c.src)}</p>${c.note?`<p class="note">${esc(c.note)}</p>`:""}`;
+ if(EK.surEv(EK.byId[cur.id]))h+=`<label class="row ttl"><span>Name of this surprise event <small>on the main site after ${esc(nm(EK.byId[cur.id]))}</small></span><input data-f="ttl" maxlength="60" value="${esc(r.ttl||"")}" placeholder="e.g. Blind Date with a Book" aria-label="Name of this surprise event"></label>`;
  if(c.mode==="none")h+=`<p class="hint">This event gives no points. If a team should still gain or lose points, use <b>Adjust scores</b>.</p>`;
  if((c.mode==="place"||mar)&&c.pts.length){
-  h+=D.map(d=>`${multi?`<h4>${esc(d)}</h4>`:`<h4>Placings</h4>`}`+c.pts.map((p,i)=>`<label class="row"><span>${EK.ord(i+1)} <small>${EK.fmt(p)} pts</small></span><select data-f="res" data-d="${esc(d)}" data-i="${i}" aria-label="${EK.ord(i+1)}${multi?" "+esc(d):""}">${teamOpts(r.res[d][i])}</select></label>`).join("")).join("");
-  if(!multi&&r.rounds&&r.rounds.length)h+=`<button class="btn" data-act="fill">Fill placings from marks</button>`;
+  h+=D.map(d=>`${multi?`<h4>${esc(d)}</h4>`:`<h4>Placings</h4>`}`+c.pts.map((p,i)=>`<label class="row"><span>${EK.ord(i+1)} <small>${EK.fmt(p)} pts</small></span><select data-f="res" data-d="${esc(d)}" data-i="${i}" aria-label="${EK.ord(i+1)}${multi?" "+esc(d):""}">${teamOpts(r.res[d][i])}</select></label>`+shHTML(r,c,d,i)).join("")).join("")+
+   (c.mode==="place"?`<p class="hint">Two batches in the same place? Tap <b>+ Shared</b> under it: each gets that place’s points.</p>`:"");
+  if(!multi&&!c.nomk&&r.rounds&&r.rounds.length)h+=`<button class="btn" data-act="fill">Fill placings from marks</button>`;
  }
  if(mar)h+=`<h4>Bonus and attendance</h4><label class="row"><span>Most finishers within 30 min <small>30 pts</small></span><select data-f="b30">${teamOpts(r.mx.b30)}</select></label>`+
   TN.map(n=>`<label class="row"><span>${esc(n)} <small>attendance %</small></span><input type="number" inputmode="decimal" step="any" min="0" max="100" data-f="att" data-n="${esc(n)}" value="${r.mx.att[n]==null?"":r.mx.att[n]}" placeholder="%"></label>`).join("");
@@ -403,7 +413,9 @@ function cardHTML(r){
  if(c.jp){
   const JD=(()=>{const J=D.filter(d=>!/mixed/i.test(d));return J.length?J:D})();   // no jackpot on mixed doubles (rulebook)
   const jsum=JD.map(d=>(multi?d+": ":"")+(r.jp[d].t.length?r.jp[d].t.map(n=>(TEAMS.find(t=>t.n===n)||{}).sh||n).join(", "):"none")).join(" · "),jany=JD.some(d=>r.jp[d].t.length);
-  h+=`<details class="jpx"${jany||jpOpen.has(cur.id)?" open":""}><summary><span>Jackpot</span><small>${esc(jsum)}</small><i class="cv" aria-hidden="true"></i></summary>`+JD.map(d=>{const j=r.jp[d];return `<div class="jp">${multi?`<p class="jpd">${esc(d)}</p>`:""}<div class="who"><span>Placed by:</span>${TN.map(n=>`<button data-act="jpt" data-d="${esc(d)}" data-n="${esc(n)}" class="chip sm ${j.t.includes(n)?"on":""}" aria-pressed="${j.t.includes(n)}">${esc(n)}</button>`).join("")}</div>
+  const pk=EK.picks(EK.byId[cur.id]).filter(n=>TN.includes(n));   // batches that picked this event in LOTS › JACKPOTS
+  h+=`<details class="jpx"${jany||pk.length||jpOpen.has(cur.id)?" open":""}><summary><span>Jackpot</span><small>${esc(jsum)}</small><i class="cv" aria-hidden="true"></i></summary>`+
+   (pk.length?`<p class="jpk">Picked in LOTS: <b>${esc(pk.join(", "))}</b>. Tick ${pk.length>1?"them":"it"} under Placed by if ${pk.length>1?"they":"it"} played the jackpot here.</p>`:"")+JD.map(d=>{const j=r.jp[d];return `<div class="jp">${multi?`<p class="jpd">${esc(d)}</p>`:""}<div class="who"><span>Placed by:</span>${TN.map(n=>`<button data-act="jpt" data-d="${esc(d)}" data-n="${esc(n)}" class="chip sm ${j.t.includes(n)?"on":""}" aria-pressed="${j.t.includes(n)}">${esc(n)}</button>`).join("")}</div>
    ${j.t.length?`<label class="row"><span>Double Dhamaka used by</span><select data-f="jdd" data-d="${esc(d)}"><option value="">—</option>${j.t.map(n=>`<option ${j.dd===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
    <label class="row"><span>Fortune’s Flip used by</span><select data-f="jff" data-d="${esc(d)}"><option value="">—</option>${j.t.map(n=>`<option ${j.ff===n?"selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}</div>`}).join("")+
    (JD.length<D.length?`<p class="hint">No jackpot on mixed doubles.</p>`:"")+`<p class="hint">Winner with its own jackpot: +50 (Double Dhamaka: +100). A losing team’s jackpot: +50 to the winner, unless it used Fortune’s Flip (then record its jackpot on the next event it picks).</p></details>`;
@@ -424,7 +436,7 @@ function renderResult(){
  const by={};c.lines.forEach(l=>(by[l.n]=by[l.n]||[]).push(l));
  const names=Object.keys(by).sort((a,b)=>c.tp[b]-c.tp[a]);
  const adj=S.adj.filter(a=>a.ev===cur.id);
- const dup=[];if(r.card.mode==="place")EKS.divsOf(r.card).forEach(d=>{const a=r.res[d].filter(Boolean);a.forEach((n,i)=>{if(a.indexOf(n)!==i&&!dup.includes(n))dup.push(n)})});
+ const dup=[];if(r.card.mode==="place")EKS.divsOf(r.card).forEach(d=>{const a=r.res[d].flatMap((n,i)=>n?[n,...((r.sh||{})[d]||[])[i]||[]]:[]).filter(Boolean);a.forEach((n,i)=>{if(a.indexOf(n)!==i&&!dup.includes(n))dup.push(n)})});
  box.innerHTML=(names.length?names.map(n=>`<div class="pt"><div class="pth"><b>${esc(n)}</b>${n===H?'<span class="tag">hidden on site</span>':""}<strong>${EK.fmt(c.tp[n])}</strong></div>${by[n].map(l=>`<div class="ptl"><span>${esc(l.label)}</span><span>${sgn(l.pts)}</span></div>`).join("")}</div>`).join(""):`<p class="hint">No points yet: fill in the card above.</p>`)+
   (dup.length?`<p class="err">${dup.map(esc).join(", ")} ${dup.length>1?"are":"is"} placed twice.</p>`:"")+
   (c.done?"":`<p class="hint">These count in the standings once the event is marked <b>Completed</b>.</p>`)+
@@ -534,6 +546,8 @@ function act(a,el){
   r.res[""]=r.res[""].map((_,k)=>rows[k]?rows[k].n:"");
   const tie=rows.some((x,k)=>k&&k<r.res[""].length&&rows[k-1].total===x.total);if(tie)toast("Two teams have the same marks: check the order of the placings.",1)}
  else if(a==="qft"){const k=el.dataset.k,l=r.qf[k]||[];r.qf[k]=l.includes(n)?l.filter(x=>x!==n):TN.filter(x=>x===n||l.includes(x))}
+ else if(a==="shadd")r.sh[d][+el.dataset.i].push("");   // + Shared: another batch in that place
+ else if(a==="shdel")r.sh[d][+el.dataset.i].splice(+el.dataset.j,1);
  else if(a==="jpt"){const j=r.jp[d];j.t=j.t.includes(n)?j.t.filter(x=>x!==n):[...j.t,n];if(!j.t.includes(j.dd))j.dd="";if(!j.t.includes(j.ff))j.ff=""}
  else if(a==="bdel")r.bonus.splice(+el.dataset.b,1);
  else return;
@@ -548,7 +562,9 @@ function field(t){
  else if(f==="rname")r.rounds[i].name=v;
  else if(f==="rtime")r.rounds[i].time=v;
  else if(f==="sc"){const x=r.rounds[i];x.sc=x.sc||{};if(numv===null)delete x.sc[n];else x.sc[n]=numv}
- else if(f==="res")r.res[d][+t.dataset.i]=v;
+ else if(f==="res"){r.res[d][+t.dataset.i]=v;setDirty(true);return renderEvent()}
+ else if(f==="sh")r.sh[d][+t.dataset.i][+t.dataset.j]=v;
+ else if(f==="ttl"){r.ttl=v.trim();const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=meta(cur.id,r).name}
  else if(f==="aw"){if(v)r.aw[t.dataset.k]=v;else delete r.aw[t.dataset.k]}
  else if(f==="dp"){if(numv===null)delete r.dp[n];else r.dp[n]=numv}
  else if(f==="b30")r.mx.b30=v;

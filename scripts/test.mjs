@@ -977,3 +977,13 @@ test("Tamil literature: every event has an English name; three events moved to D
   assert.equal(rec.en, "Kavi Aruvi");
   assert.equal(EKS.publicView({ ev: { [e.id]: rec } }).ev[e.id].en, "Kavi Aruvi");
 });
+
+test("Tennis: men's singles, women's singles and mixed doubles placed separately (50/30 each), as its matches", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const c = EKS.cleanCard(RULES.cardFor(EK.order.find((e) => e.n === "Tennis")));
+  assert.deepEqual(plain(c.div), ["Men’s singles", "Women’s singles", "Mixed doubles"]);
+  assert.deepEqual(plain(c.div), plain(EKM.SPORTS.tennis.divs));
+  assert.deepEqual(plain(c.pts), [50, 30]); assert.equal(c.jp, true);
+  const r = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: c, res: { "Men’s singles": ["Centaurians", "Kyros"], "Women’s singles": ["Zephyrians", "Valerians"], "Mixed doubles": ["Kyros", "Centaurians"] }, jp: { "Men’s singles": { t: ["Centaurians"] } }, teams: [], rounds: [] }));
+  assert.deepEqual(plain(r.tp), { Centaurians: 130, Kyros: 80, Zephyrians: 50, Valerians: 30 });
+});

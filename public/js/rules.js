@@ -85,7 +85,8 @@ const RULES=(()=>{
   if(n==="football m w")o.aw=aw([["Golden Glove (Men)",10],["Golden Glove (Women)",10],["Golden Boot (Men)",10],["Golden Boot (Women)",10]]);   // organisers: one each for men and for women
   if(n==="cheerleading")o.aw=aw([["Best Mascot",20],["Best Formation",20],["Best Chant",20]]);
   if(n==="battle dance")o.note="−2 points for every dancer short of 35: add it in Adjust scores.";
-  if(n==="tennis")o.note="Jackpot only on singles or doubles, never on mixed doubles.";
+  // organisers (30 Dec 2026): tennis is placed separately for men's singles, women's singles and mixed doubles (the matches' categories)
+  if(n==="tennis"){o.div=["Men’s singles","Women’s singles","Mixed doubles"];o.note="Each category is placed separately: 1st 50, 2nd 30. Jackpot only on singles, never on mixed doubles."}
   if(o.div&&o.div.length&&!o.note)o.note="Men and women are placed separately.";
   return card(o);
  }

@@ -83,11 +83,14 @@ If a card shows *“The scoring card for this event has been updated”*, the ru
 
 ## Live days (Akshara, Kalakrithi, Alankara, Indoor events, Athletics, Esports)
 
-When many events run on one day, show the **whole day** as live instead of each event: tap its switch on **Today** (*Live days today*, above the events) or at the top of that day in the full list (Akshara Day 1–2, Kalakrithi Day 1–3, Alankara Day 1–2, Indoor events, Athletics, Esports; a group shows on each of its days). It turns red and says **LIVE**. On the main site’s LIVE tab it appears as one section, e.g. **Akshara · Day 1** with a LIVE tag; tapped, it lists that day’s events with their times (Akshara grouped by Carré Noir, साहित्य, வாகை சூடவா; Athletics shows its track and field events), with no LIVE tag on each.
+When many events run on one day, show the **whole day** as live instead of each event: tap its switch on **Today** (*Live days today*, above the events) or at the top of that day in the full list (Carré Noir, साहित्य and வாகை சூடவா Day 1–2 (one switch each), Kalakrithi Day 1–3, Alankara Day 1–2, Indoor events, Athletics, Esports; a group shows on each of its days). It turns red and says **LIVE**. On the main site’s LIVE tab it appears as one section, e.g. **Akshara · Day 1** with a LIVE tag; tapped, it lists that day’s events with their times (Akshara grouped by Carré Noir, साहित्य, வாகை சூடவா; Athletics shows its track and field events), with no LIVE tag on each.
 
 Tap the day again to switch it off; it also goes off **by itself after the day** it was switched on (India time). Results are still entered event by event and count once each event is **Completed**. A day of a category kept off the main site (Powers tab) can still be shown live: the section lists only the schedule, never results.
 
 **Time and venue of a day.** Under each day's switch, tap **Time and venue of the day**, type its time and/or venue, tap **Save time and venue**. Every event of that day then shows them on the website (LIVE, the schedule and the event's card), and the day's LIVE section shows them under its name. An event that has its own time or venue (typed in its own screen, *On the schedule card*) keeps its own; left empty there, it uses the day's (shown as the placeholder). **Clear** removes the day's time and venue: its events go back to their own or the schedule's times. The line under the switch shows what is set.
+
+
+**Completed events stay in their day.** On the main site’s LIVE tab a day also shows (tagged **COMPLETED** if it is not switched on) once any of its events is live or completed today, until the day ends. Its completed events are listed inside it with their winner, not as separate cards: tap one to see its 1st, 2nd and 3rd with points, *Share result* and *Event details*. Events with matches (live scores) keep their own card.
 
 ## Match scores (Simhastra team sports)
 

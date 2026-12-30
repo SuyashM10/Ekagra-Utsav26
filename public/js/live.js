@@ -165,15 +165,16 @@ const LV=(()=>{
  function renderLive(){
   const el=$("#lv");if(!el)return;
   if(status!=="ok")return void(el.innerHTML=status==="loading"?skel(3,"Loading live scores"):none("Live scores will appear here once the events begin."));
-  const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live").map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
+  const fd=inShownDay();   // events shown inside their day
+  const ids=new Set(EK.order.filter(e=>X(e.id)&&X(e.id).st==="live"&&!fd.has(e.id)).map(e=>e.id));MT().forEach(m=>{if(m.st==="live"&&EK.byId[m.ev])ids.add(m.ev)});
   const pin=pinL&&EK.byId[pinL]&&!ids.has(pinL)?EK.byId[pinL]:null;   // asked for from the schedule: first in the list
   const live=[...ids].map(id=>EK.byId[id]).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);
   const secs=[...live.map(e=>({d:e.d,s:start(e,X(e.id)),o:e.o,h:()=>liveSec(e)})),...liveDays().map(x=>({d:x.d,s:dayStart(x),o:-1,h:()=>daySec(x)}))]
    .sort((a,b)=>a.d.localeCompare(b.d)||a.s-b.s||a.o-b.o);   // live events and live days together, earliest first
   if(pin)secs.unshift({h:()=>liveSec(pin)});
-  const today=EK.ist(Date.now()),doneT=EK.order.filter(e=>{const x=X(e.id);return x&&x.st==="done"&&!x.nolv&&x.dn&&EK.ist(x.dn)===today&&!ids.has(e.id)&&e!==pin})
+  const today=EK.ist(Date.now()),doneT=EK.order.filter(e=>{const x=X(e.id);return x&&x.st==="done"&&!x.nolv&&x.dn&&EK.ist(x.dn)===today&&!ids.has(e.id)&&e!==pin&&!fd.has(e.id)})
    .sort((a,b)=>X(b.id).dn-X(a.id).dn);   // completed today: stay on LIVE, tagged COMPLETED, newest first, until the day ends
-  const soon=EK.order.filter(e=>!ids.has(e.id)&&e!==pin&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
+  const soon=EK.order.filter(e=>!ids.has(e.id)&&e!==pin&&!fd.has(e.id)&&X(e.id)&&X(e.id).soon).sort((a,b)=>a.d.localeCompare(b.d)||start(a,X(a.id))-start(b,X(b.id))||a.o-b.o);   // tagged Upcoming in the scoring site
   paintSw();
   if(lvv==="fixtures")return renderFixtures(el);
   if(lvv==="standings")return void(el.innerHTML=`<div class="sub ksub kst0">OVERALL STANDINGS</div><div class="km">${table().map(x=>`<div class="kr"><span class="kn">${x.h?"":x.rank}</span>${logo(x.n,"sm")}<b>${esc(x.n)}</b><strong>${x.h?lockI:fmt(x.total)+"<small>PTS</small>"}</strong></div>`).join("")}</div>`+
@@ -246,8 +247,10 @@ const LV=(()=>{
  const raceSel={};
  const raceHas=(x,d)=>x.res.some(r=>r.d===d);
  const raceCur=(x,id)=>{const R=x.div||[];return R.includes(raceSel[id])?raceSel[id]:R.find(d=>raceHas(x,d))||R[0]||""};
+ /* placings as rows: 1st / 2nd / 3rd, logo, name, points (a padlock for the Enigma team; nothing when pts is undefined) */
+ const podRows=l=>`<div class="km">`+l.map(r=>`<div class="kr kpt"><span class="kn">${r.p?EK.ord(r.p):""}</span>${logo(r.n,"sm")}<div class="kpn"><b>${esc(r.n)}</b>${r.t?`<small>${esc(r.t)}</small>`:""}</div>${r.h?`<strong class="kph">${lockI}<small>HIDDEN</small></strong>`:r.pts===undefined?"":`<strong>${sgn(r.pts)}<small>PTS</small></strong>`}</div>`).join("")+`</div>`;
  const racePod=(x,d)=>{const l=x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p);
-  return l.length?`<div class="km">`+l.map(r=>`<div class="kr kpt"><span class="kn">${EK.ord(r.p)}</span>${logo(r.n,"sm")}<div class="kpn"><b>${esc(r.n)}</b></div>${r.h?`<strong class="kph">${lockI}<small>HIDDEN</small></strong>`:`<strong>${sgn(r.pts)}<small>PTS</small></strong>`}</div>`).join("")+`</div>`:`<p class="krn">Results for this race will show here soon.</p>`};
+  return l.length?podRows(l):`<p class="krn">Results for this race will show here soon.</p>`};
  function raceBox(x,id){
   const R=x.div||[],d=raceCur(x,id),n=R.filter(r=>raceHas(x,r)).length;
   const w1=r=>x.res.filter(q=>q.d===r&&q.p===1).map(q=>q.n?shn(q.n):"Hidden").join(", ");   // a race's winner, under its name in the list
@@ -464,20 +467,40 @@ const LV=(()=>{
 
  /* LIVE days (switched on in the scoring site): one section for a whole day of Akshara, Kalakrithi or Alankara, or for Indoor events,
     Athletics or Esports. Opened, it lists that day's events with their times (no LIVE tag on each); tapping one shows its details */
- const liveDays=()=>D?EK.days.filter(x=>EK.dayOn(D.ld,x.k)):[];
- const dayKey=()=>liveDays().map(x=>x.k).join();
+ /* A day shows while it is switched on, and also once one of its events is live or completed today (until the day ends): its
+    completed events stay inside it (name and winner; tapped, the top three) instead of as separate cards. Events with matches
+    (their live scores) keep their own section. */
+ const doneTd=id=>{const x=X(id);return!!(x&&x.st==="done"&&!x.nolv&&x.dn&&EK.ist(x.dn)===EK.ist(Date.now()))};
+ const inDay=id=>!MT().some(m=>m.ev===id);
+ const onDays=()=>D?EK.days.filter(x=>EK.dayOn(D.ld,x.k)):[];
+ const liveDays=()=>D?EK.days.filter(x=>EK.dayOn(D.ld,x.k)||x.ids.some(id=>inDay(id)&&(doneTd(id)||X(id)&&X(id).st==="live"))):[];
+ const inShownDay=()=>new Set(liveDays().flatMap(x=>x.ids.filter(inDay)));
+ const openDR=new Set();   // completed events opened inside a day (their top three)
+ function dayWin(x,id){if(x.race)return"Results by race";const w=winners(x,id).filter(([,n])=>n);return w.length?(w.length>1?"Winners · ":"Winner · ")+w.map(([,n])=>shn(n)).join(", "):"Completed"}
+ function dayPod(x,id){
+  if(x.res.length){const ds=[...new Set(x.res.map(r=>r.d))];return ds.map(d=>(d&&ds.length>1?`<div class="kdh">${esc((x.race?raceS(d):d).toUpperCase())}</div>`:"")+podRows(x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p))).join("")}
+  const w=winners(x,id).filter(([,n])=>n);if(w.length)return podRows(w.map(([d,n])=>({n,t:d})));
+  const t=Object.keys(x.tp).filter(n=>x.tp[n]).sort((a,b)=>x.tp[b]-x.tp[a]).slice(0,3);   // points only: the three with the most
+  return t.length?podRows(t.map((n,i)=>({p:i+1,n,pts:x.tp[n]}))):`<p class="krn">No points from this event.</p>`;
+ }
+ const dayKey=()=>onDays().map(x=>x.k).join();
  const dayStart=x=>Math.min(...x.ids.map(id=>start(EK.byId[id],X(id))));
  function daySec(x){
   const k="d:"+x.k,o=openL.has(k),dv=D&&D.ldv&&D.ldv[x.k]||{};
   const tm=id=>dv.time?(X(id)&&X(id).time)||"":tmOf(EK.byId[id],X(id));   // the day's own time is on top, so a row shows only an event's different one
-  const row=id=>`<button class="kdi" data-evd="${id}"><span>${esc(nmOf(id))}</span>${tm(id)?`<small>${esc(tm(id))}</small>`:""}<i aria-hidden="true">›</i></button>`;
-  const ath=x.k==="athletics"&&typeof SUB!=="undefined"&&SUB[EK.byId[x.ids[0]].n];
+  const stOf=id=>X(id)&&X(id).st||"";
+  const row=id=>{const s=stOf(id);
+   if(s==="done"&&inDay(id)){const op=openDR.has(id),y=X(id);   // completed: its name and winner; tapped, the top three
+    return `<div class="kdr${op?" o":""}"><button class="kdi kdd" data-dr="${id}" aria-expanded="${op}"><span>${esc(nmOf(id))}<em>${esc(dayWin(y,id))}</em></span><i aria-hidden="true">▾</i></button>`+
+     (op?`<div class="kdp">${dayPod(y,id)}<div class="kmf">${shareBtn(id)}<button class="kmo" data-evd="${id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`}
+   return `<button class="kdi" data-evd="${id}"><span>${esc(nmOf(id))}</span>${s==="live"?`<b class="kl">LIVE</b>`:tm(id)?`<small>${esc(tm(id))}</small>`:""}<i aria-hidden="true">›</i></button>`};
+  const ath=x.k==="athletics"&&stOf(x.ids[0])!=="done"&&typeof SUB!=="undefined"&&SUB[EK.byId[x.ids[0]].n];
   const body=ath?ath.map(([h,l])=>(h?`<div class="kdh">${esc(h.toUpperCase())}</div>`:"")+l.map(v=>`<div class="kdi kds"><span>${esc(v)}</span></div>`).join("")).join("")+`<div class="kmf"><button class="kmo" data-evd="${x.ids[0]}">EVENT DETAILS<span>›</span></button></div>`
-   :x.c===2?CATS[2].sec.map((s,i)=>{const l=x.ids.filter(id=>String(EK.byId[id].s)===String(i));return l.length?`<div class="kdh">${esc(s.n.toUpperCase())}</div>`+l.map(row).join(""):""}).join("")
    :x.ids.map(row).join("");
-  const sub=[f(dt(x.d),{weekday:"short",day:"numeric",month:"short"}),ath?"Track and field events":x.ids.length+" events"].join(" · ");
+  const nd=x.ids.filter(id=>stOf(id)==="done").length,on=EK.dayOn(D.ld,x.k)||x.ids.some(id=>stOf(id)==="live");
+  const sub=[f(dt(x.d),{weekday:"short",day:"numeric",month:"short"}),ath?"Track and field events":x.ids.length+" event"+(x.ids.length===1?"":"s"),nd?nd+" completed":""].filter(Boolean).join(" · ");
   const tv=pcs([{t:dv.time||""},{t:dv.venue||"",w:1}]);   // the day's time · venue (Live days on the scoring site)
-  return `<div class="klv kdv${o?" o":""}"><button class="klh" data-lv="${k}" aria-expanded="${o}">${th(x.c)}<div><h3>${esc(x.n+(x.day?" · "+x.day:""))}</h3><p>${esc(sub)}</p>${tv?`<p class="kwv">${tv}</p>`:""}</div><i class="kl">LIVE</i><b class="kar" aria-hidden="true">▾</b></button>`+
+  return `<div class="klv kdv${o?" o":""}"><button class="klh" data-lv="${k}" aria-expanded="${o}">${th(x.c)}<div><h3>${esc(x.n+(x.day?" · "+x.day:""))}</h3><p>${esc(sub)}</p>${tv?`<p class="kwv">${tv}</p>`:""}</div>${on?`<i class="kl">LIVE</i>`:`<i class="kd kdone">COMPLETED</i>`}<b class="kar" aria-hidden="true">▾</b></button>`+
    (o?`<div class="klb kdb">${body}</div>`:"")+`</div>`;
  }
  /* ---------- KNOCKOUT FIXTURES (bracket.js): LIVE › Fixtures ----------
@@ -608,6 +631,7 @@ const LV=(()=>{
   const k=e.target.closest("#sgv [data-k]");if(k){openK=openK===k.dataset.k?"":k.dataset.k;renderStandings();const g=openK&&(document.getElementById("kg-"+openK)||document.getElementById("kc-"+openK));if(g)g.scrollIntoView({behavior:"smooth",block:"start"});return}
   const evd=e.target.closest("#lv [data-evd], #jpw [data-evd]");if(evd)return openEv(evd.dataset.evd,1);
   const ldv=e.target.closest("#lv [data-lvdiv]");if(ldv){const [id,d]=ldv.dataset.lvdiv.split("|");lvDiv[id]=d;return renderLive()}
+  const dr=e.target.closest("#lv [data-dr]");if(dr){const id=dr.dataset.dr;openDR.has(id)?openDR.delete(id):openDR.add(id);return renderLive()}   // a completed event in a day: its top three
   const lv=e.target.closest("#lv [data-lv]");if(lv){const id=lv.dataset.lv;openL.has(id)?openL.delete(id):openL.add(id);return renderLive()}
   const s=e.target.closest("#sgv [data-e]");if(s){openE.has(s.dataset.e)?openE.delete(s.dataset.e):openE.add(s.dataset.e);return renderStandings()}
   const m=e.target.closest("#sgt [data-m]");if(m){mode=m.dataset.m;renderStandings()}
@@ -620,7 +644,7 @@ const LV=(()=>{
  let lastDK="";
  function render(){
   lastDK=dayKey();renderLive();renderStandings();renderNotes();renderJackpots();day();
-  const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&(Object.values(D.ev||{}).some(x=>x.st==="live")||MT().some(m=>m.st==="live")||liveDays().length)));
+  const nb=document.querySelector('nav button[data-v="live"]');if(nb)nb.classList.toggle("kon",!!(D&&(Object.values(D.ev||{}).some(x=>x.st==="live")||MT().some(m=>m.st==="live")||onDays().length)));
   if(evcFn&&st.length===1&&st[0]===evcFn&&$("#sh").classList.contains("on"))paint();   // refresh an open event card
  }
  // teams counted under another team (with:"…" in data.js) get no line of their own, even in events saved before that was set

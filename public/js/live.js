@@ -8,7 +8,8 @@ const LV=(()=>{
  const X=id=>D&&D.ev&&D.ev[id]||null;
  const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
- const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n),cat:EK.cat(e),c:e.c,d:e.d,rd:e.rd,o:e.o};
+ const ttl=id=>{const e=EK.byId[id];return e&&EK.surEv(e)&&X(id)&&X(id).ttl||""};   // a surprise event's own name for the day (scoring site)
+ const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n)+(ttl(id)?" · "+ttl(id):""),cat:EK.cat(e),c:e.c,d:e.d,rd:e.rd,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
   if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|deck|sur)/.test(id))return null;
@@ -630,6 +631,7 @@ const LV=(()=>{
   badge:id=>X(id)&&X(id).st==="live"||liveM(id)?`<i class="kl">LIVE</i>`:"",
   isLive:id=>!!(X(id)&&X(id).st==="live"||liveM(id)),
   time:id=>X(id)&&X(id).time||dayV(id,"time")||"",
+  ttl,
   power:n=>D&&D.powers&&Object.prototype.hasOwnProperty.call(D.powers,n)?D.powers[n]:undefined,
  };
 })();

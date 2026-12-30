@@ -911,3 +911,35 @@ test("Enigma: the hidden team's placings, special awards and jackpots show by na
   assert.deepEqual(plain(c.lines.map((l) => l.n)), ["K"]); assert.equal(c.rk, undefined); assert.equal(c.top, undefined);
   assert.deepEqual(plain(v.teams.at(-1)), { n: "G", h: 1 });
 });
+
+test("Shared placings: each batch in a shared place gets that place's points; a shared 1st makes both winners", () => {
+  const card = EKS.cleanCard({ mode: "place", pts: [50, 30, 20], jp: true });
+  const rec = EKS.cleanEvent({ st: "done", card, res: { "": ["Kyros", "Valerians", "Gregorians"] }, sh: { "": [[], [], ["Zephyrians", "Gregorians", "", "Bogus".repeat(20)]] }, teams: [], rounds: [] });
+  assert.deepEqual(plain(rec.sh), { "": [[], [], ["Zephyrians", "Bogus".repeat(12)]] });   // the batch already in the place and blanks are dropped
+  const r = EKS.computeEvent(Object.assign(rec, { sh: { "": [[], [], ["Zephyrians"]] } }));
+  assert.deepEqual(plain(r.res.map((x) => [x.p, x.n, x.pts])), [[1, "Kyros", 50], [2, "Valerians", 30], [3, "Gregorians", 20], [3, "Zephyrians", 20]]);
+  assert.equal(r.tp.Zephyrians, 20); assert.equal(r.tp.Gregorians, 20);
+  assert.ok(r.lines.some((l) => l.n === "Zephyrians" && l.label === "3rd (shared)"));
+  const t = EKS.computeEvent(EKS.cleanEvent({ st: "done", card, res: { "": ["Kyros", "Valerians", ""] }, sh: { "": [["Azcardians"], [], ["Zephyrians"]] }, jp: { "": { t: ["Azcardians", "Centaurians"] } }, teams: [], rounds: [] }));
+  assert.deepEqual(plain(t.winner), ["Kyros", "Azcardians"]);
+  assert.equal(t.tp.Zephyrians, undefined);   // nobody in 3rd: a shared 3rd alone counts for nothing
+  assert.deepEqual(plain(t.lines.filter((l) => l.kind === "jackpot").map((l) => [l.n, l.label, l.pts])), [["Kyros", "Jackpot from Centaurians", 50], ["Azcardians", "Jackpot", 50]]);
+});
+
+test("Literature: Carré Noir surprise events are 30/20/10; the Tamil debate final is placings only; jackpot picks cover the final; surprise events take a name", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const ev = (n) => EK.order.find((e) => e.n === n);
+  for (const n of ["SURPRISE EVENT I", "SURPRISE EVENT II"]) assert.deepEqual(plain(RULES.cardFor(ev(n)).pts), [30, 20, 10], n);
+  assert.deepEqual(plain(RULES.cardFor(ev("IN A HEARTBEAT")).pts), [50, 30, 20]);
+  const fin = RULES.cardFor(ev("கருத்துக் கச்சேரி – இறுதிச்சுற்று"));
+  assert.equal(fin.nomk, true); assert.equal(fin.jp, true); assert.deepEqual(plain(fin.pts), [100, 50, 20]);
+  assert.equal(EKS.cleanCard(fin).nomk, true);
+  assert.deepEqual(plain(EK.picks(ev("கருத்துக் கச்சேரி – இறுதிச்சுற்று"))), ["Gregorians"]);
+  assert.deepEqual(plain(EK.picks(ev("THE DEVIL’S ADVOCATE"))), ["Valerians"]);
+  assert.deepEqual(plain(EK.picks(ev("தெருக்கூத்து"))), []);
+  assert.equal(EK.surEv(ev("SURPRISE EVENT I")), true); assert.equal(EK.surEv(ev("सरप्राइज़ इवेंट 1")), true); assert.equal(EK.surEv(ev("புதுசா இருக்கே – 1")), true); assert.equal(EK.surEv(ev("IN A HEARTBEAT")), false);
+  const rec = EKS.cleanEvent({ st: "done", ttl: "  Blind Date with a Book  ", card: RULES.cardFor(ev("SURPRISE EVENT I")), res: { "": ["Kyros", "", ""] }, teams: [], rounds: [] });
+  assert.equal(rec.ttl, "Blind Date with a Book");
+  assert.equal(EKS.publicView({ ev: { [ev("SURPRISE EVENT I").id]: rec } }).ev[ev("SURPRISE EVENT I").id].ttl, "Blind Date with a Book");
+  assert.equal(EKS.cleanEvent({ custom: true, name: "X", ttl: "Y", card: RULES.directCard() }).ttl, undefined);
+});

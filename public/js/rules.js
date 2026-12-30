@@ -11,6 +11,7 @@
      aw    special mentions: [{k: key, n: "Best Starter", pts: 30}]  (each goes to one team)
      jp    true if a jackpot may be placed on this event
      qf    (optional) qualifiers: [{k, n: "Minimum Rose (1,000 roses)", pts: 75}]: every batch ticked gets the points
+     nomk  (optional) true: placings only, no live scores or marks rounds on the scoring site
      src   where the numbers come from; note: anything the scorer should know (assumptions are marked "To confirm")
 
    To change a rule: edit it here and open a pull request. Events already saved pick up the new card the next time
@@ -51,12 +52,14 @@ const RULES=(()=>{
   const src="Carré Noir rulebook";
   if(n==="clash of aces prelims"||n==="clash of aces semi")return card({mode:"none",pts:[],jp:false,src,note:"A round of the debate: points are given on CLASH OF ACES (Finals)."});
   if(n==="clash of aces finals")return card({pts:P.debate,src:src+" · Points for Debate and Best Debater",aw:aw([["Best Debater (male)",20],["Best Debater (female)",20]])});
+  if(/^surprise event/.test(n))return card({pts:P.hindi,src:"Carré Noir: 30 / 20 / 10 for the surprise events (organisers’ update, 30 Dec)"});
   return card({src:src+" · All other events (including surprise events)"});
  }
  function tamil(n){
   const src="வாகை சூடவா rulebook";
   if(n===norm("கருத்துக் கச்சேரி"))return card({mode:"none",pts:[],jp:false,src,note:"Day 1 round of the debate: points are given on கருத்துக் கச்சேரி – இறுதிச்சுற்று (final)."});
-  if(n===norm("கருத்துக் கச்சேரி – இறுதிச்சுற்று")||n===norm("தெருக்கூத்து"))return card({pts:P.tam100,src:src+" · Points system"});
+  if(n===norm("கருத்துக் கச்சேரி – இறுதிச்சுற்று"))return card({pts:P.tam100,nomk:true,src:src+" · Points system",note:"Top three batches only (no marks rounds). A jackpot placed on கருத்துக் கச்சேரி is recorded here, on the final."});
+  if(n===norm("தெருக்கூத்து"))return card({pts:P.tam100,src:src+" · Points system"});
   return card({src:src+" · Points system (general)"});
  }
  function simhastra(n,raw,g){

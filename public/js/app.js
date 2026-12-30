@@ -11,7 +11,7 @@ const S=[...new Set(R.map(r=>r.d))].sort().map(d=>[d,R.filter(r=>r.d===d)]);
 const GO=["Outdoor","Indoor","Esports","Dance"],ds=a=>a.map(x=>f(dt(x),{weekday:"short",day:"numeric",month:"short"})).join(" · ");
 const G=(i,j)=>{const m={};R.filter(r=>(r.c===i||i===6&&r.c===4&&/^supergame$/i.test(r.n))&&(i!==2||String(r.s)===String(j))).forEach(r=>(m[r.g]=m[r.g]||{g:r.g,r:[]}).r.push(r));
  return Object.values(m).sort((a,b)=>GO.indexOf(a.g)-GO.indexOf(b.g)).map(x=>{const one=i!==3&&x.g!==""&&x.r.every(r=>r.d===x.r[0].d);
-  return{g:x.g,d:one?ds([x.r[0].d]):"",e:x.r.map(r=>({n:r.n,d:one?"":ds([r.d]),t:r.t}))}})};
+  return{g:x.g,d:one?ds([x.r[0].d]):"",e:x.r.map(r=>({id:r.id,n:r.n,d:one?"":ds([r.d]),t:r.t}))}})};
 $("#range").textContent=S.length+" festival days · "+f(dt(S[0][0]),{day:"numeric",month:"short"})+" – "+f(dt(S[S.length-1][0]),{day:"numeric",month:"short",year:"numeric"});
 const today=new Date().toLocaleDateString("en-CA");let sel=S.findIndex(x=>x[0]>=today);if(sel<0)sel=S.length-1;
 function days(){$("#days").innerHTML=S.map(([d],i)=>{const x=dt(d),td=d===today;return `<button class="dy${i===sel?" a":""}${td?" td":""}${d<today?" past":""}" data-d="${i}"${td?' aria-label="Today, '+f(x,{day:"numeric",month:"long"})+'"':""}><span>${td?"TODAY":f(x,{weekday:"short"}).toUpperCase()}</span><b>${f(x,{day:"numeric"})}</b><span>${f(x,{month:"short"}).toUpperCase()}</span></button>`}).join("")}
@@ -22,7 +22,8 @@ const sub=r=>r.c===2?CATS[2].sec[r.s].n:r.c===3?r.g:r.c===5?"Alterverse · Submi
 const lv=()=>typeof LV!=="undefined"?LV:null;   // checked at call time: live.js loads after this file
 /* the events inside an event (Athletics, Swimming: SUB in data.js), listed under its schedule row */
 const subsRow=r=>{const g=r.c===3&&SUB[r.n];return g?`<div class="ssb">${g.map(([h,l])=>`${h?`<b>${h.toUpperCase()}</b>`:""}<ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul>`).join("")}</div>`:""};
-const rows=l=>l.map(r=>{const t=(lv()&&lv().time(r.id))||r.t;return `<div class="it" data-id="${r.id}" role="button" tabindex="0">${th(r.c)}<div><h3>${r.n}</h3>${sub(r)||(lv()&&lv().isLive(r.id))?`<p>${sub(r)}${lv()?lv().badge(r.id):""}</p>`:""}${subsRow(r)}</div>${t?`<div class="tm">${EK.esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
+const ttn=id=>{const t=lv()&&id&&lv().ttl(id);return t?`<span class="ttn"> · ${EK.esc(t)}</span>`:""};   // a surprise event's own name, after its schedule name
+const rows=l=>l.map(r=>{const t=(lv()&&lv().time(r.id))||r.t;return `<div class="it" data-id="${r.id}" role="button" tabindex="0">${th(r.c)}<div><h3>${r.n}${ttn(r.id)}</h3>${sub(r)||(lv()&&lv().isLive(r.id))?`<p>${sub(r)}${lv()?lv().badge(r.id):""}</p>`:""}${subsRow(r)}</div>${t?`<div class="tm">${EK.esc(t)}</div>`:""}<i class="ka" aria-hidden="true">›</i></div>`}).join("");
 function day(){const [d,l]=S[sel];$("#day").innerHTML=`<div class="dh">${f(dt(d),{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase()}</div>`+rows(l)}
 $("#days").onclick=e=>{const b=e.target.closest("[data-d]");if(b){sel=+b.dataset.d;days();day()}};
 $("#grid").innerHTML=ORDER.map(i=>`<button class="cd ${CATS[i].c}" data-c="${i}"><i><h3>${CATS[i].n.toUpperCase()}</h3></i></button>`).join("");
@@ -56,7 +57,7 @@ const V={
  menu:i=>{const c=CATS[i];return head(i,c.n.toUpperCase())+(c.sec?`<div class="sub">CHOOSE A SECTION</div>`+c.sec.map((s,j)=>op("sec",i,j,s.n)).join(""):(c.only?"":op("list",i,"","LIST OF EVENTS"))+lk(c.rb,"RULEBOOK"))},
  sec:(i,j)=>head(i,CATS[i].sec[j].n,1)+op("list",i,j,"LIST OF EVENTS")+lk(CATS[i].sec[j].rb,"RULEBOOK"),
  list:(i,j)=>{const c=CATS[i],g=G(i,j);
-  return head(i,j!==""?c.sec[j].n:c.n.toUpperCase(),1)+`<div class="sub">LIST OF EVENTS</div>`+(i===5?`<div class="ch"><span>EVENT</span><span>SUBMISSION DATE</span></div>`:"")+(g.length?g.map(x=>(x.g?`<div class="sub">${x.g.toUpperCase()}${x.d?" · "+x.d:""}</div>`:"")+x.e.map(e=>`<div class="ln"><span>${e.n}</span>${e.d||e.t?`<small>${[e.d,e.t].filter(Boolean).join(" · ")}</small>`:""}</div>`+subl(i,e.n)).join("")).join(""):none("Events will be announced here soon."))}
+  return head(i,j!==""?c.sec[j].n:c.n.toUpperCase(),1)+`<div class="sub">LIST OF EVENTS</div>`+(i===5?`<div class="ch"><span>EVENT</span><span>SUBMISSION DATE</span></div>`:"")+(g.length?g.map(x=>(x.g?`<div class="sub">${x.g.toUpperCase()}${x.d?" · "+x.d:""}</div>`:"")+x.e.map(e=>`<div class="ln"><span>${e.n}${ttn(e.id)}</span>${e.d||e.t?`<small>${[e.d,e.t].filter(Boolean).join(" · ")}</small>`:""}</div>`+subl(i,e.n)).join("")).join(""):none("Events will be announced here soon."))}
 };
 $("#grid").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const i=+b.dataset.c;st=[()=>V.menu(i)];paint()};
 const SPV=i=>{const p=SP[i],pt=lv()&&lv().power(p.n)!==undefined?lv().power(p.n):p.team,ti=TEAMS.findIndex(m=>m.n===pt);   // holder set in the scoring site wins over data.js

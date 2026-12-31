@@ -74,6 +74,9 @@ let deckOpen=-1;
 const deckHTML=()=>DECK.map((d,i)=>`<button class="cd dk-${d.k}" data-dk="${i}" aria-expanded="${deckOpen===i}" aria-controls="dkp"><i><h3>${d.n}</h3><p>${d.t}</p></i></button>`).join("")+
  (deckOpen<0?"":`<div class="kcp p${deckOpen} dkp" id="dkp" role="region" aria-label="${DECK[deckOpen].n}: ${DECK[deckOpen].t}"><div class="dkg">${DECK[deckOpen].cards.map((n,j)=>`<div class="cd dk-${DECK[deckOpen].k}-${j+1}"><i><h3>${n}</h3></i></div>`).join("")}</div></div>`);
 if(DECK_ON){$(".rdh").hidden=false;$("#deck").hidden=false;$("#deck").innerHTML=deckHTML()}   // DECK_ON (data.js) keeps the whole section hidden until it is revealed
+/* the 15 card pictures load once POWERS is opened (or the deck touched), so a suit's five cards show at once when it is tapped */
+let deckPre=false;const preDeck=()=>{if(deckPre||!DECK_ON)return;deckPre=true;DECK.forEach(d=>d.cards.forEach((n,j)=>{const im=new Image();im.decoding="async";im.src=`assets/img/deck/${d.k}-${j+1}.webp`}))};
+{const pb=$('nav button[data-v="powers"]');if(pb)pb.addEventListener("click",preDeck);$("#deck").addEventListener("pointerdown",preDeck)}
 $("#deck").onclick=e=>{const b=e.target.closest("[data-dk]");if(!b)return;const i=+b.dataset.dk;
  deckOpen=deckOpen===i?-1:i;$("#deck").innerHTML=deckHTML();const p=document.getElementById("dkp");if(p)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
 $("#tgrid").onclick=e=>{const b=e.target.closest("[data-t]");if(b){st=[()=>TV(+b.dataset.t)];paint()}};

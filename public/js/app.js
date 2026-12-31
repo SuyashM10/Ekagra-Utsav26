@@ -35,10 +35,10 @@ const jpBn=m=>m.bn?`<img class="jbn" src="assets/img/teams/${m.bn}" alt="${m.n}"
 const jpList=m=>{const d=JP[m.n]||{},ks=[...JPO,...Object.keys(d).filter(k=>!JPO.includes(k))].filter(k=>d[k]&&d[k].length);
  return ks.length?ks.map(k=>{const i=CATS.findIndex(c=>c.n===k);
   return `<div class="jr">${i>=0?th(i):""}<b>${k.toUpperCase()}</b><div class="je">${d[k].map(x=>Array.isArray(x)?`<p><small>${x[0]}</small>${x[1]}</p>`:`<p>${x}</p>`).join("")}</div></div>`}).join(""):`<p class="jtba">To be announced</p>`};
-const jpT=[...JPROWS.flat().map(n=>TEAMS.find(t=>t.n===n)).filter(Boolean),...TEAMS.filter(t=>!JPROWS.flat().includes(t.n))];   // banner order: JPROWS in data.js
-let jg="";for(let r=0;r<jpT.length;r+=2){const pr=jpT.slice(r,r+2);   // a row of two banners, then that row's (hidden) lists, which span the row
- jg+=pr.map((m,k)=>`<button class="jth" aria-expanded="false" aria-controls="jt${r+k}" aria-label="${m.n} jackpots">${jpBn(m)}</button>`).join("")+
-  pr.map((m,k)=>`<div class="jtp${k?" r":""}" id="jt${r+k}" hidden>${jpList(m)}</div>`).join("")}
+const jpT=[...JPROWS.flat().map(n=>TEAMS.find(t=>t.n===n)).filter(Boolean),...TEAMS.filter(t=>!JPROWS.flat().includes(t.n))].filter(t=>!t.with);   // banner order: JPROWS in data.js; not the Invincibles (counted under SOS)
+let jg="";for(let r=0;r<jpT.length;r+=2){const pr=jpT.slice(r,r+2),one=pr.length===1;   // a row of two banners (a last one alone: centred), then that row's (hidden) lists, which span the row
+ jg+=pr.map((m,k)=>`<button class="jth${one?" one":""}" aria-expanded="false" aria-controls="jt${r+k}" aria-label="${m.n} jackpots">${jpBn(m)}</button>`).join("")+
+  pr.map((m,k)=>`<div class="jtp${k?" r":""}${one?" c":""}" id="jt${r+k}" hidden>${jpList(m)}</div>`).join("")}
 /* two views (index.html): the jackpots won so far (live.js fills #jpw from the results) and the jackpots each batch chose */
 $("#jpc").innerHTML=`<p class="jhn">Tap a batch to see its jackpots</p><div class="jg">${jg}</div>`;
 $("#jp").onclick=e=>{const h=e.target.closest(".jph");if(h){const o=h.getAttribute("aria-expanded")!=="true";h.setAttribute("aria-expanded",String(o));$("#jpl").hidden=!o;return}

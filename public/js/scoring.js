@@ -27,7 +27,7 @@
      Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=17;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=18;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -41,7 +41,7 @@ function cleanCard(c){
  if(!c||typeof c!=="object")return null;
  const mode=["place","direct","none","marathon"].includes(c.mode)?c.mode:"place";
  const pts=(Array.isArray(c.pts)?c.pts:[]).slice(0,12).map(v=>{const n=cleanNum(v);return n===null?0:n});
- const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,8).map(d=>str(d,48)).filter(Boolean))];   // up to 8 (indoor games: 5 categories; swimming: 6 races, named in full)
+ const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,24).map(d=>str(d,48)).filter(Boolean))];   // up to 24 (indoor games: 5 categories; swimming: 6 races; athletics: 19 events, named in full)
  const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
  const qf=(Array.isArray(c.qf)?c.qf:[]).slice(0,6).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);   // every batch ticked gets the points
  return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{},c.nomk?{nomk:true}:{},c.race?{race:true}:{});
@@ -157,7 +157,8 @@ function computeEvent(rec,cfg){
  const tp={};lines.forEach(l=>tp[l.n]=r2((tp[l.n]||0)+l.pts));
  rows.forEach(r=>r.pts=tp[r.n]||0);
  rows.sort((a,b)=>(a.rank||999)-(b.rank||999)||b.total-a.total);
- return{rows,lines,tp,res,aw,winner,done:rec.st==="done"||!!rec.award};
+ // counts in the standings once Completed; swimming and athletics (each race or event placed on its own) as soon as it is Live, race by race
+ return{rows,lines,tp,res,aw,winner,done:rec.st==="done"||!!rec.award||!!(c&&c.race&&rec.st==="live")};
 }
 
 /* ---------- whole tournament: completed events + all adjustments (skip: ids left out, with the adjustments tied to them) ---------- */

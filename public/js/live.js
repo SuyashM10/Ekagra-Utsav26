@@ -251,11 +251,12 @@ const LV=(()=>{
  /* placings as rows: 1st / 2nd / 3rd, logo, name, points (a padlock for the Enigma team; nothing when pts is undefined) */
  const podRows=l=>`<div class="km">`+l.map(r=>`<div class="kr kpt"><span class="kn">${r.p?EK.ord(r.p):""}</span>${logo(r.n,"sm")}<div class="kpn"><b>${esc(r.n)}</b>${r.t?`<small>${esc(r.t)}</small>`:""}</div>${r.h?`<strong class="kph">${lockI}<small>HIDDEN</small></strong>`:r.pts===undefined?"":`<strong>${sgn(r.pts)}<small>PTS</small></strong>`}</div>`).join("")+`</div>`;
  const racePod=(x,d)=>{const l=x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p);
-  return l.length?podRows(l):`<p class="krn">Results for this race will show here soon.</p>`};
+  return l.length?podRows(l):`<p class="krn">Results will show here soon.</p>`};
  function raceBox(x,id){
   const R=x.div||[],d=raceCur(x,id),n=R.filter(r=>raceHas(x,r)).length;
   const w1=r=>x.res.filter(q=>q.d===r&&q.p===1).map(q=>q.n?shn(q.n):"Hidden").join(", ");   // a race's winner, under its name in the list
-  return `<div class="krc" data-rc="${id}"><select data-race="${id}" data-cap="RESULTS BY RACE · ${n} OF ${R.length}" aria-label="Choose a race">${R.map(r=>`<option value="${esc(r)}"${r===d?" selected":""}${raceHas(x,r)?` data-sub="${esc("Winner · "+w1(r))}"`:` data-tag="SOON"`}>${esc(r)}</option>`).join("")}</select><div class="krp">${racePod(x,d)}</div></div>`;
+  const w=/^athletics/i.test((EK.byId[id]||{}).n||"")?"EVENT":"RACE";   // athletics: its events; swimming: its races
+  return `<div class="krc" data-rc="${id}"><select data-race="${id}" data-cap="RESULTS BY ${w} · ${n} OF ${R.length}" aria-label="Choose ${w==="EVENT"?"an event":"a race"}">${R.map(r=>`<option value="${esc(r)}"${r===d?" selected":""}${raceHas(x,r)?` data-sub="${esc("Winner · "+w1(r))}"`:` data-tag="SOON"`}>${esc(r)}</option>`).join("")}</select><div class="krp">${racePod(x,d)}</div></div>`;
  }
  function winLine(x,id){
   if(x.race)return raceBox(x,id);
@@ -485,8 +486,9 @@ const LV=(()=>{
  const liveDays=()=>D?EK.days.filter(x=>EK.dayOn(D.ld,x.k)||x.ids.some(id=>inDay(id)&&(doneTd(id)||X(id)&&X(id).st==="live"))):[];
  const inShownDay=()=>new Set(liveDays().flatMap(x=>x.ids.filter(inDay)));
  const openDR=new Set();   // completed events opened inside a day (their top three)
- function dayWin(x,id){if(x.race)return"Results by race";const w=winners(x,id).filter(([,n])=>n);return w.length?(w.length>1?"Winners · ":"Winner · ")+w.map(([,n])=>shn(n)).join(", "):"Completed"}
+ function dayWin(x,id){if(x.race)return/^athletics/i.test((EK.byId[id]||{}).n||"")?"Results by event":"Results by race";const w=winners(x,id).filter(([,n])=>n);return w.length?(w.length>1?"Winners · ":"Winner · ")+w.map(([,n])=>shn(n)).join(", "):"Completed"}
  function dayPod(x,id){
+  if(x.race){const a=x.lines.filter(l=>l.kind==="award");return raceBox(x,id)+(a.length?`<div class="kdh">SPECIAL AWARDS</div>`+podRows(a.map(l=>({n:l.n,t:l.label,pts:l.h?undefined:l.pts,h:l.h}))):"")}   // swimming, athletics: pick an event; then the special awards
   if(x.res.length){const ds=[...new Set(x.res.map(r=>r.d))];return ds.map(d=>(d&&ds.length>1?`<div class="kdh">${esc((x.race?raceS(d):d).toUpperCase())}</div>`:"")+podRows(x.res.filter(r=>r.d===d).sort((a,b)=>a.p-b.p))).join("")}
   const w=winners(x,id).filter(([,n])=>n);if(w.length)return podRows(w.map(([d,n])=>({n,t:d})));
   const t=Object.keys(x.tp).filter(n=>x.tp[n]).sort((a,b)=>x.tp[b]-x.tp[a]).slice(0,3);   // points only: the three with the most
@@ -499,11 +501,11 @@ const LV=(()=>{
   const tm=id=>dv.time?(X(id)&&X(id).time)||"":tmOf(EK.byId[id],X(id));   // the day's own time is on top, so a row shows only an event's different one
   const stOf=id=>X(id)&&X(id).st||"";
   const row=id=>{const s=stOf(id);
-   if(s==="done"&&inDay(id)){const op=openDR.has(id),y=X(id);   // completed: its name and winner; tapped, the top three
+   if((s==="done"||s==="live"&&X(id).race&&X(id).res.length)&&inDay(id)){const op=openDR.has(id),y=X(id);   // completed (or athletics with results so far): its name and winner; tapped, the top three
     return `<div class="kdr${op?" o":""}"><button class="kdi kdd" data-dr="${id}" aria-expanded="${op}"><span>${esc(nmOf(id))}<em>${esc(dayWin(y,id))}</em></span><i aria-hidden="true">▾</i></button>`+
      (op?`<div class="kdp">${dayPod(y,id)}<div class="kmf">${shareBtn(id)}<button class="kmo" data-evd="${id}">EVENT DETAILS<span>›</span></button></div></div>`:"")+`</div>`}
    return `<button class="kdi" data-evd="${id}"><span>${esc(nmOf(id))}</span>${s==="live"?`<b class="kl">LIVE</b>`:tm(id)?`<small>${esc(tm(id))}</small>`:""}<i aria-hidden="true">›</i></button>`};
-  const ath=x.k==="athletics"&&stOf(x.ids[0])!=="done"&&typeof SUB!=="undefined"&&SUB[EK.byId[x.ids[0]].n];
+  const ath=x.k==="athletics"&&stOf(x.ids[0])!=="done"&&!(X(x.ids[0])&&X(x.ids[0]).res.length)&&typeof SUB!=="undefined"&&SUB[EK.byId[x.ids[0]].n];   // the list of its events until the first results
   const body=ath?ath.map(([h,l])=>(h?`<div class="kdh">${esc(h.toUpperCase())}</div>`:"")+l.map(v=>`<div class="kdi kds"><span>${esc(v)}</span></div>`).join("")).join("")+`<div class="kmf"><button class="kmo" data-evd="${x.ids[0]}">EVENT DETAILS<span>›</span></button></div>`
    :x.ids.map(row).join("");
   const nd=x.ids.filter(id=>stOf(id)==="done").length,on=EK.dayOn(D.ld,x.k)||x.ids.some(id=>stOf(id)==="live");

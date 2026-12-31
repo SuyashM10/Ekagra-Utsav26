@@ -77,7 +77,9 @@ const RULES=(()=>{
   if(/\(m\/w\)/i.test(raw))o.div=MW;
   if(n==="iron man woman")o.div=["Iron-man","Iron-woman"];
   if(g==="Indoor"&&INDOOR[n]){o.div=INDOOR[n];o.note="Each category is placed separately: 1st 50, 2nd 30."+(jp?" Jackpot only on singles or doubles, never on mixed doubles.":"")}
-  if(n==="athletics"){o.div=MW;o.note="To confirm: the rulebook gives no per-race points; these placings are for the overall result.";}
+  // organisers (31 Dec 2026): athletics has no overall placing either; each of its events (track and field) is placed on its own, 30 / 20 / 10
+  if(n==="athletics"){const R=typeof EK!=="undefined"&&EK.subs&&EK.subs("Athletics");o.div=R?R.flatMap(g=>g.l.map(x=>x.k)):MW;o.race=true;o.nomk=true;o.pts=P.hindi;
+   o.src="Simhastra · organisers’ update (31 Dec 2026): each event 1st 30, 2nd 20, 3rd 10; Best Male and Best Female Athlete 20 each";o.note="No overall placing: choose the 1st, 2nd and 3rd of each event. Every event gives its own points.";}
   // organisers (30 Dec 2026): swimming has no overall placing; every race is placed on its own and each gives 1st 30, 2nd 20, 3rd 10
   if(n==="swimming"){const R=typeof EK!=="undefined"&&EK.subs&&EK.subs("Swimming");o.div=R?R.flatMap(g=>g.l.map(x=>x.k)):MW;o.race=true;o.nomk=true;o.pts=P.hindi;
    o.src="Simhastra · organisers’ update (30 Dec 2026): each race 1st 30, 2nd 20, 3rd 10";o.note="No overall placing: choose the 1st, 2nd and 3rd of each race. Every race gives its own points.";}

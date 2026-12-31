@@ -220,8 +220,8 @@ test("every event gets a scoring card, numbers as in the rulebooks", () => {
   assert.deepEqual(cardOf("Cricket (M/W)").pts, [50, 30]);
   for (const n of ["Tennikoit", "Football (M/W)", "Volleyball (M/W)", "Battle Dance", "ROCKET LEAGUE", "Dodgeball"]) assert.deepEqual(cardOf(n).pts, [50, 30], n);
   assert.deepEqual(cardOf("Iron-man/woman").pts, [50, 30, 20], "Iron-man/woman");   // organisers, 25 Dec: a 3rd place of 20
-  for (const n of ["Cheerleading", "Athletics"]) assert.deepEqual(cardOf(n).pts, [50, 30, 20], n);
-  assert.deepEqual(cardOf("Swimming").pts, [30, 20, 10]);   // each race (organisers, 30 Dec)
+  assert.deepEqual(cardOf("Cheerleading").pts, [50, 30, 20]);
+  for (const n of ["Swimming", "Athletics"]) assert.deepEqual(cardOf(n).pts, [30, 20, 10], n);   // each race / event (organisers, 30 and 31 Dec)
   // organisers, 26 Dec: indoor games give 1st 50, 2nd 30, placed separately per category
   const S5 = ["Men’s singles", "Men’s doubles", "Women’s singles", "Women’s doubles", "Mixed doubles"];
   for (const [n, d] of [["Table Tennis", S5], ["Badminton", S5], ["Carrom", S5], ["Pickleball", ["Men’s doubles", "Women’s doubles", "Mixed doubles"]], ["Chess", ["Men’s singles", "Women’s singles"]]]) {
@@ -1005,4 +1005,17 @@ test("Tamil literature Day 2 has a Surprise Event scored by typing each batch's 
   const r = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: c, dp: { Kyros: 25, Valerians: 15, Gregorians: -5 }, teams: [], rounds: [] }));
   assert.deepEqual(plain(r.tp), { Kyros: 25, Valerians: 15, Gregorians: -5 });
   assert.equal(EK.order.filter((x) => x.id === e.id).length, 1);
+});
+
+test("Athletics: each of its 19 events is placed on its own (30/20/10), no overall placing; Best Male and Female Athlete stay", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const e = EK.order.find((x) => x.n === "Athletics"), c = EKS.cleanCard(RULES.cardFor(e));
+  assert.equal(c.div.length, 19); assert.equal(c.div[0], "1500m · Men"); assert.equal(c.div.at(-1), "Javelin Throw · Women");
+  assert.equal(c.race, true); assert.deepEqual(plain(c.pts), [30, 20, 10]); assert.deepEqual(plain(c.aw.map((a) => [a.n, a.pts])), [["Best Male Athlete", 20], ["Best Female Athlete", 20]]);
+  const r = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: c, res: { "100m · Men": ["Kyros", "Valerians", "Zephyrians"], "4 × 100m Mixed Relay": ["Kyros", "Centaurians", ""], "Javelin Throw · Women": ["Valerians", "", ""] }, aw: { a1: "Kyros" }, teams: [], rounds: [] }));
+  assert.deepEqual(plain(r.tp), { Kyros: 80, Valerians: 50, Zephyrians: 10, Centaurians: 20 });
+  const live = EKS.cleanEvent({ st: "live", card: c, res: { "100m · Men": ["Kyros", "Valerians", "Zephyrians"] }, teams: [], rounds: [] });
+  assert.equal(EKS.computeEvent(live).done, true);   // each event counts as soon as it is placed, while Athletics is Live
+  assert.equal(EKS.overall({ ev: { [e.id]: live } }).Kyros.total, 30);
+  assert.equal(EKS.computeEvent(EKS.cleanEvent({ st: "live", card: EKS.cleanCard(RULES.cardFor(EK.order.find((x) => x.n === "IN A HEARTBEAT"))), res: { "": ["Kyros", "", ""] }, teams: [], rounds: [] })).done, false);   // other events: once Completed
 });

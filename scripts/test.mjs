@@ -987,3 +987,10 @@ test("Tennis: men's singles, women's singles and mixed doubles placed separately
   const r = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: c, res: { "Men’s singles": ["Centaurians", "Kyros"], "Women’s singles": ["Zephyrians", "Valerians"], "Mixed doubles": ["Kyros", "Centaurians"] }, jp: { "Men’s singles": { t: ["Centaurians"] } }, teams: [], rounds: [] }));
   assert.deepEqual(plain(r.tp), { Centaurians: 130, Kyros: 80, Zephyrians: 50, Valerians: 30 });
 });
+
+test("Settings keep the By category changes (events added to or taken out of a category), cleaned", () => {
+  const c = EKS.cleanCfg({ cg: { carre: { a: ["xdeck20261227", "xdeck20261227", "BAD id", 5], r: ["e64cc73"] }, tamil: { a: [], r: [] }, "no way": { a: ["e1"] } } });
+  assert.deepEqual(plain(c.cg), { carre: { a: ["xdeck20261227"], r: ["e64cc73"] } });
+  assert.deepEqual(plain(EKS.cleanCfg({}).cg), {});
+  assert.equal(JSON.stringify(EKS.publicView({ ev: {}, cfg: c })).includes("xdeck20261227"), false);   // the scoring site's only
+});

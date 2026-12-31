@@ -1092,6 +1092,58 @@ function totalsTo(D,before){   // each batch's total up to the end of day D (bef
  const all=EKS.overall(Object.assign({},S,{ev,adj:S.adj.filter(a=>ok(adjDay(a)))})),T={};TN.forEach(n=>T[n]=0);
  Object.values(all).forEach(t=>{const n=host(t.n);T[n]=Math.round(((T[n]||0)+t.total)*100)/100});return T;
 }
+/* ---------- Standings › By category: each batch's points from one category's events, everything they won there (placings, special awards,
+   jackpots, adjustments on those events), plus any points entry added to it (The Royal Deck, a surprise event, Cheering…). Each starts from its
+   usual list (CG); its event list adds or takes out events, saved for everyone in the settings (cfg.cg). ---------- */
+const cgAw=c=>RULES.AWARDS.filter(a=>a.c===c).map(a=>a.id);
+const cgEv=f=>EK.order.filter(f).map(e=>e.id);
+const cgDay=k=>(EK.days.find(x=>x.k===k)||{ids:[]}).ids.slice();
+const CG=[
+ {k:"carre",n:"Carré Noir",s:"English literature",ids:()=>cgEv(e=>e.c===2&&String(e.s)==="0").concat("acarrenoir")},
+ {k:"hindi",n:"साहित्य",s:"Hindi literature",ids:()=>cgEv(e=>e.c===2&&String(e.s)==="1")},
+ {k:"tamil",n:"வாகை சூடவா",s:"Tamil literature",ids:()=>cgEv(e=>e.c===2&&String(e.s)==="2").concat("avaagai")},
+ {k:"akshara",n:"Akshara",s:"All literature",ids:()=>cgEv(e=>e.c===2).concat(cgAw(2))},
+ {k:"kalakrithi",n:"Kalakrithi",s:"Every Kalakrithi event",ids:()=>cgEv(e=>e.c===0).concat(cgAw(0))},
+ {k:"alankara",n:"Alankara",s:"Every Alankara event",ids:()=>cgEv(e=>e.c===1).concat(cgAw(1))},
+ {k:"simhastra",n:"Simhastra",s:"All sports",ids:()=>cgEv(e=>e.c===3).concat(cgAw(3))},
+ {k:"indoor",n:"Indoor events",s:"Simhastra",ids:()=>cgDay("indoor").concat("asimindoor")},
+ {k:"athletics",n:"Athletics",s:"Simhastra",ids:()=>cgDay("athletics")},
+ {k:"esports",n:"Esports",s:"Simhastra",ids:()=>cgDay("esports")},
+ {k:"alterverse",n:"Alterverse",s:"Every Alterverse event",ids:()=>cgEv(e=>e.c===5).concat(cgAw(5))},
+ {k:"imperium",n:"Imperium Royale",s:"Every Imperium Royale event",ids:()=>cgEv(e=>e.c===6).concat(cgAw(6))},
+];
+let cgK="carre",cgOpen="",cgEd=false;
+const cgOf=k=>EKS.cfgOf(S.cfg).cg[k]||{a:[],r:[]};
+function cgIds(g){const o=cgOf(g.k),r=new Set(o.r),L=g.ids().filter(id=>!r.has(id));o.a.forEach(id=>{if(!L.includes(id)&&!r.has(id)&&(EK.byId[id]||S.ev[id]||RULES.awardById[id]))L.push(id)});return L}
+function cgTotals(L){   // each batch's points from these events, in all and per event
+ const set=new Set(L),ev={};L.forEach(id=>{if(S.ev[id])ev[id]=S.ev[id]});
+ const all=EKS.overall({ev,adj:S.adj.filter(a=>a.ev&&set.has(a.ev)),cfg:S.cfg}),T={};TN.forEach(n=>T[n]={total:0,ev:{}});
+ Object.values(all).forEach(t=>{const n=host(t.n);T[n]=T[n]||{total:0,ev:{}};T[n].total=Math.round((T[n].total+t.total)*100)/100;t.ev.forEach(e=>{if(e.id)T[n].ev[e.id]=Math.round(((T[n].ev[e.id]||0)+e.pts)*100)/100})});
+ return T;
+}
+const cgName=id=>{const m=meta(id);return m.title||m.name};
+const cgSub=id=>{const m=meta(id),d=EK.byId[id]?EK.byId[id].rd||EK.byId[id].d:(S.ev[id]||{}).date;return[m.cat,d?dparts(d).dm:""].filter(Boolean).join(" · ")};
+const cgTag=id=>({deck:"ROYAL DECK",sur:"SURPRISE",cheer:"CHEERING",ace:"ACE",bmc:"MONEY"})[EK.xgrp(id,S.ev[id])]||"ENTRY";
+function cgHTML(){
+ const g=CG.find(x=>x.k===cgK)||CG[0],L=cgIds(g),T=cgTotals(L),o=cgOf(g.k),[l,R]=rankOf(Object.fromEntries(TN.map(n=>[n,T[n].total])));
+ const gave=L.filter(id=>TN.some(n=>T[n].ev[id])).length,pts=v=>(v>0?"+":"")+EK.fmt(v),ch=o.a.length||o.r.length;
+ const rows=l.map(n=>{const op=cgOpen===n,ids=op?L.filter(id=>T[n].ev[id]):[];
+  return `<div class="sdx${op?" o":""}" role="row"><button class="sdr sdb" data-cgt="${esc(n)}" aria-expanded="${op}"><span class="srk" role="cell">${R[n]}</span><span class="snm" role="cell">${esc(shn(n))}</span><b role="cell">${EK.fmt(T[n].total)}</b></button>`+
+   (op?`<div class="stb">${ids.length?ids.map(id=>`<div class="ste"><div>${esc(cgName(id))}<small>${esc(cgSub(id))}</small></div><b class="${T[n].ev[id]<0?"neg":"pos"}">${pts(T[n].ev[id])}</b></div>`).join(""):`<p class="hint">No points from ${esc(g.n)} yet.</p>`}</div>`:"")+`</div>`}).join("");
+ const inL=new Set(L),opts=[   // points entries first (oldest first), then events, then special awards
+  ...Object.keys(S.ev).filter(id=>isX(id)&&!inL.has(id)).sort((a,b)=>String(S.ev[a].date||"").localeCompare(String(S.ev[b].date||""))),
+  ...EK.order.map(e=>e.id).filter(id=>!inL.has(id)),...RULES.AWARDS.map(a=>a.id).filter(id=>!inL.has(id))];
+ return `<div class="card stc cgc"><div class="sthx"><h3>By category</h3><label class="asof"><span>Category</span><select data-cg aria-label="Category">${CG.map(x=>`<option value="${x.k}"${x.k===g.k?" selected":""} data-sub="${esc(x.s)}">${esc(x.n)}</option>`).join("")}</select></label></div>
+  <p class="hint">Everything each batch won in <b>${esc(g.n)}</b>: placings, special awards, jackpots and adjustments on its events${o.a.some(isX)?", and the points entries added to it":""}. ${L.length} event${L.length===1?"":"s"}, ${gave} with points so far.</p>
+  <div class="sdt cgt" role="table" aria-label="${esc(g.n)} standings"><div class="sdr sdh" role="row"><span role="columnheader">#</span><span role="columnheader">Batch</span><span role="columnheader">Points</span></div>${rows}</div>
+  <p class="hint">Tap a batch to see which events its points came from.</p>
+  <details class="cge"${cgEd?" open":""}><summary><span>Events in ${esc(g.n)}</span><small>${L.length}${ch?" · changed":""}</small><i class="cv" aria-hidden="true"></i></summary>
+   <div class="cgl">${L.map(id=>`<div class="ste cgi"><div>${esc(cgName(id))}<small>${esc(cgSub(id))}${o.a.includes(id)?" · added":""}</small></div><button class="shx" data-cgr="${esc(id)}" aria-label="Take ${esc(cgName(id))} out of ${esc(g.n)}">×</button></div>`).join("")||`<p class="hint">No events.</p>`}</div>
+   <label class="row cga"><span>Add an event or points entry</span><select data-cga aria-label="Add to ${esc(g.n)}"><option value="">Choose…</option>${opts.map(id=>`<option value="${esc(id)}" data-sub="${esc(cgSub(id))}"${isX(id)?` data-tag="${cgTag(id)}"`:""}>${esc(cgName(id))}</option>`).join("")}</select></label>
+   ${ch?`<button class="btn" data-cgreset>Back to the usual list</button>`:""}
+   <p class="hint">Saved for everyone straight away. It changes only this table, not the standings above.</p></details></div>`;
+}
+async function cgSave(k,f){try{await ldSend(c=>{const o=c.cg[k]||{a:[],r:[]};f(o);if(o.a.length||o.r.length)c.cg[k]=o;else delete c.cg[k]});cgEd=true;renderStand();toast("Saved.")}catch(err){if(!err.silent)toast(err.message,1)}}
 /* ---------- Standings: one table, "As of" Now (everything saved here) or the end of a day. That day's gain, the move since the
    day before, the gap to the leader; tap a batch (Now) for where its points came from, newest first. ---------- */
 let stAsOf="";
@@ -1130,12 +1182,17 @@ function renderStand(){
   ${open.length?`<p class="hint sdo"><b>Not completed yet${D<td?" (counted on its day once it is)":""}:</b> ${esc(open.map(e=>e.n).join(", "))}.</p>`:""}
   <details class="sinfo"><summary>How it’s counted</summary><p class="hint"><b>Now</b> is every completed event and adjustment saved here, including what the main site doesn’t show (the Enigma holder’s points, categories kept off the main site).</p>
    <p class="hint"><b>End of a day</b> is each batch’s total once everything up to that day is in. Events count on their date in the schedule (the Queen’s Gambit on its results day, 4 Jan); Cheering, Ace of the Day, The Royal Deck and surprise events on their own date; special awards on the day saved; Batch Money Collection from the start; adjustments on their event’s day, else the day added.</p></details>
-  <button class="btn" data-sa="ref">Refresh</button></div>`;
+  <button class="btn" data-sa="ref">Refresh</button></div>`+cgHTML();
 }
 {const el=$("#t-stand");
- el.addEventListener("change",e=>{if(e.target.matches("[data-asof]")){stAsOf=e.target.value;openSt="";renderStand()}});
+ el.addEventListener("change",e=>{if(e.target.matches("[data-asof]")){stAsOf=e.target.value;openSt="";renderStand()}
+  if(e.target.matches("[data-cg]")){cgK=e.target.value;cgOpen="";cgEd=false;renderStand()}
+  if(e.target.matches("[data-cga]")&&e.target.value){const id=e.target.value,g=CG.find(x=>x.k===cgK);cgSave(cgK,o=>{o.r=o.r.filter(x=>x!==id);if(!g.ids().includes(id)&&!o.a.includes(id))o.a.push(id)})}});
  el.addEventListener("click",async e=>{
   const h=e.target.closest("[data-st]");if(h&&!h.disabled){openSt=openSt===h.dataset.st?"":h.dataset.st;return renderStand()}
+  const ct=e.target.closest("[data-cgt]");if(ct){cgOpen=cgOpen===ct.dataset.cgt?"":ct.dataset.cgt;cgEd=!!e.target.closest(".cgc details[open]");return renderStand()}
+  const cr=e.target.closest("[data-cgr]");if(cr){const id=cr.dataset.cgr,g=CG.find(x=>x.k===cgK);return cgSave(cgK,o=>{o.a=o.a.filter(x=>x!==id);if(g.ids().includes(id)&&!o.r.includes(id))o.r.push(id)})}
+  if(e.target.closest("[data-cgreset]"))return cgSave(cgK,o=>{o.a=[];o.r=[]});
   const b=e.target.closest("[data-sa=ref]");if(!b)return;
   try{await refresh();renderStand();toast("Standings updated.")}catch(err){if(!err.silent)toast(err.message,1)}});
 }

@@ -95,6 +95,13 @@ Tap the day again to switch it off; it also goes off **by itself after the day**
 
 **Completed events stay in their day.** On the main site’s LIVE tab a day also shows (tagged **COMPLETED** if it is not switched on) once any of its events is live or completed today, until the day ends. Its completed events are listed inside it with their winner, not as separate cards: tap one to see its 1st, 2nd and 3rd with points, *Share result* and *Event details*. Events with matches (live scores) keep their own card.
 
+
+## Standings › By category
+
+Under the Standings table, **By category** shows each batch’s points from one category only: everything won there (placings, special awards, jackpots, Double Dhamaka, adjustments on those events). Choose the category at the top right: **Carré Noir, साहित्य (Hindi), வாகை சூடவா (Tamil), Akshara (all literature), Kalakrithi, Alankara, Simhastra (all sports), Indoor events, Athletics, Esports, Alterverse, Imperium Royale**. Tap a batch to see which events its points came from.
+
+Each category starts with its own events and special awards. Points entries (The Royal Deck, surprise events, Cheering, Ace of the Day, Batch Money Collection) belong to no category until you add one. Open **Events in …** to take an event out (×) or add any event or points entry (*Add an event or points entry*); **Back to the usual list** undoes it. Changes are saved for everyone straight away and change only this table, never the standings.
+
 ## Match scores (Simhastra team sports)
 
 Cricket, Basketball, Football, Kabaddi, Kho-Kho, Volleyball, Throwball, Tennikoit, Tennis and Dodgeball have **Matches**: you type the **overall score** of each match. (Not for e-sports, the marathon, athletics, swimming, Iron-man/woman or the indoor games: those are scored on the event's card only. Cheerleading and Battle Dance keep the marks rounds.)

@@ -964,8 +964,8 @@ test("Swimming: every race is placed on its own (30/20/10 each), no overall plac
 test("Tamil literature: every event has an English name; three events moved to Day 1; surprise events 30/20/10; an English name typed on the score site is published", () => {
   const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
   const T = EK.order.filter((e) => e.c === 2 && e.s === 2);
-  assert.equal(T.length, 16);
-  T.forEach((e) => assert.ok(EK.en(e), e.n));
+  assert.equal(T.length, 17);
+  T.filter((e) => /[஀-௿]/.test(e.n)).forEach((e) => assert.ok(EK.en(e), e.n));   // every Tamil-named one (Surprise Event is already in English)
   assert.equal(EK.en(EK.order.find((e) => e.n === "கவியருவி")), "Kaviyaruvi");
   assert.equal(EK.en(EK.order.find((e) => e.n === "IN A HEARTBEAT")), "");
   for (const n of ["கண்ணில் படும்… கருத்தில் பிடி!", "கண்டுபிடி பார்க்கலாம்", "புதுசா இருக்கே – 3"]) assert.equal(EK.order.find((e) => e.n === n).d, "2026-12-30", n);
@@ -993,4 +993,16 @@ test("Settings keep the By category changes (events added to or taken out of a c
   assert.deepEqual(plain(c.cg), { carre: { a: ["xdeck20261227"], r: ["e64cc73"] } });
   assert.deepEqual(plain(EKS.cleanCfg({}).cg), {});
   assert.equal(JSON.stringify(EKS.publicView({ ev: {}, cfg: c })).includes("xdeck20261227"), false);   // the scoring site's only
+});
+
+test("Tamil literature Day 2 has a Surprise Event scored by typing each batch's points", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const e = EK.order.find((x) => x.c === 2 && x.s === 2 && x.n === "Surprise Event");
+  assert.equal(e.d, "2026-12-31"); assert.equal(EK.surEv(e), true);
+  assert.ok(EK.days.find((x) => x.k === "c2s2d2").ids.includes(e.id));
+  const c = EKS.cleanCard(RULES.cardFor(e));
+  assert.equal(c.mode, "direct"); assert.equal(c.jp, false);
+  const r = EKS.computeEvent(EKS.cleanEvent({ st: "done", card: c, dp: { Kyros: 25, Valerians: 15, Gregorians: -5 }, teams: [], rounds: [] }));
+  assert.deepEqual(plain(r.tp), { Kyros: 25, Valerians: 15, Gregorians: -5 });
+  assert.equal(EK.order.filter((x) => x.id === e.id).length, 1);
 });

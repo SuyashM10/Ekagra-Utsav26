@@ -103,7 +103,10 @@ function cleanCfg(x){
  const hid=hold.length?[...new Set((Array.isArray(x.hid)?x.hid:[]).map(v=>str(v,40)).filter(v=>/^[a-z][0-9a-z]{1,39}$/.test(v)))].slice(0,600):[];
  const live={};Object.keys(obj(x.live)).slice(0,30).forEach(k=>{const v=+x.live[k];if(/^[a-z0-9]{1,16}$/.test(k)&&Number.isFinite(v)&&v>0)live[k]=v});
  const ldv={};Object.keys(obj(x.ldv)).slice(0,30).forEach(k=>{const v=obj(x.ldv[k]),time=str(v.time,60),venue=str(v.venue,120);if(/^[a-z0-9]{1,16}$/.test(k)&&(time||venue))ldv[k]={time,venue}});
- return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid,live,ldv};
+ /* cg: the scoring site's Standings › By category: events added to (a) or taken out of (r) a category's usual list */
+ const cg={},ids=a=>[...new Set((Array.isArray(a)?a:[]).map(v=>str(v,40)).filter(v=>/^[a-z][0-9a-z]{1,39}$/.test(v)))].slice(0,300);
+ Object.keys(obj(x.cg)).slice(0,20).forEach(k=>{if(!/^[a-z0-9]{1,16}$/.test(k))return;const v=obj(x.cg[k]),a=ids(v.a),r=ids(v.r);if(a.length||r.length)cg[k]={a,r}});
+ return{mode:x.mode==="marks"?"marks":"placing",pts:pts.length?pts:DEF_PTS.slice(),powers,enigma:!!x.enigma,hold,hid,live,ldv,cg};
 }
 function cfgOf(c){const o=cleanCfg(c);o.rev=c&&c.rev||0;return o}
 

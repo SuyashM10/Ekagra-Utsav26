@@ -438,3 +438,12 @@ label>.ddb{margin-top:4px}
 .shadd{display:block;margin:-2px 0 8px auto;padding:4px 10px;border:1px dashed rgba(224,184,114,.45);border-radius:999px;background:transparent;color:var(--gold2);font:600 12px/1.4 inherit;letter-spacing:.02em}
 .row.ttl{flex-wrap:wrap;gap:6px}.row.ttl>span{flex:1 1 100%}.row.ttl>input{flex:1 1 100%;width:100%;max-width:none}
 .jpk{margin:8px 0 4px;font-size:13px;line-height:1.45;color:var(--gold2)}
+
+/* Standings › By category */
+.cgc .sdt.cgt .sdr{grid-template-columns:44px minmax(0,1fr) 76px}
+.cge{margin-top:10px;border-top:1px solid rgba(224,184,114,.18);padding-top:6px}
+.cge summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:8px 0;font-weight:600}
+.cge summary::-webkit-details-marker{display:none}.cge summary small{margin-left:auto;color:var(--gold2);font-weight:500}
+.cgl{max-height:340px;overflow:auto;margin:4px 0 8px}
+.cgi{align-items:center}.cgi .shx{margin-left:8px}
+.row.cga{flex-wrap:wrap;gap:6px}.row.cga>span{flex:1 1 100%}.row.cga .ddb,.row.cga select{flex:1 1 100%;width:100%;max-width:none}

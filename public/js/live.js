@@ -417,14 +417,14 @@ const LV=(()=>{
   L.sort((a,b)=>b.at-a.at||chrono(b.id,a.id));
   const n=$("#jpwn");if(n)n.textContent=L.length?String(L.length):"";
   if(!L.length){el.innerHTML=none("No jackpot won yet. They show here as soon as an event with a jackpot is completed.");return}
-  const T={};L.forEach(j=>{const k=j.n||"";T[k]=T[k]||{n:k,c:0,p:0,h:0};T[k].c++;if(j.h)T[k].h=1;else T[k].p+=j.pts});   // the Enigma team's jackpots: by name, no points
-  const tl=Object.values(T).sort((a,b)=>b.p-a.p||b.c-a.c);
-  const shortN=s=>s.split(", ").map(n=>(TEAMS.find(t=>t.n===n)||{}).sh||n).join(", ");
-  el.innerHTML=`<div class="jwt">${tl.map((t,i)=>`<span class="jwc${i===0?" top":""}">${t.n?logo(t.n,"sm"):""}<b>${esc(t.n?shn(t.n):"Hidden")}</b><small>${t.c}×</small><em>${t.h?lockI:"+"+fmt(t.p)}</em></span>`).join("")}</div>`+
-
-   `<div class="jwl">${L.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
-    return `<button class="jwr" data-evd="${esc(j.id)}">${thA(j.id)}<div class="jwm"><div class="jwh"><b>${esc(nmOf(j.id).replace(/\s*\(M\/W\)$/,""))}</b><span>${esc([j.d,dd].filter(Boolean).join(" · "))}</span></div>
-     <div class="jww">${j.n?logo(j.n,"sm"):""}<b>${esc(j.n?shn(j.n):"Hidden")}</b><i class="jtg${j.dd?" dd":j.from?" fr":""}">${j.dd?"DOUBLE DHAMAKA":j.from?"FROM "+esc(shortN(j.from)).toUpperCase():"OWN"}</i></div></div><strong>${j.h?lockI:"+"+fmt(j.pts)}</strong></button>`}).join("")}</div>
+  /* one card per batch (most points first): logo, name, how many, total; then its jackpots, newest first, one line each */
+  const G={};L.forEach(j=>{const k=j.n||"";(G[k]=G[k]||{n:k,l:[],p:0,h:0}).l.push(j);if(j.h)G[k].h=1;else G[k].p+=j.pts});   // the Enigma team's jackpots: by name, no points
+  const gl=Object.values(G).sort((a,b)=>b.p-a.p||b.l.length-a.l.length);
+  const shortN=s=>s.split(", ").map(n=>n==="Super Giants of Saveetha"?"SOS":n).join(", ");
+  const evN=id=>{const e=EK.byId[id];return(e&&EK.en(e)||nmOf(id)).replace(/\s*\(M\/W\)$/,"")};   // a Tamil event by its English name, to keep the line short
+  el.innerHTML=`<div class="jwa">${gl.map(g=>`<section class="jwg"><div class="jgh">${g.n?logo(g.n,"sm"):""}<b>${esc(g.n?shn(g.n):"Hidden")}</b><span>${g.l.length} jackpot${g.l.length>1?"s":""}</span><em>${g.h?lockI:"+"+fmt(g.p)}</em></div>
+   <div class="jgl">${g.l.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
+    return `<button class="jgi" data-evd="${esc(j.id)}"><span><b>${esc(evN(j.id))}</b><small>${esc([j.d,dd].filter(Boolean).join(" · "))}</small></span><i class="${j.dd?"dd":j.from?"fr":""}">${j.dd?"Double Dhamaka":j.from?"from "+esc(shortN(j.from)):"own"}</i></button>`}).join("")}</div></section>`).join("")}</div>
 `;
  }
 

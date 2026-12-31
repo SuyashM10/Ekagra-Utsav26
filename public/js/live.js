@@ -417,15 +417,23 @@ const LV=(()=>{
   L.sort((a,b)=>b.at-a.at||chrono(b.id,a.id));
   const n=$("#jpwn");if(n)n.textContent=L.length?String(L.length):"";
   if(!L.length){el.innerHTML=none("No jackpot won yet. They show here as soon as an event with a jackpot is completed.");return}
-  /* one card per batch (most points first): logo, name, how many, total; then its jackpots, newest first, one line each */
+  /* the batches two to a row, as their banners (as EACH BATCH'S PICKS): Gregorians, Centaurians, Zephyrians, Kyros, Valerians, SOS, Azcardians.
+     Tapped (app.js opens one at a time), a batch shows how many jackpots it won, their points, and each one: the event, its category and date,
+     and own / from … / Double Dhamaka */
   const G={};L.forEach(j=>{const k=j.n||"";(G[k]=G[k]||{n:k,l:[],p:0,h:0}).l.push(j);if(j.h)G[k].h=1;else G[k].p+=j.pts});   // the Enigma team's jackpots: by name, no points
-  const gl=Object.values(G).sort((a,b)=>b.p-a.p||b.l.length-a.l.length);
   const shortN=s=>s.split(", ").map(n=>n==="Super Giants of Saveetha"?"SOS":n).join(", ");
   const evN=id=>{const e=EK.byId[id];return(e&&EK.en(e)||nmOf(id)).replace(/\s*\(M\/W\)$/,"")};   // a Tamil event by its English name, to keep the line short
-  el.innerHTML=`<div class="jwa">${gl.map(g=>`<section class="jwg"><div class="jgh">${g.n?logo(g.n,"sm"):""}<b>${esc(g.n?shn(g.n):"Hidden")}</b><span>${g.l.length} jackpot${g.l.length>1?"s":""}</span><em>${g.h?lockI:"+"+fmt(g.p)}</em></div>
-   <div class="jgl">${g.l.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
-    return `<button class="jgi" data-evd="${esc(j.id)}"><span><b>${esc(evN(j.id))}</b><small>${esc([j.d,dd].filter(Boolean).join(" · "))}</small></span><i class="${j.dd?"dd":j.from?"fr":""}">${j.dd?"Double Dhamaka":j.from?"from "+esc(shortN(j.from)):"own"}</i></button>`}).join("")}</div></section>`).join("")}</div>
-`;
+  const sc=TEAMS.filter(t=>!t.with).map(t=>t.n),order=(typeof JPROWS!=="undefined"?JPROWS.flat():[]).filter(n=>sc.includes(n));sc.forEach(n=>{if(!order.includes(n))order.push(n)});   // the batches that score (the Invincibles count under SOS)
+  const T=order.map(n=>TEAMS.find(t=>t.n===n)).filter(Boolean),bn=m=>typeof jpBn==="function"?jpBn(m):`<span class="jbn jbx">${esc(m.n.toUpperCase())}</span>`;
+  const list=n=>{const g=G[n];if(!g)return`<p class="jwz">No jackpot won yet.</p>`;
+   return `<div class="jgs"><b>${g.l.length} jackpot${g.l.length>1?"s":""} won</b><em>${g.h?lockI:"+"+fmt(g.p)}</em></div>`+g.l.map(j=>{const e=meta(j.id),dd=e.d?f(dt(e.d),{day:"numeric",month:"short"}):"";
+    return `<button class="jgi" data-evd="${esc(j.id)}"><span><b>${esc(evN(j.id))}</b><small>${esc([j.d,dd].filter(Boolean).join(" · "))}</small></span><i class="${j.dd?"dd":j.from?"fr":""}">${j.dd?"Double Dhamaka":j.from?"from "+esc(shortN(j.from)):"own"}</i></button>`}).join("")};
+  const ob=el.querySelector(".jth[aria-expanded=true]"),openId=ob?ob.getAttribute("aria-controls"):"";   // a refresh keeps the open batch open
+  let h="";for(let r=0;r<T.length;r+=2){const pr=T.slice(r,r+2),one=pr.length===1;
+   h+=pr.map((m,k)=>`<button class="jth${one?" one":""}" aria-expanded="false" aria-controls="jw${r+k}" aria-label="${esc(m.n)}: jackpots won">${bn(m)}</button>`).join("")+
+    pr.map((m,k)=>`<div class="jtp${k?" r":""}${one?" c":""}" id="jw${r+k}" hidden>${list(m.n)}</div>`).join("")}
+  el.innerHTML=`<p class="jhn">Tap a batch to see the jackpots it won</p><div class="jg">${h}</div>`;
+  if(openId){const b=el.querySelector(`[aria-controls="${openId}"]`),p=document.getElementById(openId);if(b&&p){b.setAttribute("aria-expanded","true");p.hidden=false}}
  }
 
  /* ---------- notice board (top of the schedule page): the 5 newest notices from the scoring site ---------- */

@@ -61,6 +61,7 @@ const RULES=(()=>{
   if(n===norm("கருத்துக் கச்சேரி"))return card({mode:"none",pts:[],jp:false,src,note:"A round of the debate: points are given on கருத்துக் கச்சேரி – இறுதிச்சுற்று (final)."});
   if(n===norm("கருத்துக் கச்சேரி – இறுதிச்சுற்று"))return card({pts:P.tam100,nomk:true,src:src+" · Points system",note:"Top three batches only (no marks rounds). A jackpot placed on கருத்துக் கச்சேரி is recorded here, on the final."});
   if(n===norm("தெருக்கூத்து"))return card({pts:P.tam100,src:src+" · Points system"});
+  if(n==="surprise event")return card({mode:"direct",pts:[],jp:false,src:"வாகை சூடவா · organisers (31 Dec 2026): custom points",note:"Type each batch’s points for this surprise event (minus for deductions)."});
   if(n.startsWith(norm("புதுசா இருக்கே")))return card({pts:P.hindi,src:"வாகை சூடவா: 30 / 20 / 10 for the surprise events (organisers’ update, 30 Dec)"});
   return card({src:src+" · Points system (general)"});
  }

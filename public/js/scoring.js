@@ -27,7 +27,7 @@
      Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=18;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=19;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -157,8 +157,8 @@ function computeEvent(rec,cfg){
  const tp={};lines.forEach(l=>tp[l.n]=r2((tp[l.n]||0)+l.pts));
  rows.forEach(r=>r.pts=tp[r.n]||0);
  rows.sort((a,b)=>(a.rank||999)-(b.rank||999)||b.total-a.total);
- // counts in the standings once Completed; swimming and athletics (each race or event placed on its own) as soon as it is Live, race by race
- return{rows,lines,tp,res,aw,winner,done:rec.st==="done"||!!rec.award||!!(c&&c.race&&rec.st==="live")};
+ // counts in the standings once Completed; swimming and athletics (each race or event placed on its own) race by race, as soon as one is placed, whatever the status
+ return{rows,lines,tp,res,aw,winner,done:rec.st==="done"||!!rec.award||!!(c&&c.race&&res.length)};
 }
 
 /* ---------- whole tournament: completed events + all adjustments (skip: ids left out, with the adjustments tied to them) ---------- */
@@ -193,10 +193,11 @@ function publicView(state,now){
   const rec=state.ev[id];if(!rec||HELD.has(id))return;
   const r=computeEvent(rec,cfg),shown=r.rows.filter(x=>x.n!==H),hid=r.rows.filter(x=>x.n===H),tp={};
   Object.keys(r.tp).forEach(n=>{if(n!==H)tp[n]=r.tp[n]});
-  ev[id]={st:rec.award?"done":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
+  const rl=!rec.award&&(rec.st||"up")==="up"&&rec.card&&rec.card.race&&r.res.length>0;   // athletics / swimming with a race placed: on the main site it is under way (Live)
+  ev[id]={st:rec.award?"done":rl?"live":rec.st||"up",venue:rec.venue||"",time:rec.time||"",at:rec.at||0,
    ...(rec.custom?{custom:true,name:rec.name||"Points",date:rec.date||""}:{}),
    ...(rec.ttl&&!rec.custom?{ttl:rec.ttl}:{}),...(rec.en&&!rec.custom?{en:rec.en}:{}),
-   ...(rec.soon&&(rec.st||"up")==="up"&&!rec.custom&&!rec.award?{soon:true}:{}),
+   ...(rec.soon&&!rl&&(rec.st||"up")==="up"&&!rec.custom&&!rec.award?{soon:true}:{}),
    ...(rec.st==="done"&&!rec.custom&&!rec.award?{dn:rec.dn||rec.at||0,...(rec.nolv?{nolv:true}:{})}:{}),   // completed: shown on LIVE that day (time saved before dn existed: the last save)
    ...(rec.award?{award:true,name:rec.name||"Awards",cat:rec.cat}:{}),
    ...(rec.sub?{sub:Object.fromEntries(Object.keys(rec.sub).map(k=>[k,rec.sub[k].map(n=>({n:n||""}))]))}:{}),   // placings only: shown with Enigma on too

@@ -256,7 +256,7 @@ const LV=(()=>{
   const R=x.div||[],d=raceCur(x,id),n=R.filter(r=>raceHas(x,r)).length;
   const w1=r=>x.res.filter(q=>q.d===r&&q.p===1).map(q=>q.n?shn(q.n):"Hidden").join(", ");   // a race's winner, under its name in the list
   const w=/^athletics/i.test((EK.byId[id]||{}).n||"")?"EVENT":"RACE";   // athletics: its events; swimming: its races
-  return `<div class="krc" data-rc="${id}"><select data-race="${id}" data-cap="RESULTS BY ${w} · ${n} OF ${R.length}" aria-label="Choose ${w==="EVENT"?"an event":"a race"}">${R.map(r=>`<option value="${esc(r)}"${r===d?" selected":""}${raceHas(x,r)?` data-sub="${esc("Winner · "+w1(r))}"`:` data-tag="SOON"`}>${esc(r)}</option>`).join("")}</select><div class="krp">${racePod(x,d)}</div></div>`;
+  return `<div class="krc" data-rc="${id}"><select data-race="${id}" data-cap="RESULTS BY ${w} · ${n} OF ${R.length}" aria-label="Choose ${w==="EVENT"?"an event":"a race"}">${R.map(r=>`<option value="${esc(r)}"${r===d?" selected":""}${raceHas(x,r)?` data-sub="${esc("Winner · "+w1(r))}" data-tag="COMPLETED"`:` data-tag="SOON"`}>${esc(r)}</option>`).join("")}</select><div class="krp">${racePod(x,d)}</div></div>`;
  }
  function winLine(x,id){
   if(x.race)return raceBox(x,id);

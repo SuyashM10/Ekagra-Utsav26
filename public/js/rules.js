@@ -79,10 +79,10 @@ const RULES=(()=>{
   if(g==="Indoor"&&INDOOR[n]){o.div=INDOOR[n];o.note="Each category is placed separately: 1st 50, 2nd 30."+(jp?" Jackpot only on singles or doubles, never on mixed doubles.":"")}
   // organisers (31 Dec 2026): athletics has no overall placing either; each of its events (track and field) is placed on its own, 30 / 20 / 10
   if(n==="athletics"){const R=typeof EK!=="undefined"&&EK.subs&&EK.subs("Athletics");o.div=R?R.flatMap(g=>g.l.map(x=>x.k)):MW;o.race=true;o.nomk=true;o.pts=P.hindi;
-   o.src="Simhastra · organisers’ update (31 Dec 2026): each event 1st 30, 2nd 20, 3rd 10; Best Male and Best Female Athlete 20 each";o.note="No overall placing: choose the 1st, 2nd and 3rd of each event. Every event gives its own points.";}
+   o.src="Simhastra · organisers’ update (31 Dec 2026): each event 1st 30, 2nd 20, 3rd 10; Best Male and Best Female Athlete 20 each";o.note="No overall placing: choose the 1st, 2nd and 3rd of each event and Save. Each event counts on the main site (shown as completed) as soon as it is saved, while Athletics is still upcoming or live.";}
   // organisers (30 Dec 2026): swimming has no overall placing; every race is placed on its own and each gives 1st 30, 2nd 20, 3rd 10
   if(n==="swimming"){const R=typeof EK!=="undefined"&&EK.subs&&EK.subs("Swimming");o.div=R?R.flatMap(g=>g.l.map(x=>x.k)):MW;o.race=true;o.nomk=true;o.pts=P.hindi;
-   o.src="Simhastra · organisers’ update (30 Dec 2026): each race 1st 30, 2nd 20, 3rd 10";o.note="No overall placing: choose the 1st, 2nd and 3rd of each race. Every race gives its own points.";}
+   o.src="Simhastra · organisers’ update (30 Dec 2026): each race 1st 30, 2nd 20, 3rd 10";o.note="No overall placing: choose the 1st, 2nd and 3rd of each race and Save. Each race counts on the main site as soon as it is saved, whatever the status.";}
   if(n==="athletics")o.aw=aw([["Best Male Athlete",20],["Best Female Athlete",20]]);
   if(SPECIAL20[n])o.aw=aw([["Best Player (Men)",20],["Best Player (Women)",20]]);   // organisers: the special award is Best Player, one for men and one for women
   if(n==="football m w")o.aw=aw([["Golden Glove (Men)",10],["Golden Glove (Women)",10],["Golden Boot (Men)",10],["Golden Boot (Women)",10]]);   // organisers: one each for men and for women

@@ -1016,6 +1016,11 @@ test("Athletics: each of its 19 events is placed on its own (30/20/10), no overa
   assert.deepEqual(plain(r.tp), { Kyros: 80, Valerians: 50, Zephyrians: 10, Centaurians: 20 });
   const live = EKS.cleanEvent({ st: "live", card: c, res: { "100m · Men": ["Kyros", "Valerians", "Zephyrians"] }, teams: [], rounds: [] });
   assert.equal(EKS.computeEvent(live).done, true);   // each event counts as soon as it is placed, while Athletics is Live
+  const up = EKS.cleanEvent({ st: "up", card: c, res: { "1500m · Men": ["Kyros", "Zephyrians", "Zephyrians"] }, teams: [], rounds: [] });
+  assert.equal(EKS.computeEvent(up).done, true);   // still Upcoming on the score site: it counts all the same
+  const pv = EKS.publicView({ ev: { [e.id]: up } }).ev[e.id];
+  assert.equal(pv.st, "live"); assert.equal(pv.tp.Zephyrians, 30);   // and the main site shows Athletics as under way
+  assert.equal(EKS.publicView({ ev: { [e.id]: EKS.cleanEvent({ st: "up", card: c, res: {}, teams: [], rounds: [] }) } }).ev[e.id].st, "up");
   assert.equal(EKS.overall({ ev: { [e.id]: live } }).Kyros.total, 30);
   assert.equal(EKS.computeEvent(EKS.cleanEvent({ st: "live", card: EKS.cleanCard(RULES.cardFor(EK.order.find((x) => x.n === "IN A HEARTBEAT"))), res: { "": ["Kyros", "", ""] }, teams: [], rounds: [] })).done, false);   // other events: once Completed
 });

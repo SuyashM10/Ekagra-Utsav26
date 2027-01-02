@@ -38,6 +38,13 @@ const isDeck=id=>isX(id)&&EK.xgrp(id,S.ev[id])==="deck";
 const deckAt=id=>/^xdeckn/.test(id)?parseInt(id.slice(6),36)||0:S.ev[id]&&S.ev[id].date?Date.parse(S.ev[id].date+"T00:00:00"):0;
 const deckList=()=>Object.keys(S.ev).filter(isDeck).sort((a,b)=>deckAt(a)-deckAt(b)||(a<b?-1:1));
 const deckNm=r=>{const n=(r&&r.name||"").trim();return n&&!/^the royal deck\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};   // its own name ("" for the plain day name)
+/* Misconduct: like The Royal Deck, entries added one by one, each with its own heading (shown under MISCONDUCT on the main site; empty: "Misconduct"),
+   a date and each batch's points, plus or minus. Id xmisn<time made>. */
+const isMis=id=>isX(id)&&EK.xgrp(id,S.ev[id])==="mis";
+const misAt=id=>/^xmisn/.test(id)?parseInt(id.slice(5),36)||0:S.ev[id]&&S.ev[id].date?Date.parse(S.ev[id].date+"T00:00:00"):0;
+const misList=()=>Object.keys(S.ev).filter(isMis).sort((a,b)=>misAt(a)-misAt(b)||(a<b?-1:1));
+const misNm=r=>{const n=(r&&r.name||"").trim();return n&&!/^misconduct\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};
+const MISHINT="Give it a heading (shown on the main site under MISCONDUCT, in place of the word Misconduct), check the date and type each batch’s points: minus for a deduction, plus if points are given back. They count in the standings as soon as they are saved.";
 const DECKHINT="Give it a name (shown under THE ROYAL DECK on the main site), check the date and type each batch’s points (minus for deductions). They count in the standings as soon as they are saved.";
 /* Cheering and Ace of the Day: the picker lists the days already saved (newest first) under "+ Add …"; adding opens today's
    (or the nearest day not saved yet) and the Day list on the card moves it to another day. Names stay "Cheering (25 Dec)". */
@@ -55,9 +62,9 @@ const surNext=()=>{const used=new Set(surList().map(k=>(S.ev[k].name||"").trim()
 const SLOTID=new Set(SLOTS.map(x=>x.id));
 const SURHINT="Type each batch’s points for this surprise event (minus for deductions). They count in the standings as soon as they are saved.";
 const SLHINT={bmc:"No date or time. Type each team’s points: they count in the standings as soon as they are saved.",cheer:"Cheering points for this day, typed by hand. They count in the standings as soon as they are saved.",ace:"Ace of the Day points for this day, typed by hand. They count in the standings as soon as they are saved.",deck:"The Royal Deck points for this day, typed by hand (minus for deductions). They count in the standings as soon as they are saved.",sur:"Surprise Event points for this day, typed by hand. They count in the standings as soon as they are saved."};
-const SLNAME={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};
+const SLNAME={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event",mis:"Misconduct"};
 function slotMap(){   // slot → id it is saved under; id → slot; saved entries that are not a slot
- const of={},back={},taken=new Set(),xs=Object.keys(S.ev).filter(k=>isX(k)&&!SLOTID.has(k)&&!isSur(k)&&!isDeck(k));   // surprise events and The Royal Deck are listed on their own
+ const of={},back={},taken=new Set(),xs=Object.keys(S.ev).filter(k=>isX(k)&&!SLOTID.has(k)&&!isSur(k)&&!isDeck(k)&&!isMis(k));   // surprise events, The Royal Deck and Misconduct are listed on their own
  const fits=(sl,r)=>{const n=r.name||"";return sl.g==="bmc"?/batch\s*money/i.test(n)&&sl.m.test(n):sl.g==="ace"?/^ace of the day/i.test(n)&&r.date===sl.date:sl.g==="sur"?/^surprise event/i.test(n)&&r.date===sl.date:/^cheer/i.test(n)&&r.date===sl.date};
  SLOTS.forEach(sl=>{const k=S.ev[sl.id]?sl.id:xs.find(o=>!taken.has(o)&&fits(sl,S.ev[o]))||sl.id;taken.add(k);of[sl.id]=k;back[k]=sl});
  return{of,back,other:xs.filter(k=>!taken.has(k))};
@@ -74,6 +81,7 @@ const meta=(id,rec)=>{
  const sl=slotOf(id);if(sl)return sl.g==="bmc"?{name:sl.name,cat:"Batch Money Collection",d:"",t:"",c:4}:{name:sl.name,title:SLNAME[sl.g],cat:dlong(sl.date),d:"",t:"",c:4};
  if(isSur(id)){rec=rec||S.ev[id]||{};return{name:rec.name||"Surprise Event",cat:"Surprise Event"+(rec.date?" · "+dlong(rec.date):""),d:rec.date||"",t:"",c:4}}
  if(isDeck(id)){rec=rec||S.ev[id]||{};return{name:deckNm(rec)||"The Royal Deck",cat:"The Royal Deck"+(rec.date?" · "+dlong(rec.date):""),d:rec.date||"",t:"",c:4}}
+ if(isMis(id)){rec=rec||S.ev[id]||{};return{name:misNm(rec)||"Misconduct",cat:"Misconduct"+(rec.date?" · "+dlong(rec.date):""),d:rec.date||"",t:"",c:4}}
  rec=rec||S.ev[id]||{};return{name:rec.name||"Points entry",cat:"Other points (not on the schedule)",d:rec.date||"",t:"",c:4};
 };
 const freshCard=id=>clone(isX(id)?RULES.directCard():isA(id)?RULES.awardById[id].card:RULES.cardFor(EK.byId[id]));
@@ -82,7 +90,7 @@ function blank(id){
  if(isX(id))Object.assign(r,{st:"done",teams:[],rounds:[]});
  {const sl=slotOf(id);if(sl)Object.assign(r,{custom:true,name:sl.name,date:sl.date})}
  if(isSur(id))Object.assign(r,{custom:true,name:surNext(),date:today()});   // a new surprise event: the next number and today, both can be changed
- if(isDeck(id))Object.assign(r,{custom:true,name:"",date:today()});   // a new Royal Deck entry: its name typed, today (can be changed)
+ if(isDeck(id)||isMis(id))Object.assign(r,{custom:true,name:"",date:today()});   // a new Royal Deck entry: its name typed, today (can be changed)
  if(isA(id)){const a=RULES.awardById[id];Object.assign(r,{st:"done",award:true,name:a.name,cat:a.c,teams:[],rounds:[]})}
  return r;
 }
@@ -203,6 +211,7 @@ const ICON={bmc:'<path d="M3.5 7.5h15a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 
  cheer:'<path d="M4 10v4h3l6 4.5v-13L7 10zM16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
  ace:'<path d="M12 3.5C9.6 7 5 9.4 5 13.2a3.4 3.4 0 0 0 5.9 2.3L10 20.5h4l-.9-5a3.4 3.4 0 0 0 5.9-2.3c0-3.8-4.6-6.2-7-9.7z"/>',
  deck:'<path d="M8.5 6.5h7a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V8a1.5 1.5 0 0 1 1.5-1.5zM7 17.5l-2.4-.7a1.5 1.5 0 0 1-1-1.8L6.2 5.5M17 17.5l2.4-.7a1.5 1.5 0 0 0 1-1.8L17.8 5.5M12 10.5l1.6 2.5L12 15.5 10.4 13z"/>',
+ mis:'<path d="M12 4 21 19.5H3zM12 10v4.5M12 17v.3"/>',
  sur:'<path d="M9 9.2a3 3 0 1 1 4.3 2.7c-.8.4-1.3 1.1-1.3 2v.6M12 17.6v.4M18 3.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/>',other:'<path d="M12 5v14M5 12h14"/>'};
 const dchip=d=>{const p=dparts(d);return `<span class="dc${d===today()?" now":""}" aria-hidden="true"><small>${p.wd}</small><b>${p.day}</b><small>${p.mon}</small></span>`};
 const ichip=k=>`<span class="dc sym" aria-hidden="true"><svg viewBox="0 0 24 24">${ICON[k]}</svg></span>`;
@@ -213,13 +222,14 @@ function info(id){   // what the closed picker shows for the open event
  const r=S.ev[id]||(cur&&cur.id===id?cur.rec:{});
  if(isSur(id))return{chip:r.date?dchip(r.date):ichip("sur"),title:r.name||"Surprise Event",sub:"Surprise Event"+(r.date?" · "+dparts(r.date).full:"")};
  if(isDeck(id))return{chip:r.date?dchip(r.date):ichip("deck"),title:deckNm(r)||"The Royal Deck",sub:"The Royal Deck"+(r.date?" · "+dparts(r.date).full:"")};
+ if(isMis(id))return{chip:r.date?dchip(r.date):ichip("mis"),title:misNm(r)||"Misconduct",sub:"Misconduct"+(r.date?" · "+dparts(r.date).full:"")};
  return{chip:r.date?dchip(r.date):ichip("other"),title:r.name||"Points entry",sub:"Other points"+(r.date?" · "+dparts(r.date).full:"")};
 }
 function panelHTML(){
  const M=slotMap(),cid=cur&&cur.id,cd=cur&&EK.byId[cid]?EK.byId[cid].d:"";
  const row=(id,chip,title,sub)=>`<button class="pe${id===cid?" on":""}" data-pick="${esc(id)}">${chip}<span class="pn"><b>${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>${mk(id)}</button>`;
  const sec=(g,chip,title,sub,body,cls)=>{const o=pk.g===g;return `<div class="pg${o?" open":""}${cls||""}"><button class="ph" data-g="${esc(g)}" aria-expanded="${o}">${chip}<span class="pn"><b>${title}</b><small>${sub}</small></span><i class="cv" aria-hidden="true"></i></button>${o?`<div class="pb">${body()}</div>`:""}</div>`};
- const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),dk=deckList(),su=surList(),n=(k,one,many)=>k+" "+(k===1?one:many);
+ const bm=SLOTS.filter(x=>x.g==="bmc"),ch=SLOTS.filter(x=>x.g==="cheer"),ac=SLOTS.filter(x=>x.g==="ace"),dk=deckList(),su=surList(),mi=misList(),n=(k,one,many)=>k+" "+(k===1?one:many);
  let h=sec("bmc",ichip("bmc"),"Batch Money Collection","2 entries · no date · points by hand",()=>bm.map(x=>row(M.of[x.id],"",x.name,"Points by hand")).join(""));
  h+=sec("aw",ichip("aw"),"Overall awards",n(RULES.AWARDS.length,"category","categories")+" · counted at once",()=>RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return row(a.id,"",c,w||"")}).join(""));
  // "+ Add" on top, then what is saved, newest first (no long list of empty days to scroll through)
@@ -230,6 +240,7 @@ function panelHTML(){
  h+=sec("ace",ichip("ace"),"Ace of the Day",(da.n?n(da.n,"day","days")+" saved":"None yet")+" · points by hand",da.body);
  h+=sec("deck",ichip("deck"),"The Royal Deck",(dk.length?n(dk.length,"entry","entries"):"None yet")+" · points by hand",()=>add("data-adddeck","Add The Royal Deck points","Give it a name, then each batch’s points")+dk.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("deck"),deckNm(r)||"The Royal Deck",r.date?dparts(r.date).full:"")}).join(""));
  h+=sec("sur",ichip("sur"),"Surprise Event",(su.length?n(su.length,"surprise event","surprise events"):"None yet")+" · points by hand",()=>add("data-addsur","Add a surprise event","Give it a name, then each batch’s points")+su.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("sur"),r.name||"Surprise Event",r.date?dparts(r.date).full:"")}).join(""));
+ h+=sec("mis",ichip("mis"),"Misconduct",(mi.length?n(mi.length,"entry","entries"):"None yet")+" · plus or minus, by hand",()=>add("data-addmis","Add a misconduct entry","Give it a heading, then each batch’s points")+mi.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("mis"),misNm(r)||"Misconduct",r.date?dparts(r.date).full:"")}).join(""));
  if(M.other.length)h+=sec("other",ichip("other"),"Other points",n(M.other.length,"entry","entries")+" saved earlier",()=>M.other.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):"",r.name||"Points entry",r.date?dparts(r.date).full:"")}).join(""));
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
@@ -248,6 +259,8 @@ $("#evp").addEventListener("click",e=>{
  if(h){pk.g=pk.g===h.dataset.g?"":h.dataset.g;renderPicker();const n=pk.g&&$("#evp").querySelector(`[data-g="${CSS.escape(pk.g)}"]`);if(n)n.scrollIntoView({block:"start",behavior:"smooth"});return}
  const p=e.target.closest("[data-pick]");if(p&&openEvent(p.dataset.pick)){pk.open=false;renderPicker()}
  {const ad=e.target.closest("[data-addday]");if(ad){const id=dayAdd(ad.dataset.addday);if(id&&openEvent(id)){pk.open=false;renderPicker()}return}}   // saved when Save is tapped
+ if(e.target.closest("[data-addmis]")&&openEvent("xmisn"+Date.now().toString(36))){pk.open=false;renderPicker();   // a new misconduct entry: saved when Save is tapped
+  const i=$("#ed").querySelector('[data-f="cname"]');if(i)i.focus();return}
  if(e.target.closest("[data-adddeck]")&&openEvent("xdeckn"+Date.now().toString(36))){pk.open=false;renderPicker();   // saved when Save is tapped
   const i=$("#ed").querySelector('[data-f="cname"]');if(i)i.focus();return}
  if(e.target.closest("[data-addsur]")&&openEvent("xsurn"+Date.now().toString(36))){pk.open=false;renderPicker();   // saved when Save is tapped
@@ -272,6 +285,7 @@ const fold=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerC
 function searchHTML(q){
  q=fold(q);if(!q)return"";const M=slotMap();
  const items=[...EK.order.map(e=>({id:e.id,t:nm(e),s:EK.cat(e)+" · "+dparts(e.d).dm,k:fold(nm(e)+" "+EK.en(e)+" "+EK.cat(e))})),   // Tamil events are found by their English name too
+  ...misList().map(id=>({id,t:misNm(S.ev[id])||"Misconduct",s:"Misconduct"+(S.ev[id].date?" · "+dparts(S.ev[id].date).dm:""),k:fold(misNm(S.ev[id])+" misconduct")})),
   ...deckList().map(id=>({id,t:deckNm(S.ev[id])||"The Royal Deck",s:"The Royal Deck"+(S.ev[id].date?" · "+dparts(S.ev[id].date).dm:""),k:fold(deckNm(S.ev[id])+" the royal deck")})),
   ...RULES.AWARDS.map(a=>{const[c,w]=a.name.split(" · ");return{id:a.id,t:c,s:"Overall awards"+(w?" · "+w:""),k:fold(a.name+" overall awards")}}),
   ...SLOTS.filter(x=>x.g==="bmc").map(x=>({id:M.of[x.id],t:x.name,s:"Points by hand",k:fold(x.name)})),
@@ -324,7 +338,7 @@ function renderHome(){
 
 function openEvent(id){
  if(dirty&&cur&&cur.id!==id&&!confirm("You have unsaved changes for "+meta(cur.id,cur.rec).name+". Discard them?"))return false;
- if(!EK.byId[id]&&!S.ev[id]&&!RULES.awardById[id]&&!slotOf(id)&&!isSur(id)&&!isDeck(id))return false;
+ if(!EK.byId[id]&&!S.ev[id]&&!RULES.awardById[id]&&!slotOf(id)&&!isSur(id)&&!isDeck(id)&&!isMis(id))return false;
  const saved=S.ev[id],r=saved?clone(saved):blank(id);delete r.rev;delete r.at;
  if(saved){r.at=saved.at;r.rev=saved.rev}
  {const keep=n=>TN.includes(n);   // drop lines for teams now counted under another team (saved before with:"…" was set)
@@ -337,8 +351,8 @@ function openEvent(id){
   Object.keys(r.dp).forEach(n=>{if(!keep(n))delete r.dp[n]});Object.keys(r.aw).forEach(k=>{if(!keep(r.aw[k]))delete r.aw[k]});Object.keys(r.mx.att).forEach(n=>{if(!keep(n))delete r.mx.att[n]});
   if(!keep(r.mx.b30))r.mx.b30="";Object.keys(r.res).forEach(d=>r.res[d]=r.res[d].map(n=>keep(n)?n:""));Object.keys(r.sh||{}).forEach(d=>r.sh[d]=r.sh[d].map(l=>l.filter(n=>n&&keep(n))));Object.values(r.jp).forEach(j=>{j.t=j.t.filter(keep);if(!keep(j.dd))j.dd="";if(!keep(j.ff))j.ff=""})}
  {const sl=slotOf(id);if(sl){const want={custom:true,name:sl.name,date:sl.date,st:"done"};Object.keys(want).forEach(k=>{if(r[k]!==want[k]){r[k]=want[k];if(saved)changed=true}})}}   // fixed entries keep their fixed name and date
- if((isSur(id)||isDeck(id))&&(r.custom!==true||r.st!=="done")){r.custom=true;r.st="done";if(saved)changed=true}   // a surprise event or Royal Deck entry counts as soon as it is saved
- view="event";if(!/^x(surn|deckn)/.test(id)||saved)store.set(RK,JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,8)));   // a new surprise event only once saved
+ if((isSur(id)||isDeck(id)||isMis(id))&&(r.custom!==true||r.st!=="done")){r.custom=true;r.st="done";if(saved)changed=true}   // a surprise event or Royal Deck entry counts as soon as it is saved
+ view="event";if(!/^x(surn|deckn|misn)/.test(id)||saved)store.set(RK,JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,8)));   // a new surprise event only once saved
  cur={id,rev:saved?saved.rev||0:0,rec:r,changed};liveOpen=!!(r.rounds||[]).some(x=>Object.keys(x.sc||{}).length||x.live);
  conflictRec=undefined;clearArm=0;setDirty(changed);renderEvent();renderPicker();scrollTo({top:0});return true;
 }
@@ -351,14 +365,14 @@ const hasTeam=n=>cur.rec.teams.some(t=>t.n===n);
 const plays=(x,n)=>!Array.isArray(x.who)||x.who.includes(n);
 const HINT={up:"Not started. Upcoming puts it on the website’s LIVE tab with an UPCOMING tag.",soon:"On the LIVE tab, tagged UPCOMING. Tap Live now when it starts.",live:"On the website’s LIVE tab.",done:"Final: its points count in the standings."};
 function renderEvent(){
- const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),SR=isSur(cur.id),SD=isDeck(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":SR?"surprise event":X?"entry":"event";
+ const r=cur.rec,e=meta(cur.id,r),SL=slotOf(cur.id),SR=isSur(cur.id),SD=isDeck(cur.id),SM=isMis(cur.id),X=isX(cur.id),A=isA(cur.id),E=!X&&!A,W=A?"card":SR?"surprise event":X?"entry":"event";
  const banner=conflictRec!==undefined?`<div class="banner"><b>Someone else saved this event</b>${conflictRec&&conflictRec.at?" at "+new Date(conflictRec.at).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"}):""} while you were editing.<br><button class="btn" data-act="cload">Load their version</button><button class="btn" data-act="cmine">Save mine over it</button></div>`:
   cur.changed?`<div class="banner">${SL?`This entry now sits under <b>${SLNAME[SL.g]}</b>${SL.g==="bmc"?", with its new name and no date":""}. Check the points and tap <b>Save</b>: the totals do not change.`:"The scoring card for this event has been updated (rulebook or format change). Check it and tap <b>Save</b> to apply it."}</div>`:"";
  $("#ed").innerHTML=banner+`
  <div class="card ehc"><div class="ehr"><button class="ehb" data-home="back" aria-label="Back to Today">‹</button>${info(cur.id).chip}<div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${e.t?" · "+esc(EK.t12(e.t)):""}</p></div><button id="evbtn" class="evx" aria-haspopup="true">Change</button></div>
   ${SL&&DAYG[SL.g]&&!S.ev[cur.id]?`<label>Day<select data-sday>${SLOTS.filter(x=>x.g===SL.g).map(x=>{const sv=!!S.ev[slotMap().of[x.id]];return `<option value="${x.date}"${x.date===SL.date?" selected":""} data-sub="${esc(dparts(x.date).long+(x.date===today()?" · today":"")+(sv?" · saved already":""))}">${esc(dparts(x.date).full)}</option>`}).join("")}</select></label>`:""}
-  ${X&&!SL?`<label>${SD?"Name <small>(shown under THE ROYAL DECK)</small>":"Name"}<input data-f="cname" value="${esc(SD?deckNm(r):r.name)}" maxlength="80" placeholder="${SD?"e.g. King’s Decree":SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
-  ${A||SL||SR||SD?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:SD?DECKHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Keep on the LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves by itself when the day ends, and stays in Latest results.</p>`:""}`}</div>
+  ${X&&!SL?`<label>${SD?"Name <small>(shown under THE ROYAL DECK)</small>":SM?"Heading <small>(shown under MISCONDUCT)</small>":"Name"}<input data-f="cname" value="${esc(SD?deckNm(r):SM?misNm(r):r.name)}" maxlength="80" placeholder="${SD?"e.g. King’s Decree":SM?"e.g. Late to the stage":SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
+  ${A||SL||SR||SD||SM?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:SD?DECKHINT:SM?MISHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Keep on the LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves by itself when the day ends, and stays in Latest results.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
  ${E&&!r.card.race&&EK.subs(EK.byId[cur.id].n)?subsHTML(r,EK.subs(EK.byId[cur.id].n)):""}
@@ -515,7 +529,7 @@ const setToph=()=>document.documentElement.style.setProperty("--toph",($(".top")
 const ed=$("#ed");
 ed.addEventListener("click",e=>{
  if(e.target.closest("[data-home=back]"))return goHome();
- if(e.target.closest("#evbtn")){const x=EK.byId[cur.id],sl=slotOf(cur.id);return openPicker(x?x.d:sl?sl.g:isSur(cur.id)?"sur":isDeck(cur.id)?"deck":isA(cur.id)?"aw":"")}
+ if(e.target.closest("#evbtn")){const x=EK.byId[cur.id],sl=slotOf(cur.id);return openPicker(x?x.d:sl?sl.g:isSur(cur.id)?"sur":isDeck(cur.id)?"deck":isMis(cur.id)?"mis":isA(cur.id)?"aw":"")}
  const sx=e.target.closest("[data-secx]");if(sx)return secToggle(sx.dataset.secx);
  const jp=e.target.closest("[data-jump]");if(jp)return jumpTo(jp.dataset.jump);
  const md=e.target.closest("[data-mtdiv]");if(md){mtView[cur.id].div=md.dataset.mtdiv;return renderEvent()}
@@ -562,7 +576,7 @@ function field(t){
  const r=cur.rec,f=t.dataset.f,v=t.value,i=+t.dataset.r,n=t.dataset.n,d=t.dataset.d,b=r.bonus[+t.dataset.b];
  const numv=v===""||!isFinite(+v)?null:+v;
  if(f==="venue"||f==="time")r[f]=v;
- else if(f==="cname"){r.name=v;renderPicker();const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=(isDeck(cur.id)?deckNm(r):v)||meta(cur.id,{}).name}else if(f==="cdate"){r.date=v;renderPicker()}
+ else if(f==="cname"){r.name=v;renderPicker();const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=(isDeck(cur.id)?deckNm(r):isMis(cur.id)?misNm(r):v)||meta(cur.id,{}).name}else if(f==="cdate"){r.date=v;renderPicker()}
  else if(f==="ttime"){const x=r.teams.find(x=>x.n===n);if(x)x.time=v}
  else if(f==="rname")r.rounds[i].name=v;
  else if(f==="rtime")r.rounds[i].time=v;
@@ -976,6 +990,7 @@ function adjOptions(){   // same order as the picker: Batch Money Collection, Ov
   `<optgroup label="Overall awards">${RULES.AWARDS.map(a=>o(a.id,a.name)).join("")}</optgroup>`+
   `<optgroup label="Cheering">${SLOTS.filter(x=>x.g==="cheer").map(x=>o(M.of[x.id],"Cheering — "+dlabel(x.date))).join("")}</optgroup>`+
   `<optgroup label="Ace of the Day">${SLOTS.filter(x=>x.g==="ace").map(x=>o(M.of[x.id],"Ace of the Day — "+dlabel(x.date))).join("")}</optgroup>`+
+  (misList().length?`<optgroup label="Misconduct">${misList().map(id=>o(id,"Misconduct"+(misNm(S.ev[id])?" · "+misNm(S.ev[id]):"")+(S.ev[id].date?" — "+dlabel(S.ev[id].date):""))).join("")}</optgroup>`:"")+
   (deckList().length?`<optgroup label="The Royal Deck">${deckList().map(id=>o(id,"The Royal Deck"+(deckNm(S.ev[id])?" · "+deckNm(S.ev[id]):"")+(S.ev[id].date?" — "+dlabel(S.ev[id].date):""))).join("")}</optgroup>`:"")+
   (surList().length?`<optgroup label="Surprise Event">${surList().map(id=>o(id,(S.ev[id].name||"Surprise Event")+(S.ev[id].date?" — "+dlabel(S.ev[id].date):""))).join("")}</optgroup>`:"")+
   (M.other.length?`<optgroup label="Other points">${M.other.map(id=>o(id,S.ev[id].name||"Points entry")).join("")}</optgroup>`:"")+
@@ -1126,7 +1141,7 @@ function cgTotals(L){   // each batch's points from these events, in all and per
 }
 const cgName=id=>{const m=meta(id);return m.title||m.name};
 const cgSub=id=>{const m=meta(id),d=EK.byId[id]?EK.byId[id].rd||EK.byId[id].d:(S.ev[id]||{}).date;return[m.cat,d?dparts(d).dm:""].filter(Boolean).join(" · ")};
-const cgTag=id=>({deck:"ROYAL DECK",sur:"SURPRISE",cheer:"CHEERING",ace:"ACE",bmc:"MONEY"})[EK.xgrp(id,S.ev[id])]||"ENTRY";
+const cgTag=id=>({deck:"ROYAL DECK",mis:"MISCONDUCT",sur:"SURPRISE",cheer:"CHEERING",ace:"ACE",bmc:"MONEY"})[EK.xgrp(id,S.ev[id])]||"ENTRY";
 function cgHTML(){
  const g=CG.find(x=>x.k===cgK)||CG[0],L=cgIds(g),T=cgTotals(L),o=cgOf(g.k),[l,R]=rankOf(Object.fromEntries(TN.map(n=>[n,T[n].total])));
  const gave=L.filter(id=>TN.some(n=>T[n].ev[id])).length,pts=v=>(v>0?"+":"")+EK.fmt(v),ch=o.a.length||o.r.length;

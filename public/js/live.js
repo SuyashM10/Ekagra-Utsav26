@@ -6,16 +6,16 @@ const LV=(()=>{
  const esc=EK.esc,fmt=EK.fmt,TI={};TEAMS.forEach((t,i)=>TI[t.n]=i);Object.keys(EK.SQ).forEach(k=>{if(TI[k]===undefined&&TI[EK.SQ[k]]!==undefined)TI[k]=TI[EK.SQ[k]]});   // "SOS 1": the SOS logo
  let D=null,status="loading",mode="teams",evcFn=null,openK="";const openT=new Set(),openE=new Set(),openL=new Set();let pinL="";   // pinL = the event whose matches were asked for from its schedule card: shown on the LIVE tab even when nothing in it is live   // openL = live events opened on the LIVE tab   // openK = the open category in STANDINGS · Events
  const X=id=>D&&D.ev&&D.ev[id]||null;
- const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event"};   // points entries typed in the scoring site
+ const XN={bmc:"Batch Money Collection",cheer:"Cheering",ace:"Ace of the Day",deck:"The Royal Deck",sur:"Surprise Event",mis:"Misconduct"};   // points entries typed in the scoring site
  /* an event from data.js, a points entry or award card from the scoring site, or "" = adjustments not tied to an event */
  /* what follows an event's schedule name: its English name (Tamil events: the scoring site's, else data.js) and a surprise event's own name for the day */
  const ttl=id=>{const e=EK.byId[id];if(!e)return"";const x=X(id);return[x&&x.en||EK.en(e),EK.surEv(e)&&x&&x.ttl||""].filter(Boolean).join(" · ")};
  const meta=id=>{const e=EK.byId[id];if(e)return{name:EK.nice(e.n)+(ttl(id)?" · "+ttl(id):""),cat:EK.cat(e),c:e.c,d:e.d,rd:e.rd,o:e.o};
   if(id==="")return{name:"Adjustments",cat:"Not tied to an event",c:4,d:"",o:-3};
   const x=X(id);if(x&&x.award)return{name:x.name||"Awards",cat:(CATS[x.cat]||CATS[4]).n+" · Overall awards",c:CATS[x.cat]?x.cat:4,d:"",o:-2};
-  if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|deck|sur)/.test(id))return null;
+  if(!(x&&x.custom)&&!/^x(bmc|cheer|ace|deck|sur|mis)/.test(id))return null;
   const g=EK.xgrp(id,x),d=g==="bmc"?"":x?x.date||"":g==="cheer"||g==="ace"||g==="deck"||g==="sur"?(id.match(/^x[a-z]+(\d{4})(\d\d)(\d\d)$/)||[]).slice(1).join("-"):"";
-  return{name:g==="deck"?"The Royal Deck"+(deckName(id)?" · "+deckName(id):""):x&&x.name||XN[g]||"Points",cat:XN[g]||"Other points",c:4,d,o:-1}};   // The Royal Deck first, then the entry's own name
+  return{name:g==="deck"?"The Royal Deck"+(deckName(id)?" · "+deckName(id):""):g==="mis"?misName(id)||"Misconduct":x&&x.name||XN[g]||"Points",cat:XN[g]||"Other points",c:4,d,o:-1}};   // The Royal Deck first, then the entry's own name
  const nmOf=id=>{const m=meta(id);return m?m.name:"Event"};
  const chrono=(a,b)=>{const A=meta(a),B=meta(b);return(A.rd||A.d||"").localeCompare(B.rd||B.d||"")||A.o-B.o};   // rd: results on a later day
  const dshort=d=>d?f(dt(d),{day:"numeric",month:"short"}):"";
@@ -273,7 +273,7 @@ const LV=(()=>{
   const e=EK.byId[id];if(e)return e.c===4||e.c===6?"ir":e.c===2?"s"+e.s:"c"+e.c;
   const x=X(id);if(!x)return"other";
   if(x.award){if(x.cat===2){const i=CATS[2].sec.findIndex(s=>(x.name||"").startsWith(s.n));return i<0?"other":"s"+i}return CATS[x.cat]&&x.cat!==4?"c"+x.cat:"other"}
-  const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":g==="deck"?"deck":g==="sur"?"sur":"other";
+  const g=EK.xgrp(id,x);return g==="bmc"?"ir":g==="cheer"?"cheer":g==="ace"?"ace":g==="deck"?"deck":g==="sur"?"sur":g==="mis"?"mis":"other";
  }
  const irRank=id=>{const e=EK.byId[id],x=X(id);if(e)return/^supergame/i.test(e.n)?3:5;const n=x&&x.name||"";return/elysium/i.test(n)?0:/ekagra/i.test(n)?1:2};
  const shownE=id=>{const x=D.ev[id];return meta(id)&&(x.st!=="up"||x.rows.some(r=>r.has)||x.lines.length||x.adj.length)};
@@ -285,13 +285,15 @@ const LV=(()=>{
  /* a surprise event's own name; "" for the ones first saved by day ("Surprise Event (25 Dec)"), which show as "Surprise Event" with their date */
  const surName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^surprise event\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};   // only the plain day names ("Surprise Event", "Surprise Event (25 Dec)") are not repeated: "Surprise Event (E-Sports)" shows
  /* The Royal Deck: each entry's own name ("" for the plain day name "The Royal Deck (27 Dec)") */
+ /* Misconduct: each entry's own heading ("" for a plain "Misconduct") */
+ const misName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^misconduct\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};
  const deckName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^the royal deck\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};
  /* STANDINGS · Events › Surprise Event: one block per surprise event, newest first: its name and date, then each batch's points */
- function surTable(ids,deck){   // deck: The Royal Deck, the same, each entry under its own name
-  const at=id=>/^xsurn/.test(id)?parseInt(id.slice(5),36)||0:/^xdeckn/.test(id)?parseInt(id.slice(6),36)||0:0;
+ function surTable(ids,deck){   // deck: The Royal Deck (true) or Misconduct ("mis"), the same, each entry under its own name
+  const at=id=>/^xsurn/.test(id)?parseInt(id.slice(5),36)||0:/^xdeckn/.test(id)?parseInt(id.slice(6),36)||0:/^xmisn/.test(id)?parseInt(id.slice(5),36)||0:0;
   const l=ids.map(id=>{const x=D.ev[id],t=Object.assign({},x.tp);x.adj.forEach(a=>t[a.n]=(t[a.n]||0)+a.pts);
-   return{id,d:meta(id).d,nm:deck?deckName(id)||"The Royal Deck":surName(id)||"Surprise Event",r:Object.keys(t).filter(n=>t[n]).map(n=>({n,p:t[n]})).sort((a,b)=>b.p-a.p)}}).filter(g=>g.r.length);
-  if(!l.length)return none(deck?"No Royal Deck points yet.":"No Surprise Event points yet.");
+   return{id,d:meta(id).d,nm:deck==="mis"?misName(id)||"Misconduct":deck?deckName(id)||"The Royal Deck":surName(id)||"Surprise Event",r:Object.keys(t).filter(n=>t[n]).map(n=>({n,p:t[n]})).sort((a,b)=>b.p-a.p)}}).filter(g=>g.r.length);
+  if(!l.length)return none(deck==="mis"?"No misconduct entries yet.":deck?"No Royal Deck points yet.":"No Surprise Event points yet.");
   l.sort((a,b)=>(b.d||"").localeCompare(a.d||"")||at(b.id)-at(a.id));
   return l.map(g=>`<div class="kct ksv"><div class="kcr ksh"><b>${esc(g.nm)}</b>${g.d?`<span class="kcd">${f(dt(g.d),{day:"numeric",month:"short"}).toUpperCase()}</span>`:""}</div>`+
    g.r.map(r=>`<div class="kcr">${logo(r.n,"sm")}<b>${esc(r.n)}</b><strong>${sgn(r.p)}</strong></div>`).join("")+`</div>`).join("");
@@ -310,8 +312,8 @@ const LV=(()=>{
  function eventsView(){
   const by={},w={live:0,done:1,up:2};Object.keys(D.ev||{}).filter(shownE).forEach(id=>{const k=secOf(id);(by[k]=by[k]||[]).push(id)});
   const list=k=>(by[k]||[]).sort(k==="ir"?(a,b)=>irRank(a)-irRank(b)||chrono(a,b):(a,b)=>w[D.ev[a].st]-w[D.ev[b].st]||chrono(b,a));
-  const subOf=(k,l)=>{const lv=l.filter(id=>D.ev[id].st==="live").length;return !l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="deck"?"No Royal Deck points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="sur"?l.length+" surprise event"+(l.length===1?"":"s"):k==="deck"?l.length+(l.length===1?" entry":" entries"):k==="ace"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"")};
-  const body=(k,l)=>k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="deck"?surTable(l,true):k==="sur"?surTable(l):l.length?l.map(evCard).join(""):none("No results yet.");
+  const subOf=(k,l)=>{const lv=l.filter(id=>D.ev[id].st==="live").length;return !l.length?(k==="cheer"?"No cheering points yet":k==="ace"?"No Ace of the Day points yet":k==="deck"?"No Royal Deck points yet":k==="sur"?"No Surprise Event points yet":"No results yet"):k==="cheer"?l.length+" day"+(l.length===1?"":"s")+" of cheering":k==="sur"?l.length+" surprise event"+(l.length===1?"":"s"):k==="deck"||k==="mis"?l.length+(l.length===1?" entry":" entries"):k==="ace"?l.length+" day"+(l.length===1?"":"s"):l.length+" result"+(l.length===1?"":"s")+(lv?` · ${lv} live`:"")};
+  const body=(k,l)=>k==="cheer"?cheerTable(l):k==="ace"?cheerTable(l,"No Ace of the Day points yet."):k==="deck"?surTable(l,true):k==="mis"?surTable(l,"mis"):k==="sur"?surTable(l):l.length?l.map(evCard).join(""):none("No results yet.");
   const sec=([k,n,c])=>{const l=list(k),o=openK===k,lv=l.filter(id=>D.ev[id].st==="live").length;
    return `<div class="kg${o?" o":""}${k==="cheer"||k==="sur"?" hl":""}" id="kg-${k}"><button class="kgh" data-k="${k}" aria-expanded="${o}">${c<0?`<div class="th ${k==="sur"?"asur":"ach"}"></div>`:th(c)}<div><h3>${esc(n).toUpperCase()}</h3><p>${subOf(k,l)}</p></div>${lv?'<i class="kl">LIVE</i>':""}<b class="kar" aria-hidden="true">▾</b></button>`+
     (o?`<div class="kgb">${body(k,l)}</div>`:"")+`</div>`};
@@ -322,7 +324,7 @@ const LV=(()=>{
    const at=row.findIndex(([k])=>k===openK);
    if(at>=0){const [k,n]=row[at],l=list(k);cards+=`<div class="kcp p${at}" id="kp-${k}" role="region" aria-label="${esc(n)}"><div class="kcpt"><h3>${esc(n).toUpperCase()}</h3><p>${subOf(k,l)}</p></div>${body(k,l)}</div>`}
   }
-  return `<div class="kcg">${cards}</div>`+(by.other?sec(["other","Other points",4]):"")+
+  return `<div class="kcg">${cards}</div>`+(by.mis?sec(["mis","Misconduct",4]):"")+(by.other?sec(["other","Other points",4]):"")+
    `<p class="hn">Tap a category to see its results, newest first.</p>`;
  }
  function renderStandings(){

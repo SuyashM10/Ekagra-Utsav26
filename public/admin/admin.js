@@ -44,7 +44,7 @@ const isMis=id=>isX(id)&&EK.xgrp(id,S.ev[id])==="mis";
 const misAt=id=>/^xmisn/.test(id)?parseInt(id.slice(5),36)||0:S.ev[id]&&S.ev[id].date?Date.parse(S.ev[id].date+"T00:00:00"):0;
 const misList=()=>Object.keys(S.ev).filter(isMis).sort((a,b)=>misAt(a)-misAt(b)||(a<b?-1:1));
 const misNm=r=>{const n=(r&&r.name||"").trim();return n&&!/^misconduct\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};
-const MISHINT="Give it a heading (shown on the main site under MISCONDUCT, in place of the word Misconduct), check the date and type each batch’s points: minus for a deduction, plus if points are given back. They count in the standings as soon as they are saved.";
+const MISHINT="A heading is optional: if given, it shows on the main site under MISCONDUCT in place of the word Misconduct. Check the date and type each batch’s points: minus for a deduction, plus if points are given back. They count in the standings as soon as they are saved.";
 const DECKHINT="Give it a name (shown under THE ROYAL DECK on the main site), check the date and type each batch’s points (minus for deductions). They count in the standings as soon as they are saved.";
 /* Cheering and Ace of the Day: the picker lists the days already saved (newest first) under "+ Add …"; adding opens today's
    (or the nearest day not saved yet) and the Day list on the card moves it to another day. Names stay "Cheering (25 Dec)". */
@@ -240,7 +240,7 @@ function panelHTML(){
  h+=sec("ace",ichip("ace"),"Ace of the Day",(da.n?n(da.n,"day","days")+" saved":"None yet")+" · points by hand",da.body);
  h+=sec("deck",ichip("deck"),"The Royal Deck",(dk.length?n(dk.length,"entry","entries"):"None yet")+" · points by hand",()=>add("data-adddeck","Add The Royal Deck points","Give it a name, then each batch’s points")+dk.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("deck"),deckNm(r)||"The Royal Deck",r.date?dparts(r.date).full:"")}).join(""));
  h+=sec("sur",ichip("sur"),"Surprise Event",(su.length?n(su.length,"surprise event","surprise events"):"None yet")+" · points by hand",()=>add("data-addsur","Add a surprise event","Give it a name, then each batch’s points")+su.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("sur"),r.name||"Surprise Event",r.date?dparts(r.date).full:"")}).join(""));
- h+=sec("mis",ichip("mis"),"Misconduct",(mi.length?n(mi.length,"entry","entries"):"None yet")+" · plus or minus, by hand",()=>add("data-addmis","Add a misconduct entry","Give it a heading, then each batch’s points")+mi.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("mis"),misNm(r)||"Misconduct",r.date?dparts(r.date).full:"")}).join(""));
+ h+=sec("mis",ichip("mis"),"Misconduct",(mi.length?n(mi.length,"entry","entries"):"None yet")+" · plus or minus, by hand",()=>add("data-addmis","Add a misconduct entry","Each batch’s points; a heading if you like")+mi.slice().reverse().map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):ichip("mis"),misNm(r)||"Misconduct",r.date?dparts(r.date).full:"")}).join(""));
  if(M.other.length)h+=sec("other",ichip("other"),"Other points",n(M.other.length,"entry","entries")+" saved earlier",()=>M.other.map(id=>{const r=S.ev[id];return row(id,r.date?dchip(r.date):"",r.name||"Points entry",r.date?dparts(r.date).full:"")}).join(""));
  const g={};EK.order.forEach(e=>(g[e.d]=g[e.d]||[]).push(e));
  h+=`<p class="psep">Schedule · tap a day</p>`+DAYS.map(d=>{const l=g[d],p=dparts(d),lv=l.filter(e=>stOf(e.id)==="live").length,dn=l.filter(e=>stOf(e.id)==="done").length;
@@ -371,7 +371,7 @@ function renderEvent(){
  $("#ed").innerHTML=banner+`
  <div class="card ehc"><div class="ehr"><button class="ehb" data-home="back" aria-label="Back to Today">‹</button>${info(cur.id).chip}<div class="eh"><h2>${esc(e.title||e.name)}</h2><p>${esc(e.cat)}${e.t?" · "+esc(EK.t12(e.t)):""}</p></div><button id="evbtn" class="evx" aria-haspopup="true">Change</button></div>
   ${SL&&DAYG[SL.g]&&!S.ev[cur.id]?`<label>Day<select data-sday>${SLOTS.filter(x=>x.g===SL.g).map(x=>{const sv=!!S.ev[slotMap().of[x.id]];return `<option value="${x.date}"${x.date===SL.date?" selected":""} data-sub="${esc(dparts(x.date).long+(x.date===today()?" · today":"")+(sv?" · saved already":""))}">${esc(dparts(x.date).full)}</option>`}).join("")}</select></label>`:""}
-  ${X&&!SL?`<label>${SD?"Name <small>(shown under THE ROYAL DECK)</small>":SM?"Heading <small>(shown under MISCONDUCT)</small>":"Name"}<input data-f="cname" value="${esc(SD?deckNm(r):SM?misNm(r):r.name)}" maxlength="80" placeholder="${SD?"e.g. King’s Decree":SM?"e.g. Late to the stage":SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
+  ${X&&!SL?`<label>${SD?"Name <small>(shown under THE ROYAL DECK)</small>":SM?"Heading <small>(optional, shown under MISCONDUCT)</small>":"Name"}<input data-f="cname" value="${esc(SD?deckNm(r):SM?misNm(r):r.name)}" maxlength="80" placeholder="${SD?"e.g. King’s Decree":SM?"e.g. Late to the stage":SR?"e.g. Treasure Hunt":"e.g. Cheering (10 Dec)"}"></label><label>Date<input type="date" data-f="cdate" value="${esc(r.date)}"></label>`:""}
   ${A||SL||SR||SD||SM?`<p class="hint">${SL?SLHINT[SL.g]:SR?SURHINT:SD?DECKHINT:SM?MISHINT:"Counts in the standings as soon as it is saved."}</p>`:`<div class="seg" role="group" aria-label="Event status">${[["soon","Upcoming"],["live","Live now"],["done","Completed"]].map(([v,t])=>{const on=v==="soon"?r.st==="up"&&!!r.soon:r.st===v;return `<button data-act="st" data-v="${v}" class="${on?"on "+v:""}" aria-pressed="${on}">${t}</button>`}).join("")}</div><p class="hint">${HINT[r.st==="up"&&r.soon?"soon":r.st]}</p>${r.st==="done"?`<label class="chk"><input type="checkbox" data-act="lvshow" ${r.nolv?"":"checked"}> Keep on the LIVE tab today, tagged COMPLETED</label><p class="hint">It leaves by itself when the day ends, and stays in Latest results.</p>`:""}`}</div>
  ${E&&spOf(cur.id)?matchesHTML(cur.id):""}
  ${cardHTML(r)}
@@ -601,6 +601,7 @@ function field(t){
 $("#save").onclick=()=>tab==="match"?(tapOn(mc)?tapSave(mc):saveMatch()):save();
 async function save(){
  if(!cur||saving)return;
+ if(isMis(cur.id)&&!(cur.rec.name||"").trim())cur.rec.name="Misconduct";   // the heading is optional: shown as plain "Misconduct"
  if(isX(cur.id)&&!slotOf(cur.id)&&!(cur.rec.name||"").trim())return toast("Give this points entry a name.",1);
  const bad=cur.rec.bonus.find(b=>!b.n||b.pts==null);if(bad)return toast("Each older bonus line needs a team and points (or remove it).",1);
  saving=true;$("#save").disabled=true;$("#bs").textContent="Saving…";

@@ -101,7 +101,7 @@ Tap the day again to switch it off; it also goes off **by itself after the day**
 
 ## Misconduct
 
-In **Points entries**, **Misconduct** sits under Surprise Event and works like The Royal Deck: tap **+ Add a misconduct entry**, give it a **heading** (e.g. *Late to the stage*; it shows on the main site under MISCONDUCT in place of the word Misconduct; empty: *Misconduct*), check the date and type each batch’s points: minus for a deduction, plus if points are given back. It counts in the standings as soon as it is saved. On the main site, **Standings › Events** lists the entries under **MISCONDUCT**, newest first.
+In **Points entries**, **Misconduct** sits under Surprise Event and works like The Royal Deck: tap **+ Add a misconduct entry**, optionally give it a **heading** (e.g. *Late to the stage*; it shows on the main site under MISCONDUCT in place of the word Misconduct; left empty, it shows as *Misconduct*), check the date and type each batch’s points: minus for a deduction, plus if points are given back. It counts in the standings as soon as it is saved. On the main site, **Standings › Events** lists the entries under **MISCONDUCT**, newest first.
 
 ## Standings › By category
 

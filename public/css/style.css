@@ -788,3 +788,8 @@ button.kmc:hover,button.kmc:focus-visible{border-color:rgba(184,146,74,.6)}
 .jgi>i{flex:none;max-width:45%;padding-top:2px;font-style:normal;font-size:11.5px;line-height:1.3;text-align:right;color:#cdb68c;overflow-wrap:anywhere}
 .jgi>i.fr{color:#e58b8b}.jgi>i.dd{color:#f3c55b;font-weight:600}
 @media(max-width:360px){.jgi>span b{font-size:13.5px}}
+
+/* ---------- THE ROYAL DECK: a card already played is stamped USED across it, the art still showing ---------- */
+.dkg .cd.used .dku{position:absolute;left:50%;top:44%;z-index:2;transform:translate(-50%,-50%) rotate(-32deg);padding:3px 12px 2px;border:2px solid #ff5a5a;border-radius:4px;
+ background:rgba(24,4,8,.55);color:#ff6a6a;font-family:var(--cz);font-weight:700;font-size:clamp(13px,4.6vw,19px);letter-spacing:.22em;line-height:1.3;white-space:nowrap;
+ text-shadow:0 0 8px rgba(255,60,60,.6);box-shadow:0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(255,40,40,.35),inset 0 0 10px rgba(255,60,60,.25);pointer-events:none}

@@ -33,6 +33,8 @@ const DECK=[
  {k:"ace",n:"ACE",t:"The Triumph",cards:["IMPERIAL\nINTEL","THE FINAL SHUFFLE","HALF-A-JACKPOT","THE EXECUTIONER","VEIL OF IMMUNITY"]},
  {k:"joker",n:"JOKER",t:"The Gambit",cards:["ROYAL\nBET","ALL IN\nOR FOLD","THE TRUMP CARD","ROYAL\nFACE-OFF","TAX\nCOLLECTOR"]}
 ];
+/* Royal Deck cards already played: stamped USED on the main site (the card art stays). Add a card's name (as in DECK, line breaks as spaces) once it is used. */
+const DECK_USED=["TWIST OF FATE","DOUBLE TROUBLE","THE FINAL SHUFFLE","THE EXECUTIONER","ROYAL BET","ALL IN OR FOLD","THE TRUMP CARD"];
 
 const SP=[
  {n:"DOUBLE DHAMAKA",e:"Double the Jackpot",c:"s4",team:"",rules:[

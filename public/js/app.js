@@ -72,7 +72,8 @@ $("#pgrid").onclick=e=>{const b=e.target.closest("[data-p]");if(b){st=[()=>SPV(+
 /* The Royal Deck: the three suits; the tapped one opens its five cards in a panel under the row, pointing at it */
 let deckOpen=-1;
 const deckHTML=()=>DECK.map((d,i)=>`<button class="cd dk-${d.k}" data-dk="${i}" aria-expanded="${deckOpen===i}" aria-controls="dkp"><i><h3>${d.n}</h3><p>${d.t}</p></i></button>`).join("")+
- (deckOpen<0?"":`<div class="kcp p${deckOpen} dkp" id="dkp" role="region" aria-label="${DECK[deckOpen].n}: ${DECK[deckOpen].t}"><div class="dkg">${DECK[deckOpen].cards.map((n,j)=>`<div class="cd dk-${DECK[deckOpen].k}-${j+1}"><i><h3>${n}</h3></i></div>`).join("")}</div></div>`);
+ (deckOpen<0?"":`<div class="kcp p${deckOpen} dkp" id="dkp" role="region" aria-label="${DECK[deckOpen].n}: ${DECK[deckOpen].t}"><div class="dkg">${DECK[deckOpen].cards.map((n,j)=>{const u=deckUsed(n);return `<div class="cd dk-${DECK[deckOpen].k}-${j+1}${u?" used":""}"${u?` aria-label="${n.replace(/\n/g," ")}: used"`:""}><i><h3>${n}</h3></i>${u?`<b class="dku" aria-hidden="true">USED</b>`:""}</div>`}).join("")}</div></div>`);
+const deckUsed=n=>typeof DECK_USED!=="undefined"&&DECK_USED.some(u=>u.replace(/\s+/g," ").trim().toUpperCase()===n.replace(/\s+/g," ").trim().toUpperCase());   // played already (data.js DECK_USED): stamped USED
 if(DECK_ON){$(".rdh").hidden=false;$("#deck").hidden=false;$("#deck").innerHTML=deckHTML()}   // DECK_ON (data.js) keeps the whole section hidden until it is revealed
 /* the 15 card pictures load once POWERS is opened (or the deck touched), so a suit's five cards show at once when it is tapped */
 let deckPre=false;const preDeck=()=>{if(deckPre||!DECK_ON)return;deckPre=true;DECK.forEach(d=>d.cards.forEach((n,j)=>{const im=new Image();im.decoding="async";im.src=`assets/img/deck/${d.k}-${j+1}.webp`}))};

@@ -12,6 +12,7 @@
      jp    true if a jackpot may be placed on this event
      qf    (optional) qualifiers: [{k, n: "Minimum Rose (1,000 roses)", pts: 75}]: every batch ticked gets the points
      nomk  (optional) true: placings only, no live scores or marks rounds on the scoring site
+     cx    (optional) parts scored by typing each batch's points, on top of the placings: [{k:"s1", n:"Surprise Event 1"}]
      race  (optional) true: each division is one race (Swimming: div = its races from SUB in data.js), placed and scored on its own
      src   where the numbers come from; note: anything the scorer should know (assumptions are marked "To confirm")
 
@@ -33,7 +34,9 @@ const RULES=(()=>{
  function kalakrithi(n){
   const src="Kalakrithi rulebook";
   if(n==="palette of flavours")return card({pts:P.pof,src:src+" · Palette of Flavours points breakdown",
-   aw:aw([["Best Starter",30],["Best Main Course",30],["Best Dessert",30],["Best Beverage",30],["Best Theme Presentation",30],["Surprise event · Participant 1",25],["Surprise event · Participant 2",25],["Best Cook (individual)",50]])});
+   aw:aw([["Best Starter",30],["Best Main Course",30],["Best Dessert",30],["Best Beverage",30],["Best Theme Presentation",30],["Best Cook (individual)",50]]),
+   // organisers (2 Jan 2027): its two surprise events are marked per batch (custom points), in place of one 25-point winner each
+   cx:[{k:"s1",n:"Surprise Event 1"},{k:"s2",n:"Surprise Event 2"}]});
   if(["reflectra","relics of power","tiny treasures"].includes(n))return card({pts:P.k70,src:src+" · Special category event"});
   if(n==="rangotsav")return card({pts:P.k100,jp:false,src:src+" · Special event",note:"No jackpot or any team power may be used on Rangotsav."});
   return card({src:src+" · General events"});

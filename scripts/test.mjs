@@ -203,7 +203,7 @@ const cardOf = (name) => plain(R.RULES.cardFor(R.EK.ev.find((e) => e.n === name)
 test("every event gets a scoring card, numbers as in the rulebooks", () => {
   for (const e of R.EK.ev) { const c = R.RULES.cardFor(e); assert.ok(["place", "direct", "none", "marathon"].includes(c.mode), e.n); }
   assert.deepEqual(cardOf("Palette of Flavours").pts, [100, 70, 40]);
-  assert.equal(cardOf("Palette of Flavours").aw.length, 8);
+  assert.equal(cardOf("Palette of Flavours").aw.length, 6);   // its two surprise events are marked per batch (cx) instead
   assert.deepEqual(cardOf("Reflectra").pts, [70, 50, 30]);
   assert.deepEqual(cardOf("Rangotsav").pts, [100, 75, 50]);
   assert.equal(cardOf("Rangotsav").jp, false);
@@ -1023,4 +1023,16 @@ test("Athletics: each of its 19 events is placed on its own (30/20/10), no overa
   assert.equal(EKS.publicView({ ev: { [e.id]: EKS.cleanEvent({ st: "up", card: c, res: {}, teams: [], rounds: [] }) } }).ev[e.id].st, "up");
   assert.equal(EKS.overall({ ev: { [e.id]: live } }).Kyros.total, 30);
   assert.equal(EKS.computeEvent(EKS.cleanEvent({ st: "live", card: EKS.cleanCard(RULES.cardFor(EK.order.find((x) => x.n === "IN A HEARTBEAT"))), res: { "": ["Kyros", "", ""] }, teams: [], rounds: [] })).done, false);   // other events: once Completed
+});
+
+test("Palette of Flavours: Surprise Event 1 and 2 are marked per batch, on top of its placings and awards", () => {
+  const { EK, RULES } = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";" + read("js/rules.js") + ";({EK,RULES})");
+  const c = EKS.cleanCard(RULES.cardFor(EK.order.find((e) => e.n === "Palette of Flavours")));
+  assert.deepEqual(plain(c.cx), [{ k: "s1", n: "Surprise Event 1" }, { k: "s2", n: "Surprise Event 2" }]);
+  assert.ok(!c.aw.some((a) => /surprise/i.test(a.n)));
+  const rec = EKS.cleanEvent({ st: "done", card: c, res: { "": ["Kyros", "Valerians", "Zephyrians"] }, cx: { s1: { Kyros: 15, Valerians: "12", Bad: "x", Zephyrians: 0 }, s2: { Gregorians: -5 }, zz: { Kyros: 99 } }, teams: [], rounds: [] });
+  assert.deepEqual(plain(rec.cx), { s1: { Kyros: 15, Valerians: 12 }, s2: { Gregorians: -5 } });
+  const r = EKS.computeEvent(rec);
+  assert.equal(r.tp.Kyros, c.pts[0] + 15); assert.equal(r.tp.Gregorians, -5);
+  assert.ok(r.lines.some((l) => l.n === "Valerians" && l.label === "Surprise Event 1" && l.pts === 12 && l.kind === "extra"));
 });

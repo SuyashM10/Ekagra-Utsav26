@@ -94,7 +94,7 @@ function prepare(id,r){
  r.aw=r.aw||{};r.jp=r.jp||{};D.forEach(d=>{const j=r.jp[d]||{};r.jp[d]={t:Array.isArray(j.t)?j.t:[],dd:j.dd||"",ff:j.ff||""}});
  {const o=r.sh||{};r.sh={};if(c.mode==="place")D.forEach(d=>{r.sh[d]=Array.from({length:len},(_,i)=>Array.isArray((o[d]||[])[i])?o[d][i].slice():[])})}   // shared placings: the other batches in each place
  r.qf=r.qf||{};(c.qf||[]).forEach(q=>{if(!Array.isArray(r.qf[q.k]))r.qf[q.k]=[]});   // qualifiers: the batches ticked
- r.dp=r.dp||{};r.mx=r.mx||{b30:"",att:{}};r.mx.att=r.mx.att||{};
+ r.dp=r.dp||{};r.cx=r.cx||{};r.mx=r.mx||{b30:"",att:{}};r.mx.att=r.mx.att||{};
  let changed=old!==null&&old!==JSON.stringify(c);
  if(c.nomk&&((r.rounds||[]).length||(r.teams||[]).length)){if(r.at||r.rev)changed=true;r.rounds=[];r.teams=[]}   // placings only (கருத்துக் கச்சேரி – இறுதிச்சுற்று): no marks rounds
  if(old===null&&(r.at||r.rev)){   // saved before scoring cards existed: carry the result over
@@ -410,6 +410,8 @@ function cardHTML(r){
  }
  if(mar)h+=`<h4>Bonus and attendance</h4><label class="row"><span>Most finishers within 30 min <small>30 pts</small></span><select data-f="b30">${teamOpts(r.mx.b30)}</select></label>`+
   TN.map(n=>`<label class="row"><span>${esc(n)} <small>attendance %</small></span><input type="number" inputmode="decimal" step="any" min="0" max="100" data-f="att" data-n="${esc(n)}" value="${r.mx.att[n]==null?"":r.mx.att[n]}" placeholder="%"></label>`).join("");
+ (c.cx||[]).forEach(p=>{const o=r.cx[p.k]||{};   // a part marked per batch (Palette of Flavours' surprise events)
+  h+=`<h4>${esc(p.n)} <small>each batch’s points</small></h4>`+TN.map(n=>`<label class="row"><span>${esc(n)}</span><input type="number" step="any" data-f="cx" data-k="${esc(p.k)}" data-n="${esc(n)}" value="${o[n]==null?"":o[n]}" placeholder="points" aria-label="${esc(p.n)}: ${esc(n)} points"></label>`).join("")+`<p class="hint">Leave empty for batches that get nothing. Minus for deductions.</p>`});
  if(c.mode==="direct")h+=`<h4>Points</h4>`+TN.map(n=>`<label class="row"><span>${esc(n)}</span><input type="number" step="any" data-f="dp" data-n="${esc(n)}" value="${r.dp[n]==null?"":r.dp[n]}" placeholder="points" aria-label="${esc(n)} points"></label>`).join("")+`<p class="hint">Leave empty for teams that get nothing. Minus for deductions.</p>`;
  if(c.qf&&c.qf.length)h+=c.qf.map(q=>{const l=r.qf[q.k]||[];return `<h4>${esc(q.n)} <small>${EK.fmt(q.pts)} pts to each</small></h4><div class="who"><span>Qualified:</span>${TN.map(n=>`<button data-act="qft" data-k="${esc(q.k)}" data-n="${esc(n)}" class="chip sm ${l.includes(n)?"on":""}" aria-pressed="${l.includes(n)}">${esc(n)}</button>`).join("")}</div>`}).join("")+`<p class="hint">Tick every batch that met it: each one gets the points.</p>`;
  if(c.aw.length)h+=`<h4>${c.qf?"Titles":"Special mentions"}</h4>`+c.aw.map(a=>`<label class="row"><span>${esc(a.n)} <small>${EK.fmt(a.pts)} pts</small></span><select data-f="aw" data-k="${esc(a.k)}">${teamOpts(r.aw[a.k])}</select></label>`).join("");
@@ -571,6 +573,7 @@ function field(t){
  else if(f==="ttl"){r.ttl=v.trim();const h=$("#ed").querySelector(".eh h2");if(h)h.textContent=meta(cur.id,r).name}
  else if(f==="aw"){if(v)r.aw[t.dataset.k]=v;else delete r.aw[t.dataset.k]}
  else if(f==="dp"){if(numv===null)delete r.dp[n];else r.dp[n]=numv}
+ else if(f==="cx"){const k=t.dataset.k;r.cx[k]=r.cx[k]||{};if(numv===null||numv===0)delete r.cx[k][n];else r.cx[k][n]=numv}
  else if(f==="b30")r.mx.b30=v;
  else if(f==="sub"){const k=t.dataset.k;r.sub=r.sub||{};const a=(r.sub[k]||["","",""]).slice();a[+t.dataset.i]=v;r.sub[k]=a;
   const d=t.closest("details");if(d)d.querySelector("summary small").textContent=subSum(a)}

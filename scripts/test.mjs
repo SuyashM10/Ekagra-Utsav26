@@ -1036,3 +1036,12 @@ test("Palette of Flavours: Surprise Event 1 and 2 are marked per batch, on top o
   assert.equal(r.tp.Kyros, c.pts[0] + 15); assert.equal(r.tp.Gregorians, -5);
   assert.ok(r.lines.some((l) => l.n === "Valerians" && l.label === "Surprise Event 1" && l.pts === 12 && l.kind === "extra"));
 });
+
+test("Misconduct entries (xmisn…) are their own points group, plus or minus, counted as soon as saved", () => {
+  const EK = vm.runInNewContext(read("js/data.js") + ";" + read("js/core.js") + ";EK");
+  assert.equal(EK.xgrp("xmisnmz1abc", {}), "mis"); assert.equal(EK.xgrp("xdecknmz1abc", {}), "deck"); assert.equal(EK.xgrp("x123", { name: "Misconduct (2 Jan)" }), "mis");
+  const rec = EKS.cleanEvent({ st: "done", custom: true, name: "Late to the stage", date: "2027-01-02", card: EKS.cleanCard({ mode: "direct", pts: [] }), dp: { Kyros: -10, Valerians: 5 }, teams: [], rounds: [] });
+  const v = EKS.publicView({ ev: { xmisnmz1abc: rec } });
+  assert.deepEqual(plain(v.ev.xmisnmz1abc.tp), { Kyros: -10, Valerians: 5 }); assert.equal(v.ev.xmisnmz1abc.name, "Late to the stage");
+  assert.equal(EKS.overall({ ev: { xmisnmz1abc: rec } }).Kyros.total, -10);
+});

@@ -28,9 +28,9 @@ const EK=(()=>{
     "sur" = a Surprise Event (id xsurn… with its own name, or
     xsurYYYYMMDD for the ones first saved by day), "" = any other entry. The id decides first (a surprise event can be named anything);
     entries saved before these had fixed ids are recognised by name. */
- const XG=[["xbmc","bmc"],["xcheer","cheer"],["xace","ace"],["xdeck","deck"],["xsur","sur"]];
+ const XG=[["xbmc","bmc"],["xcheer","cheer"],["xace","ace"],["xdeck","deck"],["xsur","sur"],["xmis","mis"]];   // mis: Misconduct (xmisn<time made>), each entry named
  const xgrp=(id,x)=>{const p=XG.find(([k])=>String(id).startsWith(k));if(p)return p[1];const n=x&&x.name||"";
-  return/batch\s*money/i.test(n)?"bmc":/^cheer/i.test(n)?"cheer":/^ace of the day/i.test(n)?"ace":/^the royal deck/i.test(n)?"deck":/^surprise event/i.test(n)?"sur":""};
+  return/batch\s*money/i.test(n)?"bmc":/^cheer/i.test(n)?"cheer":/^ace of the day/i.test(n)?"ace":/^the royal deck/i.test(n)?"deck":/^surprise event/i.test(n)?"sur":/^misconduct/i.test(n)?"mis":""};
  /* events inside an event (SUB in data.js), one per division: [{g:heading, l:[{k:"100m · Men", n:"100m", d:"Men"}]}] */
  const SUBWAS={"2 × 25-metre relay · Women":"2 × 50-metre relay · Women"};   // renamed (30 Dec): o = the key results were saved under before
  const subs=n=>{const s=typeof SUB!=="undefined"&&SUB[n];if(!s)return null;

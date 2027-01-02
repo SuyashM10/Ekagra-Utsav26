@@ -99,6 +99,10 @@ Tap the day again to switch it off; it also goes off **by itself after the day**
 **Completed events stay in their day.** On the main site’s LIVE tab a day also shows (tagged **COMPLETED** if it is not switched on) once any of its events is live or completed today, until the day ends. Its completed events are listed inside it with their winner, not as separate cards: tap one to see its 1st, 2nd and 3rd with points, *Share result* and *Event details*. Events with matches (live scores) keep their own card.
 
 
+## Misconduct
+
+In **Points entries**, **Misconduct** sits under Surprise Event and works like The Royal Deck: tap **+ Add a misconduct entry**, give it a **heading** (e.g. *Late to the stage*; it shows on the main site under MISCONDUCT in place of the word Misconduct; empty: *Misconduct*), check the date and type each batch’s points: minus for a deduction, plus if points are given back. It counts in the standings as soon as it is saved. On the main site, **Standings › Events** lists the entries under **MISCONDUCT**, newest first.
+
 ## Standings › By category
 
 Under the Standings table, **By category** shows each batch’s points from one category only: everything won there (placings, special awards, jackpots, Double Dhamaka, adjustments on those events). Choose the category at the top right: **Carré Noir, साहित्य (Hindi), வாகை சூடவா (Tamil), Akshara (all literature), Kalakrithi, Alankara, Simhastra (all sports), Indoor events, Athletics, Esports, Alterverse, Imperium Royale**. Tap a batch to see which events its points came from.

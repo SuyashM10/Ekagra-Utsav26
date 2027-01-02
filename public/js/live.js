@@ -152,7 +152,7 @@ const LV=(()=>{
   return `<div class="klv"><button class="klh" data-evd="${e.id}">${th(e.c)}<div><h3>${esc(nmOf(e.id))}</h3>${subL(e,x)}</div><i class="kd ku">UPCOMING</i><i class="ka" aria-hidden="true">›</i></button></div>`;
  }
  function latest(){
-  const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)).map(id=>({id,at:D.ev[id].at}))
+  const l=Object.keys(D.ev||{}).filter(id=>D.ev[id].st==="done"&&meta(id)&&!isMisE(id)).map(id=>({id,at:D.ev[id].at}))   // misconduct: only in each team's breakdown
    .concat(MT().filter(m=>m.st==="done"&&EK.byId[m.ev]).map(m=>({m,id:m.ev,at:m.at}))).sort((a,b)=>b.at-a.at).slice(0,4);
   if(!l.length)return"";
   return `<div class="sub ksub">LATEST RESULTS</div>`+l.map(({id,m})=>{
@@ -190,11 +190,12 @@ const LV=(()=>{
   return x.ev.filter(v=>meta(v.id)).sort((a,b)=>(b.at||0)-(a.at||0)||chrono(b.id,a.id)).map(v=>{const e=meta(v.id),ev=X(v.id),done=ev&&(ev.st==="done"||ev.award);
    const sn=artOf(v.id)==="asur"&&surName(v.id);   // a surprise event with a name of its own: shown, with "Surprise Event" under it
    const dk=artOf(v.id)==="adeck"?deckName(v.id):"";   // The Royal Deck: its own name under it
-   const sub=EK.byId[v.id]&&isMar(EK.byId[v.id])?"":[sn?"Surprise Event":"",dk,dspan(e),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");   // the Marathon shows just its name
+   const ms=isMisE(v.id);   // misconduct: MISCONDUCT, with its heading (if any) under it
+   const sub=EK.byId[v.id]&&isMar(EK.byId[v.id])?"":[sn?"Surprise Event":"",dk,ms?misName(v.id):"",dspan(e),...(done?positions(ev,v.id,true)[x.n]||[]:[])].filter(Boolean).join(" · ");   // the Marathon shows just its name
    const awl=ev&&done?ev.lines.filter(l=>l.n===x.n&&l.kind==="award"):[],pts=Math.round((v.pts-awl.reduce((s,l)=>s+l.pts,0))*100)/100;   // special awards get their own entry
    const extra=ev?(done?ev.lines.filter(l=>l.n===x.n&&l.kind!=="place"&&l.kind!=="direct"&&l.kind!=="award").map(l=>[l.label,l.pts]):[]).concat(ev.adj.filter(a=>a.n===x.n).map(a=>[a.note||"Adjustment",a.pts]))
     :(v.lines||[]).map(l=>[l.label.replace(/^Adjustment: /,""),l.pts]);
-   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":artOf(v.id)==="adeck"?"The Royal Deck":artOf(v.id)==="asur"?sn||"Surprise Event":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
+   const main=pts||extra.length||!awl.length?`<div class="ke">${thA(v.id)}<div class="ken"><span>${esc(artOf(v.id)==="ach"?"Cheering":artOf(v.id)==="aace"?"Ace of the Day":artOf(v.id)==="adeck"?"The Royal Deck":artOf(v.id)==="asur"?sn||"Surprise Event":ms?"MISCONDUCT":e.name)}</span>${sub?`<small>${esc(sub)}</small>`:""}${extra.map(([l,p])=>`<em>${sgn(p)} · ${esc(l)}</em>`).join("")}</div><strong>${sgn(pts)}</strong></div>`:"";
    return main+awl.map(l=>`<div class="ke kesp">${thA(v.id)}<div class="ken"><span>Special Award</span><small>${esc(e.name+(/^special award$/i.test(l.label)?"":" · "+l.label))}</small></div><strong>${sgn(l.pts)}</strong></div>`).join("")}).join("");
  }
  function teamsView(){
@@ -286,6 +287,7 @@ const LV=(()=>{
  const surName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^surprise event\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};   // only the plain day names ("Surprise Event", "Surprise Event (25 Dec)") are not repeated: "Surprise Event (E-Sports)" shows
  /* The Royal Deck: each entry's own name ("" for the plain day name "The Royal Deck (27 Dec)") */
  /* Misconduct: each entry's own heading ("" for a plain "Misconduct") */
+ const isMisE=id=>/^x/.test(id)&&EK.xgrp(id,X(id))==="mis";   // a misconduct entry: seen only in the teams' breakdowns
  const misName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^misconduct\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};
  const deckName=id=>{const n=(X(id)&&X(id).name||"").trim();return n&&!/^the royal deck\s*(\(\s*\d{1,2}\s+[a-z]{3,9}\.?\s*\))?$/i.test(n)?n:""};
  /* STANDINGS · Events › Surprise Event: one block per surprise event, newest first: its name and date, then each batch's points */
@@ -324,7 +326,7 @@ const LV=(()=>{
    const at=row.findIndex(([k])=>k===openK);
    if(at>=0){const [k,n]=row[at],l=list(k);cards+=`<div class="kcp p${at}" id="kp-${k}" role="region" aria-label="${esc(n)}"><div class="kcpt"><h3>${esc(n).toUpperCase()}</h3><p>${subOf(k,l)}</p></div>${body(k,l)}</div>`}
   }
-  return `<div class="kcg">${cards}</div>`+(by.mis?sec(["mis","Misconduct",4]):"")+(by.other?sec(["other","Other points",4]):"")+
+  return `<div class="kcg">${cards}</div>`+(by.other?sec(["other","Other points",4]):"")+
    `<p class="hn">Tap a category to see its results, newest first.</p>`;
  }
  function renderStandings(){

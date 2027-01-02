@@ -27,7 +27,7 @@
      Its placings, special awards, qualifiers and jackpots still show, by name, without points. */
 (function(root,factory){if(typeof module==="object"&&module.exports)module.exports=factory();else root.EKS=factory()})(this,function(){
 "use strict";
-const CV=19;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
+const CV=20;   // bump when the public view's shape or the rules change: stored public snapshots are then rebuilt
 const DEF_PTS=[50,30,20,0,0,0,0,0];
 const num=v=>typeof v==="number"&&isFinite(v);
 const r2=x=>Math.round(x*100)/100;
@@ -44,7 +44,8 @@ function cleanCard(c){
  const div=[...new Set((Array.isArray(c.div)?c.div:[]).slice(0,24).map(d=>str(d,48)).filter(Boolean))];   // up to 24 (indoor games: 5 categories; swimming: 6 races; athletics: 19 events, named in full)
  const aw=(Array.isArray(c.aw)?c.aw:[]).slice(0,20).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);
  const qf=(Array.isArray(c.qf)?c.qf:[]).slice(0,6).map(a=>({k:str(a&&a.k,12),n:str(a&&a.n,80),pts:cleanNum(a&&a.pts)||0})).filter(a=>a.k&&a.n);   // every batch ticked gets the points
- return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{},c.nomk?{nomk:true}:{},c.race?{race:true}:{});
+ return Object.assign({mode,pts,div,aw,jp:!!c.jp,src:str(c.src,160),note:str(c.note,300)},qf.length?{qf}:{},c.nomk?{nomk:true}:{},c.race?{race:true}:{},
+  (cx=>cx.length?{cx}:{})((Array.isArray(c.cx)?c.cx:[]).slice(0,4).map((x,i)=>({k:/^[a-z0-9]{1,8}$/.test(x&&x.k)?x.k:"x"+(i+1),n:str(x&&x.n,40)||"Part "+(i+1)}))));   // cx: parts marked per batch
 }
 const divsOf=card=>card&&card.div&&card.div.length?card.div:[""];
 function cleanEvent(x){
@@ -80,6 +81,7 @@ function cleanEvent(x){
    if(Object.keys(sh).length)out.sh=sh}
   out.aw={};card.aw.forEach(a=>{const v=str(obj(x.aw)[a.k],60);if(v)out.aw[a.k]=v});
   if(card.qf){out.qf={};card.qf.forEach(q=>{const l=[...new Set((Array.isArray(obj(x.qf)[q.k])?x.qf[q.k]:[]).map(n=>str(n,60)).filter(Boolean))].slice(0,16);if(l.length)out.qf[q.k]=l})}
+  if(card.cx){out.cx={};card.cx.forEach(p=>{const o=obj(obj(x.cx)[p.k]),v={};Object.keys(o).slice(0,16).forEach(k=>{const n=str(k,60),q=cleanNum(o[k]);if(n&&q!==null&&q!==0)v[n]=q});if(Object.keys(v).length)out.cx[p.k]=v})}   // each batch's points in a part
   if(card.mode==="direct"){out.dp={};Object.keys(obj(x.dp)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(x.dp[k]);if(n&&v!==null)out.dp[n]=v})}
   if(card.mode==="marathon"){const m=obj(x.mx),att={};Object.keys(obj(m.att)).slice(0,16).forEach(k=>{const n=str(k,60),v=cleanNum(m.att[k]);if(n&&v!==null)att[n]=Math.max(0,Math.min(100,v))});out.mx={b30:str(m.b30,60),att}}
  }
@@ -132,6 +134,7 @@ function computeEvent(rec,cfg){
   }
   if(c.mode==="marathon"&&rec.mx){const m=rec.mx;if(m.b30)line(m.b30,"Most finishers within 30 min",30,"extra");Object.keys(obj(m.att)).forEach(n=>line(n,"Attendance "+m.att[n]+"%",m.att[n],"extra"))}
   if(c.mode==="direct")Object.keys(obj(rec.dp)).forEach(n=>line(n,"Points",rec.dp[n],"direct"));
+  (c.cx||[]).forEach(p=>{const o=obj(obj(rec.cx)[p.k]);Object.keys(o).forEach(n=>{if(+o[n])line(n,p.n,+o[n],"extra")})});   // parts marked per batch (Palette of Flavours' surprise events)
   (c.aw||[]).forEach(a=>{const n=obj(rec.aw)[a.k];if(n){aw.push({name:a.n,n,pts:a.pts});line(n,a.n,a.pts,"award")}});
   (c.qf||[]).forEach(q=>{const l=obj(rec.qf)[q.k];(Array.isArray(l)?l:[]).forEach(n=>line(n,q.n,q.pts,"qual"))});   // every batch that qualified
   // Jackpot (Imperium Royale rulebook): the winner gets +50 for its own jackpot, +100 with Double Dhamaka. If the winner had no
